@@ -24,6 +24,7 @@ pub fn lonlat_to_sphere_xyz(lon_deg: f32, lat_deg: f32, radius: f32) -> Vec3 {
 
 /// Build spherical great-circle (SLERP) points hugging a globe of `radius` at height `altitude`,
 /// animated cleanly from `0.0..=1.0` along `progress`.
+#[allow(clippy::too_many_arguments)]
 pub fn build_geodesic_arc_on_sphere(
     lon1_deg: f32,
     lat1_deg: f32,

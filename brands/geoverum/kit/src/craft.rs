@@ -6,7 +6,7 @@
 //! - Mandatory kinetic entrances & motivated exits (no `OpacityFadeOnly`)
 //! - Mechanical clipped clock/stat drum-roll ticker
 //! - Calibrated UAE-style `-7.5 deg` diagonal split-screen bars & Holland-style archival page-peel
-//! - Deterministic per-frame `FrameTrace` telemetry for `verify_craft.py` (MoVer predicates)
+//! - Deterministic per-frame `FrameTrace` telemetry for `verify_craft.py` (`MoVer` predicates)
 
 use crate::{
     camera::{clamp01, ease_in_expo, ease_in_out_cubic, ease_out_cubic},
@@ -77,7 +77,7 @@ pub struct LabelTrace {
     pub has_kinetic_motion: bool,
 }
 
-/// Telemetry record emitted per frame for MoVer spatio-temporal craft verification.
+/// Telemetry record emitted per frame for `MoVer` spatio-temporal craft verification.
 #[derive(Debug, Clone)]
 pub struct FrameTrace {
     pub frame: usize,
@@ -399,7 +399,7 @@ pub fn render_map_surface_label<'a>(
         let sub_p = ease_out_cubic((f - (start_f + 4.0)) / 6.0);
         if sub_p > 0.01 {
             svgr!(
-                <g opacity={format!("{sub_p:.4}")} transform={format!("translate(0, {:.2})", sub_y)}>
+                <g opacity={format!("{sub_p:.4}")} transform={format!("translate(0, {sub_y:.2})")}>
                     <text x="2.0" y="3.0" font-family={fonts::STAT_IMPACT} font-size={sub_sz} font-weight={fonts::STAT_IMPACT_WEIGHT} fill="#000000" opacity="0.78" text-anchor="middle" filter="url(#geo-text-shadow)">{sub_txt}</text>
                     <text x="0" y="0" font-family={fonts::STAT_IMPACT} font-size={sub_sz} font-weight={fonts::STAT_IMPACT_WEIGHT} fill={sub_fill} text-anchor="middle">{sub_txt}</text>
                 </g>
@@ -442,7 +442,21 @@ pub fn render_map_surface_label<'a>(
 /// Connects an exact 3D ground dot `(anchor_x, anchor_y)` to an upright screen callout via either:
 /// - **13-frame Sharp `rx=0` Yellow Highlighter Tape Wipe** (`#ebf832` + `#262820` ink, zero border), or
 /// - **5-frame Bent 45° Leader Line** (`2.5px` angled stem + horizontal underline).
+///
 /// Exits cleanly with 5-frame Scale Collapse or 6-frame Stroke Retraction before camera swoops.
+fn eval_reverse_z_slam_exit(f: f64, start_f: f64) -> (f64, f64) {
+    if f < start_f {
+        return (1.0, 1.0);
+    }
+    if f >= start_f + timing::Z_SLAM_REVERSE_EXIT_FRAMES {
+        return (0.0, 0.0);
+    }
+    let out_p = ease_in_expo((f - start_f) / timing::Z_SLAM_REVERSE_EXIT_FRAMES);
+    let scale = 1.0 + (timing::Z_SLAM_START_SCALE - 1.0) * out_p;
+    let alpha = clamp01(1.0 - (out_p - 0.65).max(0.0) / 0.35);
+    (scale, alpha)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn render_anchored_callout<'a>(
     f: f64,
@@ -459,6 +473,13 @@ pub fn render_anchored_callout<'a>(
     if f < start_f {
         return (Svgr::empty(), None);
     }
+    let (rev_scale, rev_alpha) = match exit {
+        TextExit::ReverseZSlam8f { start_f: ef } => eval_reverse_z_slam_exit(f, ef),
+        _ => (1.0, 1.0),
+    };
+    if rev_alpha <= 0.01 {
+        return (Svgr::empty(), None);
+    }
     let exit_k = match exit {
         TextExit::ScaleCollapse5f { start_f: ef } => eval_scale_collapse_exit(f, ef),
         TextExit::StrokeRetract6f { start_f: ef } => {
@@ -468,8 +489,7 @@ pub fn render_anchored_callout<'a>(
                 1.0 - ease_in_expo((f - ef) / 6.0)
             }
         }
-        TextExit::ReverseZSlam8f { start_f: ef } => eval_scale_collapse_exit(f, ef),
-        TextExit::PanOff => 1.0,
+        TextExit::ReverseZSlam8f { .. } | TextExit::PanOff => 1.0,
     };
     if exit_k <= 0.01 {
         return (Svgr::empty(), None);
@@ -478,7 +498,7 @@ pub fn render_anchored_callout<'a>(
     let est_w = (title.chars().count() as f64 * font_size as f64 * 0.60 + 44.0).max(120.0);
     let est_h = font_size as f64 * 1.44;
 
-    match style {
+    let (svg, trace) = match style {
         AnchoredCalloutStyle::HighlighterTape {
             ribbon_fill,
             ink_fill,
@@ -562,7 +582,7 @@ pub fn render_anchored_callout<'a>(
             let total_len = (seg1_len + seg2_len).max(1.0);
             let dash_offset = total_len * (1.0 - line_p);
 
-            let label_cx = (elbow_x + end_x) * 0.5;
+            let label_cx = f64::midpoint(elbow_x, end_x);
             let label_y = end_y - 16.0;
             let sub_node = if let Some((sub_txt, sub_fill)) = sub {
                 let sub_sz = (font_size * 68 / 100).max(24);
@@ -608,7 +628,18 @@ pub fn render_anchored_callout<'a>(
             );
             (svg, Some(trace))
         }
+    };
+    if (rev_scale - 1.0).abs() > 1e-4 || rev_alpha < 0.999 {
+        let tf = format!(
+            "translate({anchor_x:.2}, {anchor_y:.2}) scale({rev_scale:.4}) translate({:.2}, {:.2})",
+            -anchor_x, -anchor_y
+        );
+        return (
+            svgr!(<g opacity={format!("{rev_alpha:.4}")} transform={tf}>{svg}</g>),
+            trace,
+        );
     }
+    (svg, trace)
 }
 
 /// Plane 3: **Screen-Space Hero Title** (`screen_hero`) with mandatory kinetic entrance & exit.
@@ -639,10 +670,10 @@ pub fn render_screen_hero<'a>(
             if f < start_f || collapse_k <= 0.01 {
                 return (Svgr::empty(), None);
             }
-            if let Some(ef) = rev_exit {
-                if f >= ef + timing::Z_SLAM_REVERSE_EXIT_FRAMES {
-                    return (Svgr::empty(), None);
-                }
+            if let Some(ef) = rev_exit
+                && f >= ef + timing::Z_SLAM_REVERSE_EXIT_FRAMES
+            {
+                return (Svgr::empty(), None);
             }
             let node = render_z_slam_title_with_exit(
                 f, start_f, dur_f, rev_exit, title, x, y, font_family, font_size, fill, glow,
@@ -654,18 +685,20 @@ pub fn render_screen_hero<'a>(
             }
         }
         TextEntrance::CharPop { start_f, stagger_f } => {
-            let collapse_k = match exit {
-                TextExit::ScaleCollapse5f { start_f: ef } => eval_scale_collapse_exit(f, ef),
-                TextExit::ReverseZSlam8f { start_f: ef } => eval_scale_collapse_exit(f, ef),
-                _ => 1.0,
+            let (scale, alpha) = match exit {
+                TextExit::ScaleCollapse5f { start_f: ef } => {
+                    (eval_scale_collapse_exit(f, ef), 1.0)
+                }
+                TextExit::ReverseZSlam8f { start_f: ef } => eval_reverse_z_slam_exit(f, ef),
+                _ => (1.0, 1.0),
             };
-            if f < start_f || collapse_k <= 0.01 {
+            if f < start_f || scale <= 0.01 || alpha <= 0.01 {
                 return (Svgr::empty(), None);
             }
             let node = render_char_pop_pure(
                 f, start_f, stagger_f, id, title, x, y, font_family, font_size, fill, glow,
             );
-            svgr!(<g transform={format!("translate({x:.2}, {y:.2}) scale({collapse_k:.4}) translate({:.2}, {:.2})", -x, -y)}>{node}</g>)
+            svgr!(<g opacity={format!("{alpha:.4}")} transform={format!("translate({x:.2}, {y:.2}) scale({scale:.4}) translate({:.2}, {:.2})", -x, -y)}>{node}</g>)
         }
         _ => {
             let start_f = match entrance {
@@ -790,7 +823,7 @@ pub fn render_diagonal_split_comparison<'a>(
     svgr!(
         <g>
             // Full-bleed left pane wash (y=-60..1980, zero mid-screen cutoff box!)
-            <g transform={format!("translate({:.2}, 0)", slide_left)}>
+            <g transform={format!("translate({slide_left:.2}, 0)")}>
                 <polygon points="-120,-60 660,-60 400,1980 -120,1980" fill={left_accent} opacity="0.16" />
                 <text x="279.5" y="644.5" font-family={fonts::DISPLAY_NEOGROTESK} font-size="68" font-weight={fonts::DISPLAY_NEOGROTESK_WEIGHT} fill="#040c14" opacity="0.72" text-anchor="middle" filter="url(#geo-extrude-shadow)">{left_city}</text>
                 <text x="279" y="642" font-family={fonts::DISPLAY_NEOGROTESK} font-size="68" font-weight={fonts::DISPLAY_NEOGROTESK_WEIGHT} fill="#061018" opacity="0.86" text-anchor="middle" filter="url(#geo-text-shadow)">{left_city}</text>
@@ -800,7 +833,7 @@ pub fn render_diagonal_split_comparison<'a>(
                 <text x="278" y="706" font-family={fonts::STAT_IMPACT} font-size="44" font-weight={fonts::STAT_IMPACT_WEIGHT} fill={left_accent} text-anchor="middle">{left_sub}</text>
             </g>
             // Full-bleed right pane wash (y=-60..1980)
-            <g transform={format!("translate({:.2}, 0)", slide_right)}>
+            <g transform={format!("translate({slide_right:.2}, 0)")}>
                 <polygon points="660,-60 1200,-60 1200,1980 400,1980" fill={right_accent} opacity="0.16" />
                 <text x="763.5" y="794.5" font-family={fonts::DISPLAY_NEOGROTESK} font-size="68" font-weight={fonts::DISPLAY_NEOGROTESK_WEIGHT} fill="#040c14" opacity="0.72" text-anchor="middle" filter="url(#geo-extrude-shadow)">{right_city}</text>
                 <text x="763" y="792" font-family={fonts::DISPLAY_NEOGROTESK} font-size="68" font-weight={fonts::DISPLAY_NEOGROTESK_WEIGHT} fill="#061018" opacity="0.86" text-anchor="middle" filter="url(#geo-text-shadow)">{right_city}</text>
@@ -963,8 +996,8 @@ pub fn auto_frame_xz_for_9x16(
     let dist = dist_x.max(dist_z).max(9.5);
 
     // Shift camera target slightly east (+X) so subjects naturally sit slightly left of the lower-right social rail
-    let cx = 0.5 * (min_x + max_x) + span_x * 0.08;
-    let cz = 0.5 * (min_z + max_z);
+    let cx = f64::midpoint(min_x, max_x) + span_x * 0.08;
+    let cz = f64::midpoint(min_z, max_z);
     ([cx, 0.35, cz], dist)
 }
 
@@ -972,9 +1005,9 @@ fn lerp_hex(a: &str, b: &str, t: f64) -> String {
     let parse = |s: &str| -> (f64, f64, f64) {
         let h = s.trim_start_matches('#');
         if h.len() >= 6 {
-            let r = u8::from_str_radix(&h[0..2], 16).unwrap_or(255) as f64;
-            let g = u8::from_str_radix(&h[2..4], 16).unwrap_or(255) as f64;
-            let bl = u8::from_str_radix(&h[4..6], 16).unwrap_or(255) as f64;
+            let r = f64::from(u8::from_str_radix(&h[0..2], 16).unwrap_or(255));
+            let g = f64::from(u8::from_str_radix(&h[2..4], 16).unwrap_or(255));
+            let bl = f64::from(u8::from_str_radix(&h[4..6], 16).unwrap_or(255));
             (r, g, bl)
         } else {
             (255.0, 255.0, 255.0)
@@ -1232,13 +1265,13 @@ pub fn render_state_color_morph_title<'a>(
 
 /// 15-frame camera fly-through exit: exponentially scales a foreground overlay (`1.0x -> 6.5x`)
 /// outward past the camera lens edge as the drone dives forward into the next scene.
-pub fn render_camera_flythrough_exit<'a>(
+pub fn render_camera_flythrough_exit(
     f: f64,
     exit_start_f: f64,
     anchor_x: f64,
     anchor_y: f64,
-    content: Svgr<'a>,
-) -> Svgr<'a> {
+    content: Svgr<'_>,
+) -> Svgr<'_> {
     if f < exit_start_f {
         return content;
     }

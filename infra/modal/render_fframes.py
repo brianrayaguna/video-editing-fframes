@@ -52,10 +52,8 @@ IGNORE_PATTERNS = [
     ".git",
     "target",
     "node_modules",
-    "fframes-editor/node_modules",
     "test_render",
-    "**/output/*.mp4",
-    "**/output/.tmp_render",
+    "productions/*/output",
     "assets/maps/raster/*.tif",
     "assets/maps/raster/*.zip",
     "out.png",
@@ -141,6 +139,21 @@ def _pick_renderer(requested: str) -> str:
     return "skia-cpu"
 
 
+def _cargo_build_cmd(package: str, bin_name: str) -> list[str]:
+    ep_manifest = Path(REMOTE_WORKSPACE) / "productions" / package / "Cargo.toml"
+    if ep_manifest.exists():
+        return [
+            "cargo",
+            "build",
+            "--release",
+            "--manifest-path",
+            str(ep_manifest),
+            "--bin",
+            bin_name,
+        ]
+    return ["cargo", "build", "--release", "-p", package, "--bin", bin_name]
+
+
 def _binary_path(bin_name: str) -> str:
     return f"{CACHE_MOUNT}/target/release/{bin_name}"
 
@@ -160,7 +173,7 @@ def build_and_render_single(
 ) -> bytes:
     """Compile (cached in Volume) and render the full video on a single Modal L4 GPU."""
     t0 = time.time()
-    _run(["cargo", "build", "--release", "-p", package, "--bin", bin_name])
+    _run(_cargo_build_cmd(package, bin_name))
     build_cache_vol.commit()
 
     active_renderer = _pick_renderer(renderer)
@@ -192,7 +205,7 @@ def build_and_render_single(
 )
 def prepare_parallel_job(package: str, bin_name: str, job_id: str) -> dict:
     """Build release binary once, inspect exact total frames, and render mastered stereo WAV."""
-    _run(["cargo", "build", "--release", "-p", package, "--bin", bin_name])
+    _run(_cargo_build_cmd(package, bin_name))
 
     job_dir = Path(f"{CACHE_MOUNT}/jobs/{job_id}")
     job_dir.mkdir(parents=True, exist_ok=True)

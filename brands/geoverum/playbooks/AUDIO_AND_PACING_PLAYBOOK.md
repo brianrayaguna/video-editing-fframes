@@ -55,3 +55,11 @@ Maintain balance across **`sub_impact` (`20–120 Hz`)**, **`mid_whoosh` (`120�
 | **3-State Color Morph (`SIMPLE → ?`) / Reject `×`** | Subtle tonal shift + dry muted thud | `sub_impact` + `high` | Lands exact frame `0` of state flip |
 | **Hero Z-Slam / 2D Cross-Section Depth Drop** | Layered impact (sub + `>300Hz` mid body) | `sub_impact` | Lands exact contact frame (`0f` or `-1f`) |
 | **Natural Phenomena (Ice Freeze, Flood, Sirens)** | Real Foley (*ice crackle*, *wind*, *brief chirp*) | Context Foley | High-pass `100 Hz`, `-22 LUFS`, never masks voice |
+
+---
+
+## 5. Native `fframes` Audio Wiring & Verification
+
+- **Voice & Loudness Normalization:** Tag narration tracks with `.voice().highpass(85.0).normalize_lufs(-17.0)` and music beds with `.normalize_lufs(-25.5).duck(Ducking { depth_db: -6.5, attack: 0.16, hold: 0.22, release: 0.70, merge_gap: 0.75 })`.
+- **Master Bus Ceiling:** Pass `audio_mix: fframes_geoverum_kit::tokens::audio::master_mix_options()` in `RenderOptions` so `fframes::AudioMixOptions` enforces the calibrated `-1.5 dBFS` True Peak limiter ceiling.
+- **CLI Loudness Gate:** Verify the live mix directly via `cargo run --release -p <episode> -- audio analyze --waveform productions/<episode>/output/preview/audio_qc.png` before final encode.

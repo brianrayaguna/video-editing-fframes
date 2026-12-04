@@ -49,6 +49,16 @@ RULES: list[tuple[str, re.Pattern[str], str]] = [
         re.compile(r"<text[^>]*stroke-width=\"(?:[6-9]|[1-9]\d)"),
         "Thick cartoon text outline (stroke-width >= 6px) detected. Use Tonal-In-Fill typography, calibrated soft tinted double drop shadow, or 3-octave Deep Glow instead.",
     ),
+    (
+        "NO_PER_FRAME_RIG_EVAL",
+        re.compile(r"drone_rig\(\)\.evaluate\(|Drone3dRig::evaluate"),
+        "Per-frame Drone3dRig::evaluate call detected (O(N^2) scaling). Precompute BakedCameraPath once via OnceLock and query .pose(frame_1idx) in O(1).",
+    ),
+    (
+        "NO_CENTERED_REVEAL_PREFIX",
+        re.compile(r"\breveal_prefix\("),
+        "reveal_prefix() detected in episode source (causes horizontal center jitter on centered text). Use <clipPath> reveals via render_map_integrated_label or render_screen_hero instead.",
+    ),
 ]
 
 

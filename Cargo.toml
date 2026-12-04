@@ -13,8 +13,8 @@ members = [
     "media-dir-macro",
     "cargo-fframes",
     "brands/geoverum/kit",
-    "productions/geoverum-ep002-zona-waktu-indonesia",
 ]
+exclude = ["productions"]
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [

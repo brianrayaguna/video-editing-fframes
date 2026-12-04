@@ -23,7 +23,7 @@ fn lerpf(a: f32, b: f32, t: f32) -> f32 {
 /// - Separates sunlit Sahara/desert warmth from olive-moss temperate terrain and preserves bright
 ///   Greenland/Arctic icecaps (`#DDEAF2`).
 pub fn grade_natural_earth_satellite(rgba: &mut [u8]) {
-    for px in rgba.chunks_exact_mut(4) {
+    for px in rgba.as_chunks_mut::<4>().0 {
         let r = f32::from(px[0]) / 255.0;
         let g = f32::from(px[1]) / 255.0;
         let b = f32::from(px[2]) / 255.0;

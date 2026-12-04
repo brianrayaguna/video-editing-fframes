@@ -29,7 +29,7 @@ Do not force a single 3D orbiting map across all 60–90 seconds. Switch deliber
 4. **3D-to-2D Zero-Glitch Typography Projection:**
    - Project 3D world anchors `(x, y, z)` to screen `(sx, sy)` via `Camera::project(pt, 1080.0, 1920.0)` for `AnchoredCallout` (`HighlighterTape` / `BentLeader45`) and `MapSurface3D` perspective scaling.
    - Keep `3D` text (`Geometry::text`) strictly for giant physical monuments anchored on terrain; use crisp 2D Skia/SVG typography (`Inter 18pt` / `Montserrat`) for high-DPI readability.
-5. **Polygon & Render-Speed Budget (M1 Metal Parity):**
+5. **GPU Render-Speed Budget (Metal / Vulkan Parity):**
    - Build static `Geometry` and `Texture` assets **once** inside `OnceLock` (`CachedAssets`), never inside `render_frame`.
    - Simplify Natural Earth 1:10m rings cleanly to the minimum vertex budget needed at the closest camera distance (`~80–250` vertices per province, `<= 1500` total extruded vertices per active beat).
    - Reserve `Bloom` and multi-sample depth-of-field (`focus_blur > 0.0`) for hero 3D beats where lens compression adds real depth; keep flat 2D cutaway scenes on pure Skia SVG without spinning up unnecessary 3D passes.

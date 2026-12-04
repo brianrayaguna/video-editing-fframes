@@ -176,7 +176,11 @@ def verify_trace(records: list[dict]) -> list[dict]:
 
 def verify_preview_top_band(preview_dir: Path) -> list[dict]:
     findings: list[dict] = []
-    imgs = sorted(p for p in preview_dir.glob("qc_*.png") if "strip" not in p.name and "safezone" not in p.name)
+    imgs = sorted(
+        p
+        for p in preview_dir.glob("*.png")
+        if not any(tag in p.name for tag in ("strip", "safezone", "waveform", "onion"))
+    )
     for img in imgs:
         raw = subprocess.check_output(
             [

@@ -28,6 +28,7 @@ pub mod fonts {
     /// 1:1 pixel match for clean lower-third editorial narration subtitles.
     pub const SUBTITLE_EDITORIAL: &str = "Roboto";
     pub const SUBTITLE_EDITORIAL_WEIGHT: u16 = 500;
+    pub const SUBTITLE_EDITORIAL_SIZE: usize = 46;
 
     pub const TELEMETRY_MONO: &str = "IBM Plex Mono";
     pub const TELEMETRY_MONO_WEIGHT: u16 = 600;
@@ -178,7 +179,7 @@ pub mod timing {
 }
 
 /// Cross-platform 9:16 (1080x1920) social media UI safe-zone constants & asymmetric clamping
-/// calibrated for TikTok, Instagram Reels, and YouTube Shorts.
+/// calibrated for `TikTok`, Instagram Reels, and `YouTube` Shorts.
 pub mod safe_zone {
     use super::{HEIGHT, WIDTH};
     use fframes::{Svgr, svgr};
@@ -244,5 +245,24 @@ pub mod safe_zone {
                 <rect x={left} y={top} width={w_safe} height={h_safe} fill="none" stroke="#00ff88" stroke-width="2" stroke-dasharray="10 6" />
             </g>
         )
+    }
+}
+
+/// Broadcast-calibrated EBU R128 loudness targets & master limiter preset for Geoverum.
+pub mod audio {
+    use fframes::{AudioMixOptions, LimiterOptions};
+
+    pub const MASTER_INTEGRATED_LUFS: f32 = -18.6;
+    pub const NARRATION_LUFS: f32 = -17.0;
+    pub const TRUE_PEAK_CEILING_DBFS: f32 = -1.5;
+
+    pub fn master_mix_options() -> AudioMixOptions {
+        AudioMixOptions {
+            limiter: Some(LimiterOptions {
+                ceiling_db: TRUE_PEAK_CEILING_DBFS,
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
     }
 }

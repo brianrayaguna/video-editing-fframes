@@ -53,5 +53,14 @@
     "path": "kit",
     "package_name": "fframes-geoverum-kit",
     "lib_name": "fframes_geoverum_kit"
-  }
+  },
+  "engine_skill": ".agents/skills/fframes-video/SKILL.md",
+  "cli_gates": [
+    "timeline",
+    "inspect",
+    "inspect --pops",
+    "strip",
+    "audio analyze",
+    "preview"
+  ]
 }

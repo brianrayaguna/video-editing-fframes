@@ -112,13 +112,13 @@ pub fn eval_lens_flare_alpha(frame_1idx: f64, start_f: f64) -> f64 {
 /// Render Geoverum's compact yellow-outlined population counter micro-badge (`👤 54`, `👤 1,191`)
 /// anchored cleanly above a map pin stem (`Angle Inlet`, `Point Roberts`, `Diomede`).
 #[allow(clippy::too_many_arguments)]
-pub fn render_population_counter_badge<'a>(
+pub fn render_population_counter_badge(
     cx: f64,
     cy: f64,
-    count_text: &'a str,
+    count_text: &str,
     width: f64,
     opacity: f64,
-) -> Svgr<'a> {
+) -> Svgr<'_> {
     if opacity <= 0.01 {
         return Svgr::empty();
     }
@@ -204,8 +204,7 @@ pub fn render_oval_lasso<'a>(
 
     let draw_p = ease_out_cubic((frame_1idx - draw_start_f) / timing::OVAL_LASSO_FRAMES);
     let retract_p = retract_start_f
-        .map(|rf| ease_out_cubic((frame_1idx - rf) / timing::OVAL_LASSO_FRAMES))
-        .unwrap_or(0.0);
+        .map_or(0.0, |rf| ease_out_cubic((frame_1idx - rf) / timing::OVAL_LASSO_FRAMES));
     let visible = clamp01(draw_p - retract_p);
     if visible <= 0.005 {
         return Svgr::empty();
@@ -233,7 +232,7 @@ pub fn render_oval_lasso<'a>(
 /// Render a calibrated 5-frame bent 45° leader line + glowing neo-grotesque label
 /// (e.g. `"Below Sea Level"` anchored to a coastal basin).
 #[allow(clippy::too_many_arguments)]
-pub fn render_bent_leader_callout<'a>(
+pub fn render_bent_leader_callout(
     frame_1idx: f64,
     start_f: f64,
     anchor_x: f64,
@@ -241,10 +240,10 @@ pub fn render_bent_leader_callout<'a>(
     elbow_x: f64,
     elbow_y: f64,
     end_x: f64,
-    label: &'a str,
+    label: &str,
     font_size: usize,
     glow: GlowPreset,
-) -> Svgr<'a> {
+) -> Svgr<'_> {
     if frame_1idx < start_f {
         return Svgr::empty();
     }
@@ -257,7 +256,7 @@ pub fn render_bent_leader_callout<'a>(
     let total_len = seg1 + seg2;
     let dash_offset = total_len * (1.0 - p);
     let path_d = format!("M {anchor_x:.2} {anchor_y:.2} L {elbow_x:.2} {elbow_y:.2} L {end_x:.2} {elbow_y:.2}");
-    let label_x = (elbow_x + end_x) * 0.5;
+    let label_x = f64::midpoint(elbow_x, end_x);
     let label_y = elbow_y - 10.0;
     let (_, c_mid, c_tight) = glow.colors();
 

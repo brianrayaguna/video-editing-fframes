@@ -528,6 +528,7 @@ fn main() -> std::process::ExitCode {
             ..Default::default()
         },
     )
+    .preview(fframes_native_player::cli_preview)
     .renderers(fframes_skia_renderer::cli::SkiaRenderers::gpu(
         fframes_skia_renderer::SkiaPipelineConfig::default(),
     ))

@@ -447,5 +447,28 @@ mod tests {
             render_ambient_halo_ellipse(540.0, 960.0, 185.0, 135.0, GlowPreset::Cyan, 0.85)
         );
         assert!(halo.contains("geo-halo-cyan"), "got halo: {halo}");
+
+        let mix = super::tokens::audio::master_mix_options();
+        assert!((mix.limiter.expect("limiter").ceiling_db - (-1.5)).abs() < 1e-6);
+
+        let (rev_svg, _) = super::craft::render_anchored_callout(
+            104.0,
+            "rev-test",
+            540.0,
+            900.0,
+            "BALI",
+            None,
+            48,
+            super::craft::AnchoredCalloutStyle::HighlighterTape {
+                ribbon_fill: super::tokens::colors::HIGHLIGHTER_YELLOW,
+                ink_fill: super::tokens::colors::HIGHLIGHTER_INK,
+                leader_dx: 0.0,
+                leader_dy: -70.0,
+            },
+            40.0,
+            super::craft::TextExit::ReverseZSlam8f { start_f: 100.0 },
+        );
+        let rev_str = format!("{rev_svg}");
+        assert!(rev_str.contains("scale(") && !rev_str.contains("scale(0."));
     }
 }

@@ -1,6 +1,6 @@
 //! Startup asset loader for `visual_audit`: decodes high-resolution Natural Earth rasters,
 //! applies Geoverum documentary satellite color grading + Sobel relief normal maps, and parses
-//! `1:10m` Natural Earth GeoJSON country polygons (`Spain` and `Morocco`) once before rendering.
+//! `1:10m` Natural Earth `GeoJSON` country polygons (`Spain` and `Morocco`) once before rendering.
 
 use fframes_geoverum_kit::map_grade::{
     generate_relief_normal_map, grade_natural_earth_satellite,
@@ -90,13 +90,13 @@ fn crop_and_grade_region(
         .clamp(0.0, NE_FULL_W - 1.0) as u32;
     let x1 = ((bounds.lon_max + 180.0) / 360.0 * NE_FULL_W)
         .ceil()
-        .clamp((x0 + 1) as f64, NE_FULL_W) as u32;
+        .clamp(f64::from(x0 + 1), NE_FULL_W) as u32;
     let y0 = ((90.0 - bounds.lat_max) / 180.0 * NE_FULL_H)
         .floor()
         .clamp(0.0, NE_FULL_H - 1.0) as u32;
     let y1 = ((90.0 - bounds.lat_min) / 180.0 * NE_FULL_H)
         .ceil()
-        .clamp((y0 + 1) as f64, NE_FULL_H) as u32;
+        .clamp(f64::from(y0 + 1), NE_FULL_H) as u32;
 
     let cropped = image::imageops::crop_imm(full, x0, y0, x1 - x0, y1 - y0).to_image();
     let resized = image::imageops::resize(
@@ -116,11 +116,13 @@ fn crop_and_grade_region(
     }
 }
 
+type CountryRingPair = (Vec<Vec<[f64; 2]>>, Vec<Vec<[f64; 2]>>);
+
 fn load_country_rings(
     geojson_path: &Path,
     targets: &[&str],
     bounds: GeoBounds,
-) -> (Vec<Vec<[f64; 2]>>, Vec<Vec<[f64; 2]>>) {
+) -> CountryRingPair {
     let raw = std::fs::read_to_string(geojson_path)
         .unwrap_or_else(|e| panic!("failed to read {}: {e}", geojson_path.display()));
     let root: serde_json::Value = serde_json::from_str(&raw).expect("valid GeoJSON");

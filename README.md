@@ -24,17 +24,17 @@ productions/<episode>  ->  brands/<brand-id>/kit (optional)  ->  fframes (neutra
 | `brands/` | Isolated brand profile registry (`brands/geoverum/` registered; add new self-contained brand profiles as sibling folders under `brands/<brand-id>/`). |
 | `assets/fonts/` | Shared static SIL OFL font library and OpenType-verified `MANIFEST.json`. |
 | `assets/maps/` | Shared Natural Earth 1:10m and 1:50m GeoJSON vectors, 16200x8100 relief rasters, and `CREDITS.json`. |
-| `productions/` | Episode crates (`productions/<episode>/`), loading shared assets in place and writing transient renders to gitignored `output/`. |
+| `productions/` | Local episode crates (`productions/<episode>/`, gitignored and excluded from root workspace via `exclude = ["productions"]`), using relative `path` dependencies and running via `just` or `--manifest-path`. |
 | `infra/modal/` | Cloud GPU render pipeline scripts for Modal. |
 
 ## Production Conventions (`productions/<episode>/`)
 
 ### Naming
 
-- **Episode folder (1 level under `productions/`):** Use letter-prefixed `kebab-case` so folders stay sorted, remain valid Rust crate names, and match `productions/*/output/` in `.gitignore`:
+- **Episode folder (1 level under `productions/`):** Use letter-prefixed `kebab-case` so folders stay sorted and remain valid Rust crate names:
   - Single-brand: `productions/ep001-<short-topic>/`
   - Multi-brand: `productions/<brand>-ep001-<short-topic>/`
-- **Cargo crate & binary:** Match `package.name` and `[[bin]].name` to the folder name (`ep001-<short-topic>`), and set `[lib].name` to its `snake_case` form (`ep001_<short_topic>`). This keeps `cargo run -p` and Modal `--package` / `--bin-name` flags uniform.
+- **Cargo crate & binary:** Match `package.name` and `[[bin]].name` to the folder name (`ep001-<short-topic>`), and set `[lib].name` to its `snake_case` form (`ep001_<short_topic>`). Since `productions/` is excluded from Git (`.gitignore`) and the root Cargo workspace (`exclude = ["productions"]`), local episode crates declare relative `path` dependencies and run via `just` or `cargo run --manifest-path productions/<episode>/Cargo.toml --target-dir target`.
 - **Rendered outputs (`output/`):** Name video artifacts `<episode>-<resolution>-<fps>fps-<stage>.mp4` (for example, `ep001-coffee-history-1080p-60fps-draft.mp4`, `ep001-coffee-history-1080p-60fps-final.mp4`, or `ep001-coffee-history-modal.mp4`).
 
 ### Episode Directory Structure
@@ -74,9 +74,10 @@ productions/<episode>/
 just check
 ```
 
-On macOS, `just check` runs the workspace check excluding `fframes_native_player` and checks `fframes_native_player` separately with `--no-default-features --features metal,audio` so Cargo does not unify `metal` and `vulkan` features (which matches no prebuilt Skia archive and triggers a full source build):
+On macOS, `just check` checks the workspace with `fframes/videotoolbox` and checks `fframes_skia_renderer` and `fframes_native_player` with explicit `metal` features so Cargo does not pull `vulkan` alongside `metal` (which matches no prebuilt Skia archive and triggers a full source build):
 
 ```bash
-cargo check --workspace --exclude fframes_native_player
-cargo check -p fframes_native_player --no-default-features --features metal,audio
+cargo check --workspace --exclude fframes_native_player --exclude fframes_skia_renderer --features fframes/videotoolbox
+cargo check -p fframes_skia_renderer --features metal,fframes/videotoolbox
+cargo check -p fframes_native_player --no-default-features --features metal,audio,fframes/videotoolbox
 ```

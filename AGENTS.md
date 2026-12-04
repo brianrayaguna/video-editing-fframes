@@ -19,11 +19,11 @@ This repository combines the brand-neutral `fframes` Rust video rendering engine
 ## Production Conventions
 
 - **Flat Naming:** Create each episode 1 level deep as `productions/ep001-<topic>/` (or `productions/<brand>-ep001-<topic>/` for multi-brand), matching `package.name` and `[[bin]].name` to the folder name and `[lib].name` to its `snake_case` form.
-- **Layout & Output Naming:** Follow the episode directory structure (`docs/`, `src/scenes/`, `media/`, `output/preview/`) and output file pattern (`<episode>-<resolution>-<fps>fps-<stage>.mp4`) in `README.md` (`Production Conventions`) whenever scaffolding or reorganizing a crate under `productions/`.
+- **Layout & Output Naming:** Follow the episode directory structure (`docs/`, `src/scenes/`, `media/`, `output/preview/`) and output file pattern (`<episode>-<resolution>-<fps>fps-<stage>.mp4`) in `README.md` (`Production Conventions`) whenever scaffolding or reorganizing a local crate under `productions/`.
 - **Asset & Component Hygiene:** Reference shared `assets/fonts/` and `assets/maps/` in place, keep all preview/QC/video artifacts inside `productions/<episode>/output/`, and promote components reused across 2+ episodes of a brand into `brands/<brand-id>/kit`.
 
 ## Shared Assets and Engineering Invariants
 
 - Shared static SIL OFL fonts reside in `assets/fonts/MANIFEST.json`; shared cartographic datasets reside in `assets/maps/CREDITS.json`.
 - `render_frame` remains pure, deterministic, panic-free, and free of runtime I/O.
-- Encoded video outputs (`*.mp4`, `productions/<episode>/output/`) stay excluded from Git via `.gitignore`.
+- `productions/` holds local episode outputs of the engine, excluded from Git via `.gitignore` and from the root Cargo workspace via `exclude = ["productions"]`. Local episode crates use relative `path` dependencies and run via `just` or `--manifest-path productions/<episode>/Cargo.toml --target-dir target`.

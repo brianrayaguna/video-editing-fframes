@@ -7,22 +7,28 @@ publish = false
 [features]
 default = []
 three_d = ["fframes/3d", "fframes/wgpu"]
-showcase = ["dep:fframes_skia_renderer"]
+showcase = ["dep:fframes_skia_renderer", "dep:fframes_native_player"]
 
 [dependencies]
 fframes = { workspace = true, features = ["compile-time-svgtree"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-fframes = { workspace = true, features = ["compile-time-svgtree", "cli", "h264", "libav-agree-gpl", "build-portable", "videotoolbox"] }
 fframes_skia_renderer = { workspace = true, features = ["cli", "metal"], optional = true }
+fframes_native_player = { workspace = true, default-features = false, features = ["metal", "audio"], optional = true }
 
 [target.'cfg(not(any(target_os = "macos", target_arch = "wasm32", windows)))'.dependencies]
-fframes = { workspace = true, features = ["compile-time-svgtree", "cli", "h264", "libav-agree-gpl", "build-portable"] }
 fframes_skia_renderer = { workspace = true, features = ["cli", "vulkan", "wgpu"], optional = true }
+fframes_native_player = { workspace = true, features = ["vulkan", "audio"], optional = true }
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 serde_json = "1.0"
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+fframes = { workspace = true, features = ["compile-time-svgtree", "cli", "h264", "libav-agree-gpl", "build-portable", "videotoolbox"] }
+
+[target.'cfg(not(any(target_os = "macos", target_arch = "wasm32", windows)))'.dev-dependencies]
+fframes = { workspace = true, features = ["compile-time-svgtree", "cli", "h264", "libav-agree-gpl", "build-portable"] }
 
 [lib]
 name = "fframes_geoverum_kit"

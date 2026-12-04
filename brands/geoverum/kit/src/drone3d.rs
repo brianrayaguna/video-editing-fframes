@@ -83,7 +83,7 @@ pub struct Drone3dWaypoint {
     pub fov_deg: f64,
     /// Explicit artistic banking roll in degrees (summed with automatic velocity banking).
     pub roll_deg: f64,
-    /// Depth-of-field far blur radius in pixels at 1080p (`0.0` disables DoF).
+    /// Depth-of-field far blur radius in pixels at 1080p (`0.0` disables `DoF`).
     pub focus_blur: f64,
     /// Narration urgency driving inertial dampening & dynamic FOV into this waypoint.
     pub urgency: PacingUrgency,

@@ -7,8 +7,9 @@ clippy-fix *ARGS:
 # Check all workspace crates without unifying macOS Metal and Vulkan features.
 [macos]
 check:
-    cargo check --workspace --exclude fframes_native_player
-    cargo check -p fframes_native_player --no-default-features --features metal,audio
+    cargo check --workspace --exclude fframes_native_player --exclude fframes_skia_renderer --features fframes/videotoolbox
+    cargo check -p fframes_skia_renderer --features metal,fframes/videotoolbox
+    cargo check -p fframes_native_player --no-default-features --features metal,audio,fframes/videotoolbox
 
 [linux]
 check:
@@ -40,13 +41,13 @@ test *ARGS:
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
 
 preview episode *ARGS:
-    cargo run --release -p {{episode}} -- preview {{ARGS}}
+    cargo run --release --manifest-path productions/{{episode}}/Cargo.toml --target-dir target -- preview {{ARGS}}
 
 render episode *ARGS:
-    cargo run --release -p {{episode}} -- render {{ARGS}}
+    cargo run --release --manifest-path productions/{{episode}}/Cargo.toml --target-dir target -- render {{ARGS}}
 
 inspect episode *ARGS:
-    cargo run --release -p {{episode}} -- inspect {{ARGS}}
+    cargo run --release --manifest-path productions/{{episode}}/Cargo.toml --target-dir target -- inspect {{ARGS}}
 
 strip episode *ARGS:
-    cargo run --release -p {{episode}} -- strip {{ARGS}}
+    cargo run --release --manifest-path productions/{{episode}}/Cargo.toml --target-dir target -- strip {{ARGS}}

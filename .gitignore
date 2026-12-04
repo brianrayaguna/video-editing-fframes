@@ -8,7 +8,7 @@ __pycache__/
 *.mp4
 *.mov
 *.mkv
-productions/*/output/
+productions/
 review_stills/
 animatic_strip.png
 audio_qc.png

@@ -60,6 +60,11 @@ Walk beat-by-beat through the script (`1.5–2.5s` per visual beat):
 
 ## Stage 7 — Automated Craft, Anti-Slop & Visual QC Gates
 Before final 1080×1920 render:
-1. Run `python3 brands/geoverum/analysis/lint_anti_slop.py productions/<episode>` → **0 violations**.
-2. Export deterministic `scene_trace.jsonl` and run `python3 brands/geoverum/analysis/verify_craft.py --trace ... --preview-dir ...` → **PASS** (zero label skating, zero safe-zone leaks, zero bbox collisions, `hold_jerk <= 0.35 px/f²`, `>= 4` visual mechanics, top band luma `>= 36`).
-3. Inspect contact-sheet PNGs (`qc_*.png` + full `overview_1fps.jpg`) directly to confirm optical hierarchy, color harmony, and zero visual glitches.
+1. Run core `fframes` CLI verification loop on the episode crate (`cargo run --release -p <episode> -- <cmd>`):
+   - `timeline` (verify scene names, durations, and audio tracks)
+   - `inspect --pops` (zero missing fonts/media, zero clipped text, zero single-frame pops)
+   - `audio analyze --waveform productions/<episode>/output/preview/audio_qc.png` (confirm `-18.6 LUFS` target and `<= -1.5 dBFS` True Peak)
+   - `strip -n 12 -o productions/<episode>/output/preview/strip.png` & `just preview <episode>` (real-time GPU window review)
+2. Run `python3 brands/geoverum/analysis/lint_anti_slop.py productions/<episode>` → **0 violations**.
+3. Export deterministic `scene_trace.jsonl` (`cargo run --release -p <episode> -- --trace productions/<episode>/output/scene_trace.jsonl`) and run `python3 brands/geoverum/analysis/verify_craft.py --trace productions/<episode>/output/scene_trace.jsonl --preview-dir productions/<episode>/output/preview` → **PASS** (zero label skating, zero safe-zone leaks, zero bbox collisions, `hold_jerk <= 0.35 px/f²`, `>= 4` visual mechanics, top band luma `>= 36`).
+4. Inspect contact-sheet PNGs (`strip.png` / `qc_*.png`) directly to confirm optical hierarchy, color harmony, and zero visual glitches.

@@ -1,9 +1,9 @@
 //! Live 5-Act 30 FPS Visual Audit of `fframes-geoverum-kit` (`1080×1920 @ 30 FPS`, 300 frames / 10s).
 //!
 //! Independently tests real Natural Earth satellite grading, PBR 3D airliners, true 3D orbital
-//! globe + geodesic arcs, real 1:10m GeoJSON tonal-infill country polygons, prefix color morph,
+//! globe + geodesic arcs, real 1:10m `GeoJSON` tonal-infill country polygons, prefix color morph,
 //! camera fly-through exit, 2D rocky cutaway cross-section, baked C1 Spline+Spring camera paths,
-//! and MoVer telemetry (`FrameTrace` JSONL via `GEOVERUM_AUDIT_TRACE`).
+//! and `MoVer` telemetry (`FrameTrace` JSONL via `GEOVERUM_AUDIT_TRACE`).
 
 mod assets;
 
@@ -397,7 +397,7 @@ impl VisualAuditVideo {
             let t = (u + shift).min(1.0);
             let lon = -74.0 + 68.0 * f64::from(t);
             // Parabolic jet stream latitude curve peeking around 52.5N mid-Atlantic
-            let arch = (t * std::f32::consts::PI).sin() as f64;
+            let arch = f64::from((t * std::f32::consts::PI).sin());
             let scatter = ((i as f64 * 1.9).sin()) * if i == 6 { 0.0 } else { 1.8 };
             let lat = 36.5 + 10.0 * f64::from(t) + 11.5 * arch + scatter;
 
@@ -507,11 +507,11 @@ impl VisualAuditVideo {
             for &[lon, lat] in ring {
                 let w = GIBRALTAR_BOUNDS.lonlat_to_slab(lon, lat, 0.02);
                 if let Some(p) = cam.project(vec3(w[0], w[1], w[2]), WIDTH as f32, HEIGHT as f32) {
-                    if !started {
+                    if started {
+                        let _ = write!(d, " L {:.1},{:.1}", p.x, p.y);
+                    } else {
                         let _ = write!(d, "M {:.1},{:.1}", p.x, p.y);
                         started = true;
-                    } else {
-                        let _ = write!(d, " L {:.1},{:.1}", p.x, p.y);
                     }
                 }
             }
@@ -531,7 +531,7 @@ impl VisualAuditVideo {
             let atl_pt = ATLANTIC_BOUNDS.lonlat_to_slab(-35.0, 35.5, 0.05);
             let proj = cam.project(vec3(atl_pt[0], atl_pt[1], atl_pt[2]), WIDTH as f32, HEIGHT as f32);
             let (ax, ay) = proj.map_or((540.0, 1080.0), |p| (f64::from(p.x), f64::from(p.y)));
-            let in_view = f >= 30.0 && ay <= 1260.0 && ay >= 320.0;
+            let in_view = f >= 30.0 && (320.0..=1260.0).contains(&ay);
             FrameTrace {
                 frame: frame_1idx,
                 beat_id: "act1_jet_stream_pullout".to_string(),
@@ -867,7 +867,7 @@ impl VisualAuditVideo {
         )
     }
 
-    fn render_act5<'a>(&'a self, f_local: f64) -> Svgr<'a> {
+    fn render_act5(&self, f_local: f64) -> Svgr<'_> {
         // Vertical comparison split bar slides cleanly from right edge x=1080 -> x=575 over f28..=38
         let split_p = ease_out_cubic(clamp01((f_local - 28.0) / 10.0));
         let split_x = if split_p <= 0.01 {
@@ -895,7 +895,7 @@ impl VisualAuditVideo {
                 </g>
                 // Slender suspension-arch bridge deck ABOVE waterline + deep underwater support piers
                 <g opacity={format!("{left_drop:.4}")}>
-                    <rect x="180" y={format!("{:.1}", arch_y)} width="725" height="12" fill="#0d1d29" />
+                    <rect x="180" y={format!("{arch_y:.1}")} width="725" height="12" fill="#0d1d29" />
                     <path d={format!("M 195,{y:.1} Q 300,{t:.1} 405,{y:.1} M 405,{y:.1} Q 540,{t:.1} 675,{y:.1} M 675,{y:.1} Q 785,{t:.1} 895,{y:.1}", y = arch_y, t = arch_y - 42.0)} fill="none" stroke="#0d1d29" stroke-width="6" />
                     <rect x="398" y={format!("{:.1}", arch_y + 12.0)} width="15" height={format!("{:.1}", 1480.0 - arch_y - 12.0)} fill="#081722" />
                     <rect x="668" y={format!("{:.1}", arch_y + 12.0)} width="15" height={format!("{:.1}", 1480.0 - arch_y - 12.0)} fill="#081722" />
@@ -1059,6 +1059,7 @@ fn main() -> std::process::ExitCode {
             ..Default::default()
         },
     )
+    .preview(fframes_native_player::cli_preview)
     .renderers(fframes_skia_renderer::cli::SkiaRenderers::gpu(
         fframes_skia_renderer::SkiaPipelineConfig::default(),
     ))

@@ -13,15 +13,15 @@ pub struct EditorialCue<'a> {
     pub text: &'a str,
 }
 
-/// Render Geoverum's calibrated editorial subtitle track at default restrained 38px size:
+/// Render Geoverum's calibrated editorial subtitle track at default 46px size:
 /// - 4-frame cubic ease-out fade-in, 0-frame hard cut-out
-/// - Roboto Medium 38px, crisp tight dark drop shadow, zero pill box.
+/// - Roboto Medium 46px, crisp tight dark drop shadow, zero pill box.
 pub fn render_editorial_subtitle<'a>(
     frame_1idx: f64,
     cues: &[EditorialCue<'a>],
     y: f64,
 ) -> Svgr<'a> {
-    render_editorial_subtitle_sized(frame_1idx, cues, y, 38)
+    render_editorial_subtitle_sized(frame_1idx, cues, y, fonts::SUBTITLE_EDITORIAL_SIZE)
 }
 
 /// Render Geoverum's calibrated editorial subtitle track at an explicit font size.
@@ -33,7 +33,7 @@ pub fn render_editorial_subtitle_sized<'a>(
 ) -> Svgr<'a> {
     cues.iter()
         .find(|c| frame_1idx >= c.start_f && frame_1idx <= c.end_f)
-        .map(|cue| {
+        .map_or_else(Svgr::empty, |cue| {
             let op = ease_out_cubic((frame_1idx - cue.start_f + 1.0) / timing::SUBTITLE_FADE_IN_FRAMES);
             svgr!(
                 <g opacity={op}>
@@ -43,7 +43,7 @@ pub fn render_editorial_subtitle_sized<'a>(
                         font-family={fonts::SUBTITLE_EDITORIAL}
                         font-size={font_size}
                         font-weight={fonts::SUBTITLE_EDITORIAL_WEIGHT}
-                        letter-spacing="-0.1"
+                        letter-spacing="-0.2"
                         fill="#040c12"
                         opacity="0.92"
                         text-anchor="middle"
@@ -57,8 +57,8 @@ pub fn render_editorial_subtitle_sized<'a>(
                         font-family={fonts::SUBTITLE_EDITORIAL}
                         font-size={font_size}
                         font-weight={fonts::SUBTITLE_EDITORIAL_WEIGHT}
-                        letter-spacing="-0.1"
-                        fill="#edf2f6"
+                        letter-spacing="-0.2"
+                        fill={colors::TEXT_SUBTITLE}
                         text-anchor="middle"
                     >
                         {cue.text}
@@ -66,7 +66,6 @@ pub fn render_editorial_subtitle_sized<'a>(
                 </g>
             )
         })
-        .unwrap_or_else(Svgr::empty)
 }
 
 /// Progressive per-character reveal string slice (UTF-8 safe) for map-integrated labels
@@ -86,7 +85,7 @@ pub fn reveal_prefix(text: &str, progress: f64) -> &str {
 /// Render a map-integrated geographic label (water or terrain) that feels physically fused to
 /// the surface: NO harsh thick black outline — instead uses soft tinted ambient drop shadow +
 /// subtle hairline rim and a sliding `<clipPath>` horizontal wipe synced with `reveal_p`
-/// (preserving native HarfBuzz kerning with zero horizontal center shift).
+/// (preserving native `HarfBuzz` kerning with zero horizontal center shift).
 #[allow(clippy::too_many_arguments)]
 pub fn render_map_integrated_label<'a>(
     text: &'a str,
@@ -242,15 +241,15 @@ pub fn render_char_stagger_line<'a>(
 /// Camera-plane Z-Slam title (4.5x -> 1.0x exponential ease-out over 23 frames with Deep Glow,
 /// e.g. `"Darién Gap"`, `"1845"`, `"1907"`).
 #[allow(clippy::too_many_arguments)]
-pub fn render_z_slam_title<'a>(
+pub fn render_z_slam_title(
     frame_1idx: f64,
     start_f: f64,
-    text: &'a str,
+    text: &str,
     cx: f64,
     cy: f64,
     font_size: usize,
     glow: GlowPreset,
-) -> Svgr<'a> {
+) -> Svgr<'_> {
     if frame_1idx < start_f {
         return Svgr::empty();
     }
@@ -316,22 +315,22 @@ pub fn render_z_slam_title_with_exit<'a>(
     if frame_1idx < start_f {
         return Svgr::empty();
     }
-    if let Some(ef) = exit_start_f {
-        if frame_1idx >= ef + timing::Z_SLAM_REVERSE_EXIT_FRAMES {
-            return Svgr::empty();
-        }
+    if let Some(ef) = exit_start_f
+        && frame_1idx >= ef + timing::Z_SLAM_REVERSE_EXIT_FRAMES
+    {
+        return Svgr::empty();
     }
 
     let in_p = ease_out_expo((frame_1idx - start_f) / slam_dur_f.max(1.0));
     let mut scale = lerp(timing::Z_SLAM_START_SCALE, 1.0, in_p);
     let mut alpha = clamp01((frame_1idx - start_f + 1.0) / 3.0);
 
-    if let Some(ef) = exit_start_f {
-        if frame_1idx >= ef {
-            let out_p = ease_in_expo((frame_1idx - ef) / timing::Z_SLAM_REVERSE_EXIT_FRAMES);
-            scale = lerp(1.0, timing::Z_SLAM_START_SCALE, out_p);
-            alpha *= clamp01(1.0 - (out_p - 0.65).max(0.0) / 0.35);
-        }
+    if let Some(ef) = exit_start_f
+        && frame_1idx >= ef
+    {
+        let out_p = ease_in_expo((frame_1idx - ef) / timing::Z_SLAM_REVERSE_EXIT_FRAMES);
+        scale = lerp(1.0, timing::Z_SLAM_START_SCALE, out_p);
+        alpha *= clamp01(1.0 - (out_p - 0.65).max(0.0) / 0.35);
     }
 
     let tf = format!(
@@ -469,14 +468,14 @@ pub fn eval_scale_collapse_exit(frame_1idx: f64, exit_start_f: f64) -> f64 {
 
 /// Render a vintage `PT Serif` historical era chapter title or year stamp (`19TH CENTURY EUROPE`, `1809`)
 /// in warm parchment cream (`#f0e2c2`) strictly inside historical atlas cutaways.
-pub fn render_historical_serif_stamp<'a>(
-    text: &'a str,
+pub fn render_historical_serif_stamp(
+    text: &str,
     cx: f64,
     cy: f64,
     font_size: usize,
     letter_spacing: f64,
     opacity: f64,
-) -> Svgr<'a> {
+) -> Svgr<'_> {
     if opacity <= 0.01 {
         return Svgr::empty();
     }

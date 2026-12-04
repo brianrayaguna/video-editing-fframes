@@ -1123,6 +1123,7 @@ name = "fframes-geoverum-kit"
 version = "0.1.0"
 dependencies = [
  "fframes",
+ "fframes_native_player",
  "fframes_skia_renderer",
  "image",
  "serde_json",
@@ -1398,17 +1399,6 @@ dependencies = [
  "pin-project-lite",
  "pin-utils",
  "slab",
-]
-
-[[package]]
-name = "geoverum-ep002-zona-waktu-indonesia"
-version = "0.1.0"
-dependencies = [
- "fframes",
- "fframes-dylib",
- "fframes-geoverum-kit",
- "fframes_native_player",
- "fframes_skia_renderer",
 ]
 
 [[package]]
