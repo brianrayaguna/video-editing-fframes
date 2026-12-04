@@ -1,0 +1,65 @@
+# Geoverum Editorial Craft & Anti-AI-Slop Standards
+
+> **Mandatory pre-edit rule:** Every agent creating or modifying a `geoverum` episode MUST read this document and run `python3 brands/geoverum/analysis/lint_anti_slop.py productions/<episode>` plus `python3 brands/geoverum/analysis/verify_craft.py` before claiming completion.
+
+---
+
+## 1. Documentary Editing & Design Principles
+
+Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editorial cartographic journalism, `impeccable`, and `emil-design-eng`:
+
+### A. Visual Restraint & Single-Focus Hierarchy (`distill`)
+- **One visual argument per beat.** Every graphic on screen must illustrate the current spoken sentence. If the viewer understands the beat without a widget, delete the widget.
+- **Full-bleed cinema viewport.** The map, globe, or 2D cutaway owns 100% of the `1080×1920` frame. Never frame the video inside app chrome, persistent top bars, or dashboard headers.
+- **Progressive disclosure & focal cap.** Reveal geography and text sequentially ahead of the narrator's voice (`-2` to `-4f` lead), keeping **at most 3 focal callouts** active per beat (`<= 6` total background labels).
+
+### B. Color Discipline — "The Highlighter Rule" (`colorize`)
+- **Muted base (`80–85%` of frame):** Keep the Satellite World grounded (median luma `~85.6`, sat `~0.56`, cool ocean shadows) so geography recedes cleanly.
+- **One semantic accent hue (or opposing semantic pair) per beat:** Never scatter rainbow accents across one shot.
+  - Warm Orange (`#e8962e`) vs Cool Cyan (`#8cc4f0`) → opposing territories across straits or borders
+  - Cobalt / Ice-Cyan (`#2b6fbe` / `#6999cd` / `#baebfd`) → primary nation, multi-province breakdown, sub-province isolation
+  - Crimson (`#ff0822`) vs Emerald (`#1ec91e`) → crisis/danger/negation vs ecological solution/safety
+  - Emphasis Yellow / Gold (`#f9ff0f` / `#ebf832` / `#ffe600`) → population corridors, highlighter tape, great-circle routes, oval lassos
+- **Surface-tinted shadows, never raw black borders:** Derive shadows from the surface below (`#043242` over water, `#1c0d04` over earth). Never wrap labels in dark opaque rounded boxes or thick cartoon black strokes.
+
+### C. Diegetic, Naked Typography & Tonal-In-Fill (`typeset` + `craft-floor`)
+- **Typography separates by scale (`2.7×` hero-to-sub median), weight, and light — NEVER by bloated SaaS cards, HUD pills, or cartoon black outlines.**
+  - **Tonal-In-Fill Country Labels:** Darker saturated shade of the polygon fill hue (`#b83b0a` inside `#e8962e`, `#1842b8` inside `#8cc4f0`).
+  - **Naked Neo-Grotesque Titles (`Inter 18pt` / `Montserrat` `800`/`900`):** Fused to the map via soft tinted drop shadow or normal-composited 3-octave Deep Glow.
+  - **Historical Era Chapters:** `PT Serif` (`#f0e2c2`) strictly inside historical atlas/chapter cutaways (`15TH CENTURY`, `19TH CENTURY EUROPE`, `1809`).
+  - **Editorial Highlighter Tape:** Sharp `0px`-corner (`rx=0`, zero stroke) `#ebf832` ribbon with `#262820` `Inter 18pt` text wiping open over `13 frames`.
+  - **Editorial Subtitles:** `Roboto` Medium (`500`, `48px`, `Y = 71.47%` default or `80.75%` alt-low), 3–4 frame fade-in, 0-frame hard cut-out, zero pill box.
+- **Monospace is NOT a costume.** Never use `IBM Plex Mono` for decorative labels, headers, or fake coordinates.
+
+### D. Tactile Grounding & 5-Modality Discipline (`craft-floor`)
+- Root maps in real 10m vector masks, biome-accurate satellite grades, historical parchment, 3D orbital globes, or clean 2D side-profile cross-sections when depth/altitude is the causal story.
+- Purposeful contextual metaphors (*magnifying glass*, *chili pepper pun*, *tractors plowing prairie roots*, *3D airliner*, *lighthouse*) elevate storytelling; flat generic geometric clipart standing in for forests or clouds breaks realism and remains banned.
+
+### E. Smooth C1 Camera & Motivated Motion (`emil-design-eng`)
+- Precompute C1 Fritsch-Carlson camera rigs via `Drone3dRig::precompute` (`BakedCameraPath`) so hold-regime jerk stays `<= 0.05 px/f²`.
+- Pair kinetic entrances (`CharPop`, `ZSlam`, `MaskedSlideUp`, `HighlighterWipe13f`, `LeaderDraw5f`) with motivated exits (`ReverseZSlam8f`, `ScaleCollapse5f`, `CameraFlythrough15f`, `StrokeRetract6f`, `PanOff`).
+
+---
+
+## 2. Absolute Anti-AI-Slop Bans (Enforced by `lint_anti_slop.py` & `verify_craft.py`)
+
+1. **NEVER wrap geographic labels, coordinates, or callouts in dark rounded pill boxes with colored borders** (`<rect rx=... fill="#07131a" stroke=...> + <text>`).
+2. **NEVER add persistent fake sci-fi telemetry HUD bars, altitude/pitch readouts, glowing status dots, or top hairline dividers** (e.g. `• GEOVERUM   ALT 1021 KM · 46.0° N`).
+3. **NEVER draw generic SaaS/dashboard metric widgets** (rows of tiny rounded progress/density squares, sparklines, progress rings, or eyebrow kickers above headings).
+4. **NEVER place flat geometric clipart silhouettes over photorealistic satellite maps** (e.g. sharp vector triangle pine-tree curtains).
+5. **NEVER use `IBM Plex Mono` as decorative UI/label chrome.**
+6. **NEVER apply thick dark cartoon outlines (`stroke-width >= 6px`) on typography (`NO_CARTOON_TEXT_OUTLINE`).** Use tonal-in-fill labels, double soft tinted drop shadows, or 3-octave Deep Glow instead.
+7. **NEVER use `reveal_prefix` with `text-anchor="middle"`** (causes frame-to-frame horizontal center jitter). Always use sliding `<clipPath>` horizontal wipes on intact `<text>` nodes (`render_map_integrated_label` / `render_screen_hero`).
+8. **NEVER evaluate `Drone3dRig::evaluate` per frame inside `render_frame`** (causes `O(N²)` scaling). Always precompute `BakedCameraPath` once via `OnceLock` and query `pose(frame_1idx)` in `O(1)`.
+9. **NEVER paste small floating rectangular paper cards over maps.** Use full-bleed `1080×1920` `render_full_bleed_archival_page_swipe` for archival cutaways.
+
+---
+
+## 3. Automated Verification Gate
+
+Run before rendering or claiming completion on any Geoverum episode:
+
+```bash
+python3 brands/geoverum/analysis/lint_anti_slop.py productions/<episode>
+python3 brands/geoverum/analysis/verify_craft.py --trace productions/<episode>/output/scene_trace.jsonl
+```

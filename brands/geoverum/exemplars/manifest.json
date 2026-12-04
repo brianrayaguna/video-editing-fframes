@@ -1,0 +1,376 @@
+{
+  "$schema": "../schemas/sample_analysis.schema.json",
+  "brand": "geoverum",
+  "version": "2.0.0",
+  "description": "Multimodal 6-frame motion-strip exemplar bank calibrated across the 20-video (43,744-frame) 30 FPS Geoverum corpus.",
+  "exemplars": [
+    {
+      "id": "diagonal_split_hook",
+      "title": "Diagonal 3-Way Split-Screen Comparison Hook",
+      "source_sample": "the_difference_between_uae_dubai_TIP_4hrzLTk",
+      "source_file": "The Difference Between UAE, Dubai & Abu Dhabi 🇦🇪 What Are the Emirates 🤯 [TIP_4hrzLTk].mp4",
+      "frames_30fps": [146, 152, 158, 164, 170, 176],
+      "strip_path": "brands/geoverum/exemplars/strips/diagonal_split_hook.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["contradiction_hook", "spatial_comparison", "multi_entity_intro"],
+        "camera_regime": "hold_micro_creep_then_reunite",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "tilted_bar_slide_10f_in_12f_collapse_out",
+        "block_mechanic": "simultaneous_color_coded_panels"
+      },
+      "when_to_use": [
+        "Opening hook comparing 2 or 3 places/states simultaneously before diving into continuous geography",
+        "Visualizing a hierarchy paradox at frame 0-5s"
+      ],
+      "when_not_to_use": [
+        "Mid-episode dense geography explanation where spatial distance between regions is the point",
+        "When more than 3 entities would crowd a 9:16 portrait frame"
+      ],
+      "creative_variants": [
+        "2-way diagonal split (-7.5 deg white bar) for binary paradoxes",
+        "3-way staggered split for triad hierarchies"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_diagonal_split_comparison"
+    },
+    {
+      "id": "continuity_wipe_9f",
+      "title": "9-Frame 18px White-Bar Dual-World Continuity Wipe",
+      "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
+      "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
+      "frames_30fps": [720, 722, 724, 726, 728, 730],
+      "strip_path": "brands/geoverum/exemplars/strips/continuity_wipe_9f.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["temporal_shift", "world_mode_switch", "modern_to_historical"],
+        "camera_regime": "locked_shared_camera_continuity",
+        "text_plane": "screen_subtitle_persists_above_wipe",
+        "entrance_exit_grammar": "asymmetric_late_peaking_9f_white_bar",
+        "block_mechanic": "dual_world_exact_geometry_alignment"
+      },
+      "when_to_use": [
+        "Transitioning between modern satellite geography and historical parchment atlas",
+        "Switching into dark analytical or blueprint comparison mode without breaking spatial orientation"
+      ],
+      "when_not_to_use": [
+        "Switching between two unrelated camera locations (use a whip-swoop instead)"
+      ],
+      "creative_variants": [
+        "Right-to-Left (entering historical era) paired with Left-to-Right (returning to modern world)"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::map_layers::continuity_wipe_x_dir"
+    },
+    {
+      "id": "highlighter_tape_wipe",
+      "title": "13-Frame Editorial Yellow Highlighter Tape Callout",
+      "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
+      "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
+      "frames_30fps": [284, 289, 294, 300, 310, 322],
+      "strip_path": "brands/geoverum/exemplars/strips/highlighter_tape_wipe.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["city_identification", "subregion_callout", "key_term_highlight"],
+        "camera_regime": "calm_micro_creep",
+        "text_plane": "anchored_callout",
+        "entrance_exit_grammar": "left_to_right_13f_tape_wipe_5f_collapse_exit",
+        "block_mechanic": "sharp_rx0_yellow_ribbon_ground_shadow"
+      },
+      "when_to_use": [
+        "Naming specific cities, provinces, or landmarks during a calm camera hold",
+        "Replacing bare opacity-fading text labels with tactile editorial contrast"
+      ],
+      "when_not_to_use": [
+        "Never use rounded pill borders (rx must be 0, stroke must be none)",
+        "Never leave on-screen during a rapid whip-swoop (collapse 5f prior)"
+      ],
+      "creative_variants": [
+        "Pair with 5f bent 45-degree leader line to point cleanly at a small island or meridian",
+        "Use warm cream or electric cyan tape only when contrasting against bright yellow land"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_anchored_callout"
+    },
+    {
+      "id": "archival_page_peel",
+      "title": "Full-Bleed 1080x1920 Archival Page Swipe-Off Cutaway",
+      "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
+      "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
+      "frames_30fps": [584, 590, 596, 604, 613, 619],
+      "strip_path": "brands/geoverum/exemplars/strips/archival_page_peel.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["historical_decree", "treaty_or_law_citation", "archival_evidence"],
+        "camera_regime": "full_bleed_archival_world_swipe_to_satellite",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "full_bleed_1080x1920_diagonal_swipe_off_10f",
+        "block_mechanic": "full_bleed_archival_atlas_sheet_never_floating_card"
+      },
+      "when_to_use": [
+        "Transitioning out of a full-bleed historical parchment world directly back into the sunlit modern satellite world",
+        "Always render as a full-bleed 1080x1920 sheet sweeping diagonally off upper-left with grounded shadow"
+      ],
+      "when_not_to_use": [
+        "Never render as a small floating rectangular document card or dog-ear paper sticker pasted over the map"
+      ],
+      "creative_variants": [
+        "Combine naked PT Serif era typography fused directly on the full-bleed parchment map with a 10f diagonal page swipe into the modern era"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_full_bleed_archival_page_swipe"
+    },
+    {
+      "id": "z_slam_and_reverse_exit",
+      "title": "Hero Z-Slam Entrance & 8-Frame Reverse Z-Slam Exit",
+      "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
+      "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
+      "frames_30fps": [1906, 1914, 1922, 1927, 1930, 1933],
+      "strip_path": "brands/geoverum/exemplars/strips/z_slam_and_reverse_exit.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["era_landmark", "climax_year_stamp", "chapter_headline"],
+        "camera_regime": "slow_drift_or_orbital_settle",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "12f_or_23f_4.5x_to_1x_slam_8f_reverse_exit",
+        "block_mechanic": "3_octave_deep_glow_over_map"
+      },
+      "when_to_use": [
+        "Monumental pivotal years, paradox numbers, or major historical chapter titles",
+        "Clearing stage with physical momentum before diving into close-up action"
+      ],
+      "when_not_to_use": [
+        "Small city pins or secondary sublabels (creates visual noise)"
+      ],
+      "creative_variants": [
+        "12f Fast Hook Z-Slam for punchy stat callouts vs 23f Documentary Z-Slam for era titles"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_screen_hero"
+    },
+    {
+      "id": "province_cascade_and_rim",
+      "title": "Staggered Province Cascade with Crisp White Coastline Rim",
+      "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
+      "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
+      "frames_30fps": [162, 174, 186, 198, 210, 224],
+      "strip_path": "brands/geoverum/exemplars/strips/province_cascade_and_rim.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["administrative_breakdown", "regional_split", "territory_reassignment"],
+        "camera_regime": "calm_micro_creep",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "1.7f_staggered_province_wave",
+        "block_mechanic": "extruded_territory_crisp_white_rim_drop_shadow"
+      },
+      "when_to_use": [
+        "Showing administrative divisions and regional cascades",
+        "Making highlighted 3D islands pop crisply against sunlit satellite oceans"
+      ],
+      "when_not_to_use": [
+        "Single tiny island with no internal subdivisions"
+      ],
+      "creative_variants": [
+        "Combine with diagonal hatch pattern to flag an anomalous zone before it shifts color"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::map_layers::eval_province_cascade_progress"
+    },
+    {
+      "id": "map_text_pan_off_and_roll",
+      "title": "Map-Space Perspective Text Riding Camera Roll & Pan-Off",
+      "source_sample": "unique_u_s_towns_completely_c1q6jnTsxn8",
+      "source_file": "Unique U.S. 🇺🇸 Towns Completely Surrounded by Canada 🇨🇦 [c1q6jnTsxn8].mp4",
+      "frames_30fps": [95, 115, 135, 155, 175, 195],
+      "strip_path": "brands/geoverum/exemplars/strips/map_text_pan_off_and_roll.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["geographic_corridor", "border_or_meridian_label", "spatial_tour"],
+        "camera_regime": "progressive_roll_and_optical_pullout",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "char_pop_in_natural_camera_pan_off_out",
+        "block_mechanic": "world_locked_perspective_scaled_label"
+      },
+      "when_to_use": [
+        "Region/island/meridian names that belong physically to the earth surface",
+        "Any shot where the camera zooms or rolls — label scales by depth and tilts with roll, never clamped"
+      ],
+      "when_not_to_use": [
+        "Subtitles or legal citations that must remain perfectly horizontal in screen space"
+      ],
+      "creative_variants": [
+        "Align label rotation directly to a longitude meridian or coastline tangent"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_map_surface_label"
+    },
+    {
+      "id": "acronym_expand_and_char_pop",
+      "title": "Per-Character Scale-Pop Stagger & Expansion",
+      "source_sample": "the_difference_between_uae_dubai_TIP_4hrzLTk",
+      "source_file": "The Difference Between UAE, Dubai & Abu Dhabi 🇦🇪 What Are the Emirates 🤯 [TIP_4hrzLTk].mp4",
+      "frames_30fps": [248, 256, 264, 272, 280, 288],
+      "strip_path": "brands/geoverum/exemplars/strips/acronym_expand_and_char_pop.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["acronym_definition", "zone_code_reveal", "punchy_term_intro"],
+        "camera_regime": "calm_micro_creep",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "per_char_4f_pop_1.1f_stagger",
+        "block_mechanic": "high_contrast_yellow_initials_white_body"
+      },
+      "when_to_use": [
+        "Introducing abbreviations or timezone codes with kinetic rhythm synced to voice",
+        "Replacing bland fade-in headlines with crisp per-glyph energy"
+      ],
+      "when_not_to_use": [
+        "Long sentences (>5 words) where character stagger drags beyond the spoken phrase"
+      ],
+      "creative_variants": [
+        "Stagger 1.1f/char for full words or 3.0f/char for bold 3-4 letter codes"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::typography::render_char_stagger_line"
+    },
+    {
+      "id": "jet_stream_pullout_hook",
+      "title": "Single Hero Subject to Mass-Fleet Logarithmic Pull-Out Hook",
+      "source_sample": "why_planes_follow_this_invisible_tnpjwJ3hcfY",
+      "source_file": "Why Planes Follow This Invisible Path Across the Atlantic ✈️ Jet Stream Highway 🌍 [tnpjwJ3hcfY].mp4",
+      "frames_30fps": [12, 18, 24, 34, 70, 108],
+      "strip_path": "brands/geoverum/exemplars/strips/jet_stream_pullout_hook.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["macro_pattern_reveal", "swarm_trajectory", "opening_zoom_hook"],
+        "camera_regime": "continuous_logarithmic_pullout",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "hero_prop_enters_pullout_oval_lasso_12f",
+        "block_mechanic": "swarm_reveal_plus_hand_drawn_lasso"
+      },
+      "when_to_use": [
+        "Opening with one tangible moving object (plane, ship, hiker) before pulling out exponentially to reveal a continental system",
+        "Exposing hidden order inside apparent chaos"
+      ],
+      "when_not_to_use": [
+        "Static border histories with no active flow or trajectory"
+      ],
+      "creative_variants": [
+        "Pair exponential zoom-out with a 12f hand-drawn glowing yellow oval lasso encircling the corridor"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::drone3d::Drone3dRig"
+    },
+    {
+      "id": "tonal_infill_organic_spread",
+      "title": "Tonal-In-Fill Country Labels & Organic Ink-Bleed Territory Spread",
+      "source_sample": "why_no_bridge_between_europe_yMplWGXdA3Q",
+      "source_file": "Why NO Bridge Between Europe and Africa  🌉 The Strait of Gibraltar 🌊 [yMplWGXdA3Q].mp4",
+      "frames_30fps": [132, 138, 144, 156, 206, 218],
+      "strip_path": "brands/geoverum/exemplars/strips/tonal_infill_organic_spread.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["opposing_nations", "strait_or_border_confrontation", "geographic_pairing"],
+        "camera_regime": "slow_cinematic_drift_with_roll",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "organic_ink_bleed_20f_tonal_label_inside_polygon",
+        "block_mechanic": "tonal_infill_label_warm_vs_cool_semantic_pair"
+      },
+      "when_to_use": [
+        "Pairing two opposing territories across a strait, border, or meridian using warm orange (#e8962e/#b83b0a) vs cool cyan (#8cc4f0/#1842b8)",
+        "Keeping labels integrated natively inside bright territory fills without white glare or black borders"
+      ],
+      "when_not_to_use": [
+        "Tiny micro-islands smaller than the label text width (use AnchoredCallout instead)"
+      ],
+      "creative_variants": [
+        "Combine with glowing cyan distance badge sitting cleanly inside the dark water gap between the two territories"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_tonal_infill_label"
+    },
+    {
+      "id": "camera_flythrough_icon_exit",
+      "title": "15-Frame Camera Fly-Through Icon Exit & State Color Morph",
+      "source_sample": "why_usa_built_a_giant_v-LJaB8y438",
+      "source_file": "Why USA Built a Giant Wall from Canada to Texas 😱🇺🇸 Great Plains Shelterbelt 🌳 [v-LJaB8y438].mp4",
+      "frames_30fps": [196, 202, 206, 209, 215, 240],
+      "strip_path": "brands/geoverum/exemplars/strips/camera_flythrough_icon_exit.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["misconception_rejection", "negation_pivot", "solution_reveal"],
+        "camera_regime": "push_in_dive_through_foreground",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "15f_exponential_scale_past_lens_to_6.5x",
+        "block_mechanic": "crimson_to_emerald_corridor_morph"
+      },
+      "when_to_use": [
+        "Rejecting a false material/mental model ('not concrete, not steel — trees!') while physically flying the camera past the negated icons",
+        "Maintaining continuous Z-axis forward momentum instead of flat fade-outs"
+      ],
+      "when_not_to_use": [
+        "Static reading holds where the camera is locked on a small town"
+      ],
+      "creative_variants": [
+        "Pair crimson-to-emerald corridor recolor with 15f fly-through exit"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_camera_flythrough_exit"
+    },
+    {
+      "id": "flat_map_to_3d_globe_payoff",
+      "title": "2D Mercator Distortion to True 3D Globe Climax Payoff",
+      "source_sample": "what_s_the_longest_distance_6yqQ2N7Yy1Q",
+      "source_file": "What’s the Longest Distance to Swim Without Touching Land？🌍 This Route Crosses the Entire Planet!😱 [6yqQ2N7Yy1Q].mp4",
+      "frames_30fps": [1590, 1620, 1650, 1680, 1710, 1770],
+      "strip_path": "brands/geoverum/exemplars/strips/flat_map_to_3d_globe_payoff.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["projection_truth_reveal", "climax_payoff", "great_circle_proof"],
+        "camera_regime": "orbital_globe_reveal",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "flat_to_globe_24f_fold_plus_hero_stat_slam",
+        "block_mechanic": "curved_2d_arc_straightens_on_3d_sphere"
+      },
+      "when_to_use": [
+        "Proving why a curved Mercator line (flight track, swim route, meridian) is actually straight in true 3D spherical geometry",
+        "Delivering a final 5-second conceptual exclamation mark"
+      ],
+      "when_not_to_use": [
+        "Local city or street-level stories where planetary curvature is irrelevant"
+      ],
+      "creative_variants": [
+        "Combine globe rotation with glowing golden great-circle arc and large white Montserrat summary stat"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::drone3d::Drone3dRig"
+    },
+    {
+      "id": "cross_section_cutaway_diagram",
+      "title": "2D Side-Profile Bathymetric / Altitude Cross-Section Cutaway",
+      "source_sample": "why_no_bridge_between_europe_yMplWGXdA3Q",
+      "source_file": "Why NO Bridge Between Europe and Africa  🌉 The Strait of Gibraltar 🌊 [yMplWGXdA3Q].mp4",
+      "frames_30fps": [840, 930, 1050, 1170, 1260, 1320],
+      "strip_path": "brands/geoverum/exemplars/strips/cross_section_cutaway_diagram.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["depth_mechanism", "vertical_scale_comparison", "geological_cause"],
+        "camera_regime": "2d_vertical_pan_and_split_bar",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "vertical_pan_plus_gold_divider_split_compare",
+        "block_mechanic": "2d_side_profile_seafloor_or_soil_strata"
+      },
+      "when_to_use": [
+        "Whenever vertical depth, ocean trench profile, root depth, or tunnel clearance is the causal reason behind the story",
+        "Comparing two vertical depths side-by-side with a crisp vertical golden divider bar (e.g. 945m vs 75m)"
+      ],
+      "when_not_to_use": [
+        "Horizontal border or route stories with no vertical dimension"
+      ],
+      "creative_variants": [
+        "Use clean bright sky (#f4f8fa) above shallow/abyssal sea (#2a7ca8 -> #14344d) and dark bedrock (#1a2026)"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_cross_section_frame"
+    },
+    {
+      "id": "semantic_color_morph_title",
+      "title": "Earth-Plane Tilted Headline & 3-State Semantic Color Morph",
+      "source_sample": "which_country_is_closest_to_XpYfmHoPEAs",
+      "source_file": "Which Country Is Closest to Space？ 🚀 Can Everest Answer 🌋 [XpYfmHoPEAs].mp4",
+      "frames_30fps": [60, 90, 124, 136, 152, 176],
+      "strip_path": "brands/geoverum/exemplars/strips/semantic_color_morph_title.jpg",
+      "cinema_axes": {
+        "narrative_intent": ["false_simplicity_twist", "thesis_subversion", "mood_shift"],
+        "camera_regime": "smooth_globe_drift_with_roll",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "12f_earth_plane_slide_10f_green_yellow_crimson_morph",
+        "block_mechanic": "deep_glow_semantic_hue_shift_with_punctuation_pop"
+      },
+      "when_to_use": [
+        "Subverting a viewer's intuitive assumption ('SIMPLE' green -> 'SIMPLE?' amber -> crimson warning) in sync with a spoken pivot ('or maybe not')",
+        "Anchoring a multi-word hook headline directly onto tilted 2.5D/3D earth perspective"
+      ],
+      "when_not_to_use": [
+        "Neutral informational labels that do not carry an emotional or factual reversal"
+      ],
+      "creative_variants": [
+        "Pair color morph with 4f pop of trailing question mark (?) and simultaneous background vignette darkening"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_state_color_morph_title"
+    }
+  ]
+}

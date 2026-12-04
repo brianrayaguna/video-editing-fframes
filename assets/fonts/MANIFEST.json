@@ -1,0 +1,105 @@
+{
+  "license": "SIL Open Font License 1.1",
+  "font_format": "static_ttf",
+  "fonts": [
+    {
+      "role": "editorial_display_serif",
+      "family": "PT Serif",
+      "files": [
+        { "file": "PTSerif-Regular.ttf", "weight": 400, "style": "normal" },
+        { "file": "PTSerif-Bold.ttf", "weight": 700, "style": "normal" },
+        { "file": "PTSerif-Italic.ttf", "weight": 400, "style": "italic" }
+      ]
+    },
+    {
+      "role": "editorial_italic_accent",
+      "family": "Instrument Serif",
+      "files": [
+        { "file": "InstrumentSerif-Italic.ttf", "weight": 400, "style": "italic" }
+      ]
+    },
+    {
+      "role": "hero_stat_impact",
+      "family": "Archivo Black",
+      "files": [
+        { "file": "ArchivoBlack-Regular.ttf", "weight": 400, "style": "normal" }
+      ]
+    },
+    {
+      "role": "vertical_condensed_display",
+      "family": "Barlow Condensed",
+      "files": [
+        { "file": "BarlowCondensed-Bold.ttf", "weight": 700, "style": "normal" },
+        { "file": "BarlowCondensed-ExtraBold.ttf", "weight": 800, "style": "normal" }
+      ]
+    },
+    {
+      "role": "vertical_condensed_poster",
+      "family": "Anton",
+      "files": [
+        { "file": "Anton-Regular.ttf", "weight": 400, "style": "normal" }
+      ]
+    },
+    {
+      "role": "subtitle_and_body_sans",
+      "family": "DM Sans",
+      "files": [
+        { "file": "DMSans-Regular.ttf", "weight": 400, "style": "normal" },
+        { "file": "DMSans-Medium.ttf", "weight": 500, "style": "normal" },
+        { "file": "DMSans-SemiBold.ttf", "weight": 600, "style": "normal" },
+        { "file": "DMSans-Bold.ttf", "weight": 700, "style": "normal" }
+      ]
+    },
+    {
+      "role": "map_callout_sans",
+      "family": "Inter 24pt",
+      "files": [
+        { "file": "Inter_24pt-Regular.ttf", "weight": 400, "style": "normal" },
+        { "file": "Inter_24pt-Bold.ttf", "weight": 700, "style": "normal" }
+      ]
+    },
+    {
+      "role": "map_callout_heavy_sans",
+      "family": "Inter 18pt",
+      "files": [
+        { "file": "Inter_18pt-ExtraBold.ttf", "weight": 800, "style": "normal" }
+      ]
+    },
+    {
+      "role": "telemetry_and_coordinates_mono",
+      "family": "IBM Plex Mono",
+      "files": [
+        { "file": "IBMPlexMono-Regular.ttf", "weight": 400, "style": "normal" },
+        { "file": "IBMPlexMono-Medium.ttf", "weight": 500, "style": "normal" },
+        { "file": "IBMPlexMono-SemiBold.ttf", "weight": 600, "style": "normal" },
+        { "file": "IBMPlexMono-Bold.ttf", "weight": 700, "style": "normal" }
+      ]
+    },
+    {
+      "role": "technical_code_mono",
+      "family": "JetBrains Mono",
+      "files": [
+        { "file": "JetBrainsMono-Regular.ttf", "weight": 400, "style": "normal" }
+      ]
+    },
+    {
+      "role": "geoverum_map_display_sans",
+      "family": "Montserrat",
+      "files": [
+        { "file": "Montserrat-SemiBold.ttf", "weight": 600, "style": "normal" },
+        { "file": "Montserrat-Bold.ttf", "weight": 700, "style": "normal" },
+        { "file": "Montserrat-ExtraBold.ttf", "weight": 800, "style": "normal" },
+        { "file": "Montserrat-Black.ttf", "weight": 900, "style": "normal" }
+      ]
+    },
+    {
+      "role": "geoverum_editorial_subtitle_sans",
+      "family": "Roboto",
+      "files": [
+        { "file": "Roboto-Regular.ttf", "weight": 400, "style": "normal" },
+        { "file": "Roboto-Medium.ttf", "weight": 500, "style": "normal" },
+        { "file": "Roboto-Bold.ttf", "weight": 700, "style": "normal" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+# Geoverum Audio, Music, SFX & AV-Sync Playbook
+
+Calibrated from 30 Hz spectral FFT & EBU R128 telemetry across the 20-video Geoverum corpus (**43,744 frames**): median integrated loudness **`-18.6 LUFS`** (new-10 median `-18.8 LUFS`), median LRA **`3.4 LU`**, True Peak ceiling **`<= -1.5 dBFS`**, transient density **`2.55 hits/sec`**, `120–300 Hz` music ducking delta **`-20.0 dB`**, and empirical AV-sync transition pre-lap **`-3.5 frames` (`-117 ms`)**.
+
+---
+
+## 1. Loudness & Mix Hierarchy Targets
+
+| Layer | Role | Target Level | Stereo Pan | Mixing & Spectral Rule |
+| --- | --- | --- | --- | --- |
+| **Voiceover (Narration)** | King of mix (`300–3500 Hz`) | **`-17.0` to `-16.5 LUFS`** | `0.0` (center) | High-pass `80–85 Hz`; never let music or SFX mask `2–5 kHz` consonants. |
+| **Music Bed** | Emotional momentum & tension arc | **`-30` to `-32 LUFS`** under voice (`-22.5 LUFS` solo) | Stereo | **Duck `-18` to `-22 dB`** (`120–300 Hz` body) under active narration (`80ms` attack / `280ms` release); swell cleanly in `0.3–0.8s` phrase gaps. |
+| **Ambience / Texture** | Subconscious place (Arctic wind, surf, airspace hum) | **`-32` to `-34 LUFS`** | Wide stereo | Felt, not consciously heard; crossfade smoothly across world shifts. |
+| **Tactile Ticks / Foley** | Counters, pins, arrows, line draws, province pops | **`-22` to `-25 LUFS`** | `±0.15..±0.35` | Dry, crisp transients (`3.5–12 kHz` air + short mid click), `10–16 dB` below voice. |
+| **Transitions (Whoosh)** | Whip-pans, 9f white wipes, page-peels, fly-throughs | **`-18` to `-21 LUFS`** | Follow flight dir (`±0.25`) | **Pre-lap `3–4 frames` (`-117ms`)** ahead of visual velocity peak so sound pulls the eye. |
+| **Hero Impacts (Max 2–3/video)** | Hook Z-Slam, paradox reversal, massive 3D landing | **`-15` to `-17 LUFS`** | `0.0` | Layer sub weight (`40–100 Hz`) + **mid punch (`300–900 Hz`)** so phone speakers reproduce impact. |
+
+**Master Output Targets:** Integrated **`-18.8` to `-18.2 LUFS`**, LRA **`2.8–4.0 LU`**, True Peak **`<= -1.5 dBFS`** (hard cap `-1.0 dBFS`).
+
+---
+
+## 2. Empirical Audio-Visual Sync Law (`-3.5 Frames` Pre-Lap)
+
+Cross-correlation of 30 Hz audio transient vectors against 30 FPS visual motion/cut spikes across the reference corpus proves a consistent perceptual law:
+- **Transitions & Swooshes Lead by `3–4 Frames` (`-100` to `-133 ms`):** Start the whoosh/swipe ramp `3–4` frames before the peak visual frame (`av_sync_best_lag_frames` median `-3.5f`). Hearing the air rush *just* before the camera whips makes motion feel effortless and inevitable.
+- **Hard Impacts Land on Contact (`0` to `-1 Frame`):** Z-Slam landings, pin drops, and `×` rejection stamps hit exact frame `0` (never trailing by `> 2 frames`).
+
+---
+
+## 3. Music Mood & Beat Selection Guide
+
+Match musical instrumentation and harmonic tension to the episode's narrative phase—never loop one flat upbeat corporate beat for 90 seconds:
+
+1. **Act I — Curiosity Hook (`0–12s`):** Minimalist pizzicato pulse, subtle clockwork tick, or airy synth ostinato that creates forward intrigue without cluttering the hook question.
+2. **Act II — Causal Investigation / Mystery (`12–45s`):** Layered documentary underscore (warm cello pulse, Rhodes/marimba arpeggio, or muted percussion) ducked `-20 dB` beneath `~192 WPM` narration.
+3. **Twist Pivot (`"but that's wrong"` / `"until..."`):** Brief **`0.25–0.5s` musical drop-out or filter sweep** right before the twist reveals, resetting audience attention!
+4. **Act III — Climax & Payoff (`45–end`):** Lift harmonic register or open percussion groove slightly into the final conceptual punchline, resolving cleanly on the last frame.
+
+---
+
+## 4. Event-to-SFX Mapping Matrix (3 Spectral Classes)
+
+Maintain balance across **`sub_impact` (`20–120 Hz`)**, **`mid_whoosh` (`120–300 Hz`)**, and **`high_tick_click` (`3.5–12 kHz`)** at **`~2.55 transients/sec`** (Walter Murch's *Law of 2.5*: never trigger 3 unrelated SFX in 1 second):
+
+| Visual / Narrative Event | SFX Texture | Spectral Class | Precision Timing (30 FPS) |
+| --- | --- | --- | --- |
+| **Camera whip-swoosh / polar flip / fly-through** | Filtered clean air whoosh (`0.3–0.8s`) | `mid_whoosh` | Pre-lap **`-3 to -4f`** before peak camera speed |
+| **Slow logarithmic pull-out / globe fold** | Soft atmospheric low air swell | `mid_whoosh` + `sub` | Smooth fade-in across pull-out onset |
+| **9f White-Bar Wipe / 8f Iris Ink Wipe** | Crisp paper/cloth swipe + soft air | `mid_whoosh` + `high` | Pre-lap `-2f`; peak at wipe peak (`u ≈ 0.72`) |
+| **Archival Page Peel (`10f`) / Split-Screen** | Dry parchment turn / crisp panel snap | `high_tick_click` | Exact fold/slide onset (`0f`) |
+| **6f Lens-Flare Photo Cut / Radar Reveal** | Subtle camera shutter + air shimmer | `high_tick_click` | Peak at flash peak (`f+3`) |
+| **Organic Ink-Bleed / Tonal Fill (`13–20f`)** | Soft brush sweep / low filtered bloom | `mid_whoosh` | `0f` onset, smooth decay as contour closes |
+| **Province Cascade / Swarm Pop / Ticker** | Dry wood/mechanical ticks (pitch `0.95..1.08`) | `high_tick_click` | Trigger on `30–40%` of items (never every tick) |
+| **Highlighter Tape (`13f`) / Oval Lasso (`12f`)** | Dry felt-tip marker or pencil sketch | `high_tick_click` | Spans draw duration (`5–13f`) |
+| **3-State Color Morph (`SIMPLE → ?`) / Reject `×`** | Subtle tonal shift + dry muted thud | `sub_impact` + `high` | Lands exact frame `0` of state flip |
+| **Hero Z-Slam / 2D Cross-Section Depth Drop** | Layered impact (sub + `>300Hz` mid body) | `sub_impact` | Lands exact contact frame (`0f` or `-1f`) |
+| **Natural Phenomena (Ice Freeze, Flood, Sirens)** | Real Foley (*ice crackle*, *wind*, *brief chirp*) | Context Foley | High-pass `100 Hz`, `-22 LUFS`, never masks voice |

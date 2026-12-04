@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Geoverum Incremental 30 FPS Sample Corpus Manifest",
+  "type": "object",
+  "required": ["brand", "samples"],
+  "properties": {
+    "brand": { "const": "geoverum" },
+    "samples": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["slug", "fingerprint", "file", "duration_s", "width", "height", "fps", "visual_summary", "audio_summary"],
+        "properties": {
+          "slug": { "type": "string" },
+          "fingerprint": { "type": "string" },
+          "file": { "type": "string" },
+          "duration_s": { "type": "number" },
+          "width": { "type": "integer" },
+          "height": { "type": "integer" },
+          "fps": { "type": "number" },
+          "frames_dumped_30fps": { "type": "integer" },
+          "cuts_count": { "type": "integer" },
+          "visual_summary": { "type": "object" },
+          "audio_summary": { "type": "object" }
+        }
+      }
+    }
+  }
+}

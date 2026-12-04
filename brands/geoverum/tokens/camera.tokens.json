@@ -1,0 +1,55 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "geoverum": {
+    "camera": {
+      "philosophy": "Continuous single-take cartographic flight (0-26 hard cuts across 20-sample corpus, median 5.0-8.5 cuts; geography and color-world shifts act as cuts while C1 camera inertia holds the viewer oriented).",
+      "motion_regimes_measured_pct": {
+        "calm_hold_or_micro_creep": { "$type": "number", "$value": 63.4, "$description": "20-sample calibrated median 63.4% (core P10-P90 46.9%-73.7%; median camera speed 0.55 px/frame)" },
+        "slow_cinematic_drift": { "$type": "number", "$value": 21.4, "$description": "1-6 px/frame smooth coastline/border/fleet tracking pans" },
+        "fast_geographic_swoosh": { "$type": "number", "$value": 17.6, "$description": ">=6 px/frame inter-regional flights & logarithmic optical zooms (P90 9.83 px/f, extreme flights up to 18.2 px/f P90)" }
+      },
+      "smoothness_jerk_limits": {
+        "hold_median_max_px_per_f2": { "$type": "number", "$value": 0.05, "$description": "Measured hold-regime jerk median 0.03 px/f^2 (P10-P90 0.019-0.031); hard ceiling <= 0.05 px/f^2" },
+        "overall_median_px_per_f2": { "$type": "number", "$value": 0.055 },
+        "swoosh_median_px_per_f2": { "$type": "number", "$value": 0.43 },
+        "spline_continuity": { "$type": "string", "$value": "C1_fritsch_carlson_with_smooth_omega" }
+      },
+      "swoosh": {
+        "median_duration_frames": { "$type": "number", "$value": 9, "$description": "Core punchy swoosh median 9 frames (300ms; P10-P90 3-35f, long flights 45f)" },
+        "long_flight_duration_frames": { "$type": "number", "$value": 45 },
+        "transoceanic_tracking_frames": { "$type": "number", "$value": 150, "$description": "Continuous multi-second camera tracking across oceans following moving markers/ships" },
+        "polar_reorientation_frames": { "$type": "number", "$value": 20, "$description": "Fast globe/Arctic perspective flip re-centering familiar continents into unfamiliar proximity" },
+        "peak_velocity_norm_t": { "$type": "number", "$value": 0.48, "$description": "Measured median peak velocity norm_t 0.471 (~symmetric C1 ease-in-out)" }
+      },
+      "continuous_roll": {
+        "enabled": { "$type": "boolean", "$value": true },
+        "typical_arc_deg": { "$type": "number", "$value": 22.0, "$description": "Subtle continuous yaw/roll sweep prevents flat 2D stiffness" },
+        "line_tracking_roll_arc_deg": { "$type": "array", "$value": [9.9, 24.3, 19.4], "$description": "Progressive S-curve roll while pulling out along a glowing border line" },
+        "hold_micro_roll_deg_per_sec": { "$type": "number", "$value": 4.5, "$description": "Calm explanation beat continuous roll (3.0-7.8 deg/s)" },
+        "dynamic_swoosh_p90_deg_per_sec": { "$type": "number", "$value": 15.9, "$description": "Measured P90 dynamic roll rate across active swooshes (9.1-23.8 deg/s)" },
+        "micro_roll_rate_deg_per_sec": { "$type": "number", "$value": 4.5, "$description": "Legacy alias for hold_micro_roll_deg_per_sec" },
+        "title_rest_tilt_deg_range": { "$type": "array", "$value": [-5.0, 6.0], "$description": "Map-space titles naturally inherit gentle organic tilt" }
+      },
+      "zoom_kinematics": {
+        "p90_pct_per_frame": { "$type": "number", "$value": 2.21, "$description": "Measured 20-sample P90 optical zoom rate (1.62-2.99 %/frame)" },
+        "interpolation": { "$type": "string", "$value": "logarithmic_exp_lerp" }
+      },
+      "pattern_interrupt_cadence": {
+        "median_interval_s": { "$type": "number", "$value": 1.93, "$description": "Measured median interval between visual pattern interrupts (cuts, swooshes >=12px/f, color-world shifts)" },
+        "p10_p90_interval_s": { "$type": "array", "$value": [1.35, 2.61] },
+        "interrupts_per_min_median": { "$type": "number", "$value": 20.5 },
+        "hard_cuts_median": { "$type": "number", "$value": 5.0 },
+        "color_world_shifts_median": { "$type": "number", "$value": 14.5 },
+        "swooshes_median": { "$type": "number", "$value": 22.5 }
+      },
+      "motion_blur": {
+        "enable_above_px_per_frame": { "$type": "number", "$value": 12.0, "$description": "Activate directional shutter blur on fast whip-swoops >= 12 px/f" },
+        "shutter_angle_deg": { "$type": "number", "$value": 180.0 }
+      },
+      "zoom_settle_creep": {
+        "push_in_frames": { "$type": "number", "$value": 65 },
+        "creep_scale_per_sec": { "$type": "number", "$value": 0.06, "$description": "Camera never completely freezes during explanation; keeps subtle forward momentum" }
+      }
+    }
+  }
+}

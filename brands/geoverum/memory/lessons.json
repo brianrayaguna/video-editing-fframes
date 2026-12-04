@@ -1,0 +1,105 @@
+{
+  "brand": "geoverum",
+  "schema_version": "1.1.0",
+  "description": "4-Tier Program-Level Craft Memory (L1 Scoped Lessons linked to L2 compiled rules in analysis/verify_craft.py & analysis/lint_anti_slop.py).",
+  "lessons": [
+    {
+      "id": "L001_full_frame_map_extent",
+      "scope_tags": ["3d_map", "wide_shot", "tilted_camera"],
+      "lesson": "Extend Mercator base map planes far beyond the focus country (e.g. >=110m x 120m Indo-Pacific extent) and push atmospheric fog far back (near >= 115m) with camera elevation >= 33 deg so the top 15% of the 9:16 frame is always filled with luminous geography instead of a dark cutoff block.",
+      "compiled_rule": "top_band_no_dark_void",
+      "kit_primitive": "brands/geoverum/tokens/foundation.tokens.json#world_satellite.ocean_coastal_daylight"
+    },
+    {
+      "id": "L002_three_plane_text_binding",
+      "scope_tags": ["typography", "camera_motion", "map_labels"],
+      "lesson": "Never render map labels as static-size upright 2D text clamped to screen edges. Separate typography into 3 strict planes: (1) MapSurface3D scaling by ref_depth/depth_m and rotating with camera roll with natural pan-off, (2) AnchoredCallout tied physically to a 3D ground dot via 13f HighlighterTape or 5f BentLeader45 collapsing 5f before camera whips, and (3) ScreenHero with Z-Slam / CharPop entrances and motivated exits.",
+      "compiled_rule": "no_label_skating",
+      "kit_primitive": "fframes_geoverum_kit::craft::render_map_surface_label"
+    },
+    {
+      "id": "L003_camera_calm_whip_cadence",
+      "scope_tags": ["camera", "pacing", "drone3d"],
+      "lesson": "Follow the 63% calm micro-creep (<1.5 px/f) + 17.6% punchy whip-swoop cadence using compile_camera_beats. Use camera-first auto-framing (auto_frame_xz_for_9x16) so 3D landmarks and labels land organically inside the 9:16 social safe zone instead of clamping labels.",
+      "compiled_rule": "camera_calm_during_read",
+      "kit_primitive": "fframes_geoverum_kit::craft::compile_camera_beats"
+    },
+    {
+      "id": "L004_asymmetric_9x16_safe_zone",
+      "scope_tags": ["safe_zone", "9x16", "social_media"],
+      "lesson": "Respect cross-platform 9:16 organic safe bounds (TikTok, IG Reels, YT Shorts): Top >= 269px, Bottom <= 1450px, Left >= 72px, Upper-Right <= 980px, Lower-Right (y >= 840px) <= 888px to clear the right-hand Like/Comment/Share/Remix column.",
+      "compiled_rule": "safe_zone_9x16_compliant",
+      "kit_primitive": "fframes_geoverum_kit::tokens::safe_zone"
+    },
+    {
+      "id": "L005_3d_procedural_airliner_on_flights",
+      "scope_tags": ["flight_route", "aviation", "3d_props"],
+      "lesson": "Whenever narration discusses flights, transit hubs, or international routes, fly a procedural PBR 3D commercial jet airliner (Airliner3dMeshes) oriented along the exact 3D arc derivative with real directional shadows cast onto the terrain below rather than an abstract sphere.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::airliner3d::Airliner3dMeshes"
+    },
+    {
+      "id": "L006_visual_mechanic_diversity_and_rims",
+      "scope_tags": ["storytelling", "variety", "territory_blocks"],
+      "lesson": "Avoid 60 seconds of a single orbiting map view. Combine >=4 distinct Geoverum visual mechanics per episode (e.g. Diagonal Split-Screen Hook, Full-Bleed Archival Page Swipe, Highlighter Tape / 45-deg Leader Callouts, Mechanical Clock/Stat Ticker, 9f White-Bar Continuity Wipe, and crisp glowing white coastline rims on extruded 3D territories).",
+      "compiled_rule": "visual_mechanic_diversity",
+      "kit_primitive": "fframes_geoverum_kit::airliner3d::build_territory_rim_tubes"
+    },
+    {
+      "id": "L007_no_floating_paper_card_overlay",
+      "scope_tags": ["archival", "page_swipe", "anti_slop"],
+      "lesson": "Never paste a small rectangular document/paper card or dog-ear sticker floating over the map. Archival page transitions must swipe the entire full-bleed 1080x1920 parchment map world diagonally off-frame (render_full_bleed_archival_page_swipe), while era citations sit directly on the map as naked PT Serif typography.",
+      "compiled_rule": "no_floating_card_overlay",
+      "kit_primitive": "fframes_geoverum_kit::craft::render_full_bleed_archival_page_swipe"
+    },
+    {
+      "id": "L008_typography_kerning_optical_spacing_and_zoom_hooks",
+      "scope_tags": ["typography", "kerning", "spacing", "hook"],
+      "lesson": "Render multi-word titles (>5 chars) as a single intact <text> element (masked wipe/slide-up) to preserve native HarfBuzz/Skia kerning instead of splitting per character with guessed widths. Use clean soft double drop shadow + Deep Glow (never thick cartoon black outlines), optical highlighter padding (22px X, 12px Y, 1.24x sublabel leading), and prefer dramatic 3D close-up -> zoom-out hooks over a single-map fake divider line.",
+      "compiled_rule": "NO_CARTOON_TEXT_OUTLINE",
+      "kit_primitive": "fframes_geoverum_kit::craft::render_screen_hero"
+    },
+    {
+      "id": "L009_continuous_logarithmic_zoom_flow",
+      "scope_tags": ["camera", "zoom", "hook", "drone3d"],
+      "lesson": "Never split a continuous zoom-out/zoom-in reveal into multiple stop-and-go CameraBeats (which creates jerky start-stop-whip motion). Drive multi-second zoom reveals with ONE unbroken logarithmic distance curve (`Drone3dRig` exp(lerp(ln(d0), ln(d1)))) and disable mid-flight arch bumps on pure zoom moves.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::drone3d::Drone3dRig"
+    },
+    {
+      "id": "L010_smooth_c1_camera_and_omega_blend",
+      "scope_tags": ["camera", "smoothness", "performance", "drone3d"],
+      "lesson": "Drive Drone3dRig guide curves with C1-continuous Fritsch-Carlson cubic Hermite splines (`eval_spline`) across all channels and blend `spring_omega` smoothly across adjacent segments so velocity never hitches at waypoints and hold-regime jerk stays <= 0.05 px/f^2. Always precompute `BakedCameraPath` once and query `pose(frame)` in O(1) inside `render_frame`.",
+      "compiled_rule": "camera_smooth_jerk_hold",
+      "kit_primitive": "fframes_geoverum_kit::drone3d::BakedCameraPath"
+    },
+    {
+      "id": "L011_tonal_infill_and_no_cartoon_outlines",
+      "scope_tags": ["typography", "color_grading", "anti_slop"],
+      "lesson": "Never apply thick dark cartoon outlines (stroke-width >= 6px) to text. When labeling bright colored territory polygons (warm orange or cool cyan), use Tonal-In-Fill typography (a darker saturated shade of the polygon hue with soft tinted shadow) or naked white/yellow glyphs with calibrated double shadow + Deep Glow.",
+      "compiled_rule": "NO_CARTOON_TEXT_OUTLINE",
+      "kit_primitive": "fframes_geoverum_kit::craft::render_tonal_infill_label"
+    },
+    {
+      "id": "L012_2d_cross_section_when_depth_is_story",
+      "scope_tags": ["3d_vs_2d", "diagram", "visual_grammar"],
+      "lesson": "Switch cleanly from a 3D/top-down map to a 2D side-profile cross-section cutaway whenever subsea trench depth, tunnel clearance, root systems, or vertical altitude thresholds are the causal mechanism of the story (e.g. 945m Strait of Gibraltar vs 75m Channel Tunnel).",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::craft::render_cross_section_frame"
+    },
+    {
+      "id": "L013_audio_prelap_and_20db_music_ducking",
+      "scope_tags": ["audio", "sfx", "av_sync", "pacing"],
+      "lesson": "Pre-lap transition SFX (whooshes, wipes) by 3-4 frames (-117ms) before visual peak velocity so audio pulls the eye into the cut/swoosh. Duck background music body (120-300 Hz) by ~20 dB beneath rapid ~192 WPM narration while letting music swell smoothly in 0.3-0.8s breathing gaps.",
+      "compiled_rule": null,
+      "kit_primitive": "brands/geoverum/tokens/audio.tokens.json#av_sync"
+    },
+    {
+      "id": "L014_pattern_interrupt_1_9s_and_open_loop_stack",
+      "scope_tags": ["psychology", "retention", "storytelling"],
+      "lesson": "Deliver a meaningful visual pattern interrupt every ~1.93s (P10-P90 1.35-2.61s; ~20.5/min) primarily via color-world shifts, camera swooshes, and state morphs rather than frantic hard cuts, while stacking 2-3 Zeigarnik open curiosity loops from hook to payoff.",
+      "compiled_rule": null,
+      "kit_primitive": "brands/geoverum/playbooks/PSYCHOLOGY_CREATIVITY_AND_VIRALITY_PLAYBOOK.md"
+    }
+  ]
+}

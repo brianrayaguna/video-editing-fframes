@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "brand_id": "geoverum",
+  "display_name": "Geoverum",
+  "tagline": "Cinematic cartographic short-form storytelling on a continuous 2.5D/3D geographic stage.",
+  "format": {
+    "aspect_ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "typical_duration_s": [60, 105]
+  },
+  "corpus": {
+    "sample_count": 20,
+    "total_frames_analyzed_30fps": 43744,
+    "incremental_manifest": "analysis/corpus_manifest.json",
+    "analyzer_script": "analysis/analyze_samples.py",
+    "calibration_benchmark": "analysis/calibration_report_v1_v2.json",
+    "anti_slop_linter": "analysis/lint_anti_slop.py",
+    "craft_verifier": "analysis/verify_craft.py"
+  },
+  "exemplars": {
+    "manifest": "exemplars/manifest.json",
+    "extractor": "exemplars/extract_exemplars.py",
+    "retriever": "exemplars/retrieve_exemplars.py",
+    "strips_dir": "exemplars/strips"
+  },
+  "memory": {
+    "scoped_lessons": "memory/lessons.json"
+  },
+  "tokens": {
+    "foundation": "tokens/foundation.tokens.json",
+    "motion": "tokens/motion.tokens.json",
+    "camera": "tokens/camera.tokens.json",
+    "audio": "tokens/audio.tokens.json"
+  },
+  "playbooks": [
+    "playbooks/AI_END_TO_END_CONCEPT_PIPELINE_PLAYBOOK.md",
+    "playbooks/PSYCHOLOGY_CREATIVITY_AND_VIRALITY_PLAYBOOK.md",
+    "playbooks/STORYTELLING_COPYWRITING_AND_MINDSET_PLAYBOOK.md",
+    "playbooks/THREE_D_ASSETS_AND_VISUAL_GRAMMAR_PLAYBOOK.md",
+    "playbooks/EDITORIAL_CRAFT_AND_ANTI_SLOP.md",
+    "playbooks/VISUAL_AND_GLOW_PLAYBOOK.md",
+    "playbooks/TYPOGRAPHY_AND_MOTION_PLAYBOOK.md",
+    "playbooks/CAMERA_AND_TRANSITIONS_PLAYBOOK.md",
+    "playbooks/AUDIO_AND_PACING_PLAYBOOK.md"
+  ],
+  "schemas": {
+    "sample_analysis": "schemas/sample_analysis.schema.json",
+    "episode_spec": "schemas/episode_spec.schema.json"
+  },
+  "kit_crate": {
+    "path": "kit",
+    "package_name": "fframes-geoverum-kit",
+    "lib_name": "fframes_geoverum_kit"
+  }
+}

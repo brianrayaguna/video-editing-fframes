@@ -1,0 +1,3025 @@
+{
+  "brand": "geoverum",
+  "samples": {
+    "27_years_to_walk_around_mtXDt-TJht4": {
+      "slug": "27_years_to_walk_around_mtXDt-TJht4",
+      "fingerprint": "b36f0c1dd22f8c1f",
+      "file": "27 Years to Walk Around the World 😱 The Longest Distance in History🚶‍♂️ [mtXDt-TJht4].mp4",
+      "duration_s": 102.9341,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 3086,
+      "visual_summary": {
+        "luma_mean_avg": 88.44,
+        "luma_std_avg": 41.81,
+        "sat_mean_avg": 0.5796,
+        "glow_ratio_avg": 0.0312,
+        "glow_ratio_p95": 0.1804,
+        "dark_ratio_avg": 0.0386,
+        "hard_cuts_count": 4,
+        "avg_shot_len_s": 24.88,
+        "median_shot_len_s": 10.72,
+        "cam_speed_px_per_frame_median": 2.68,
+        "cam_speed_px_per_frame_p90": 18.37,
+        "cam_speed_px_per_frame_max": 114.54,
+        "top_palette_hex": [
+          {
+            "hex": "#083848",
+            "hits": 64
+          },
+          {
+            "hex": "#082838",
+            "hits": 55
+          },
+          {
+            "hex": "#286878",
+            "hits": 49
+          },
+          {
+            "hex": "#184858",
+            "hits": 46
+          },
+          {
+            "hex": "#585838",
+            "hits": 45
+          },
+          {
+            "hex": "#082848",
+            "hits": 43
+          },
+          {
+            "hex": "#084858",
+            "hits": 42
+          },
+          {
+            "hex": "#384828",
+            "hits": 41
+          },
+          {
+            "hex": "#287878",
+            "hits": 39
+          },
+          {
+            "hex": "#384818",
+            "hits": 36
+          },
+          {
+            "hex": "#485828",
+            "hits": 35
+          },
+          {
+            "hex": "#083858",
+            "hits": 30
+          },
+          {
+            "hex": "#183848",
+            "hits": 28
+          },
+          {
+            "hex": "#d8b898",
+            "hits": 28
+          },
+          {
+            "hex": "#c8a888",
+            "hits": 26
+          },
+          {
+            "hex": "#585828",
+            "hits": 25
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.3,
+        "loudness_range_lu": 2.7,
+        "true_peak_dbfs": 0.0,
+        "rms_db_median": -22.13,
+        "transient_count": 278
+      },
+      "cuts_count": 4
+    },
+    "oklahoma_panhandle_why_does_oklahoma_9bu4pyTeNxM": {
+      "slug": "oklahoma_panhandle_why_does_oklahoma_9bu4pyTeNxM",
+      "fingerprint": "6977d33e9e053cae",
+      "file": "Oklahoma Panhandle 🇺🇸 Why Does Oklahoma Have It and Not Texas？ 🤔 [9bu4pyTeNxM].mp4",
+      "duration_s": 60.0468,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 128.55,
+        "luma_std_avg": 27.94,
+        "sat_mean_avg": 0.3996,
+        "glow_ratio_avg": 0.0072,
+        "glow_ratio_p95": 0.0301,
+        "dark_ratio_avg": 0.0016,
+        "hard_cuts_count": 8,
+        "avg_shot_len_s": 5.86,
+        "median_shot_len_s": 0.85,
+        "cam_speed_px_per_frame_median": 0.46,
+        "cam_speed_px_per_frame_p90": 5.56,
+        "cam_speed_px_per_frame_max": 146.54,
+        "top_palette_hex": [
+          {
+            "hex": "#488888",
+            "hits": 49
+          },
+          {
+            "hex": "#787878",
+            "hits": 49
+          },
+          {
+            "hex": "#487888",
+            "hits": 43
+          },
+          {
+            "hex": "#787868",
+            "hits": 41
+          },
+          {
+            "hex": "#a89878",
+            "hits": 37
+          },
+          {
+            "hex": "#a88878",
+            "hits": 36
+          },
+          {
+            "hex": "#788878",
+            "hits": 34
+          },
+          {
+            "hex": "#487878",
+            "hits": 24
+          },
+          {
+            "hex": "#588888",
+            "hits": 22
+          },
+          {
+            "hex": "#c81818",
+            "hits": 20
+          },
+          {
+            "hex": "#689898",
+            "hits": 20
+          },
+          {
+            "hex": "#789898",
+            "hits": 13
+          },
+          {
+            "hex": "#3898b8",
+            "hits": 12
+          },
+          {
+            "hex": "#4898b8",
+            "hits": 12
+          },
+          {
+            "hex": "#58a8c8",
+            "hits": 12
+          },
+          {
+            "hex": "#786838",
+            "hits": 12
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -19.1,
+        "loudness_range_lu": 3.0,
+        "true_peak_dbfs": -1.6,
+        "rms_db_median": -23.36,
+        "transient_count": 154
+      },
+      "cuts_count": 8
+    },
+    "population_of_the_usa_why_p5DfhG_DKSk": {
+      "slug": "population_of_the_usa_why_p5DfhG_DKSk",
+      "fingerprint": "7f3a786b47c8b9ef",
+      "file": "Population of the USA 🇺🇸 Why 80% of Americans Live East of This Line？ [p5DfhG_DKSk].mp4",
+      "duration_s": 60.07,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 92.72,
+        "luma_std_avg": 46.22,
+        "sat_mean_avg": 0.5751,
+        "glow_ratio_avg": 0.0248,
+        "glow_ratio_p95": 0.051,
+        "dark_ratio_avg": 0.0041,
+        "hard_cuts_count": 0,
+        "avg_shot_len_s": 60.0,
+        "median_shot_len_s": 60.0,
+        "cam_speed_px_per_frame_median": 0.47,
+        "cam_speed_px_per_frame_p90": 5.93,
+        "cam_speed_px_per_frame_max": 14.05,
+        "top_palette_hex": [
+          {
+            "hex": "#083848",
+            "hits": 99
+          },
+          {
+            "hex": "#084858",
+            "hits": 79
+          },
+          {
+            "hex": "#484828",
+            "hits": 78
+          },
+          {
+            "hex": "#287878",
+            "hits": 62
+          },
+          {
+            "hex": "#083858",
+            "hits": 58
+          },
+          {
+            "hex": "#585838",
+            "hits": 56
+          },
+          {
+            "hex": "#286878",
+            "hits": 49
+          },
+          {
+            "hex": "#184858",
+            "hits": 42
+          },
+          {
+            "hex": "#384818",
+            "hits": 38
+          },
+          {
+            "hex": "#485828",
+            "hits": 31
+          },
+          {
+            "hex": "#384828",
+            "hits": 26
+          },
+          {
+            "hex": "#082848",
+            "hits": 17
+          },
+          {
+            "hex": "#082838",
+            "hits": 13
+          },
+          {
+            "hex": "#686838",
+            "hits": 13
+          },
+          {
+            "hex": "#f8f8f8",
+            "hits": 9
+          },
+          {
+            "hex": "#887848",
+            "hits": 8
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.5,
+        "loudness_range_lu": 4.4,
+        "true_peak_dbfs": -1.8,
+        "rms_db_median": -22.3,
+        "transient_count": 168
+      },
+      "cuts_count": 0
+    },
+    "spain_s_strangest_borders_unexpected_f3DnZlduEoE": {
+      "slug": "spain_s_strangest_borders_unexpected_f3DnZlduEoE",
+      "fingerprint": "edd1eb9e36374fbc",
+      "file": "Spain’s Strangest Borders 🤯 Unexpected Hidden Neighbors 👀 [f3DnZlduEoE].mp4",
+      "duration_s": 96.6182,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2897,
+      "visual_summary": {
+        "luma_mean_avg": 93.01,
+        "luma_std_avg": 41.57,
+        "sat_mean_avg": 0.5906,
+        "glow_ratio_avg": 0.0154,
+        "glow_ratio_p95": 0.0501,
+        "dark_ratio_avg": 0.091,
+        "hard_cuts_count": 2,
+        "avg_shot_len_s": 14.47,
+        "median_shot_len_s": 14.47,
+        "cam_speed_px_per_frame_median": 0.47,
+        "cam_speed_px_per_frame_p90": 9.45,
+        "cam_speed_px_per_frame_max": 135.29,
+        "top_palette_hex": [
+          {
+            "hex": "#184858",
+            "hits": 69
+          },
+          {
+            "hex": "#083848",
+            "hits": 50
+          },
+          {
+            "hex": "#286878",
+            "hits": 40
+          },
+          {
+            "hex": "#486898",
+            "hits": 40
+          },
+          {
+            "hex": "#c86828",
+            "hits": 33
+          },
+          {
+            "hex": "#a85818",
+            "hits": 32
+          },
+          {
+            "hex": "#185868",
+            "hits": 31
+          },
+          {
+            "hex": "#5878a8",
+            "hits": 30
+          },
+          {
+            "hex": "#985818",
+            "hits": 29
+          },
+          {
+            "hex": "#385888",
+            "hits": 26
+          },
+          {
+            "hex": "#287878",
+            "hits": 25
+          },
+          {
+            "hex": "#587898",
+            "hits": 24
+          },
+          {
+            "hex": "#080808",
+            "hits": 23
+          },
+          {
+            "hex": "#082848",
+            "hits": 22
+          },
+          {
+            "hex": "#183848",
+            "hits": 22
+          },
+          {
+            "hex": "#386898",
+            "hits": 22
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -19.2,
+        "loudness_range_lu": 3.4,
+        "true_peak_dbfs": -1.1,
+        "rms_db_median": -22.79,
+        "transient_count": 221
+      },
+      "cuts_count": 2
+    },
+    "the_darien_gap_the_most_ulmKClgP85g": {
+      "slug": "the_darien_gap_the_most_ulmKClgP85g",
+      "fingerprint": "4339361b04fa9f0c",
+      "file": "The Darien Gap 🌍 The Most Dangerous Places on Earth [ulmKClgP85g].mp4",
+      "duration_s": 60.07,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 71.07,
+        "luma_std_avg": 31.57,
+        "sat_mean_avg": 0.6029,
+        "glow_ratio_avg": 0.0171,
+        "glow_ratio_p95": 0.0863,
+        "dark_ratio_avg": 0.0913,
+        "hard_cuts_count": 9,
+        "avg_shot_len_s": 5.71,
+        "median_shot_len_s": 6.03,
+        "cam_speed_px_per_frame_median": 0.6,
+        "cam_speed_px_per_frame_p90": 10.02,
+        "cam_speed_px_per_frame_max": 33.25,
+        "top_palette_hex": [
+          {
+            "hex": "#283818",
+            "hits": 68
+          },
+          {
+            "hex": "#082838",
+            "hits": 53
+          },
+          {
+            "hex": "#083848",
+            "hits": 43
+          },
+          {
+            "hex": "#182838",
+            "hits": 37
+          },
+          {
+            "hex": "#184858",
+            "hits": 36
+          },
+          {
+            "hex": "#183848",
+            "hits": 31
+          },
+          {
+            "hex": "#082828",
+            "hits": 30
+          },
+          {
+            "hex": "#384818",
+            "hits": 28
+          },
+          {
+            "hex": "#384828",
+            "hits": 27
+          },
+          {
+            "hex": "#081828",
+            "hits": 23
+          },
+          {
+            "hex": "#085808",
+            "hits": 21
+          },
+          {
+            "hex": "#082848",
+            "hits": 18
+          },
+          {
+            "hex": "#084858",
+            "hits": 18
+          },
+          {
+            "hex": "#083858",
+            "hits": 15
+          },
+          {
+            "hex": "#485828",
+            "hits": 14
+          },
+          {
+            "hex": "#787878",
+            "hits": 14
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -16.5,
+        "loudness_range_lu": 9.3,
+        "true_peak_dbfs": 0.3,
+        "rms_db_median": -21.15,
+        "transient_count": 139
+      },
+      "cuts_count": 9
+    },
+    "the_difference_between_holland_and_yIZtQa92Bj4": {
+      "slug": "the_difference_between_holland_and_yIZtQa92Bj4",
+      "fingerprint": "dc7e38da99fd9bb1",
+      "file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
+      "duration_s": 80.7822,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2422,
+      "visual_summary": {
+        "luma_mean_avg": 96.12,
+        "luma_std_avg": 37.53,
+        "sat_mean_avg": 0.5159,
+        "glow_ratio_avg": 0.0197,
+        "glow_ratio_p95": 0.1211,
+        "dark_ratio_avg": 0.0061,
+        "hard_cuts_count": 11,
+        "avg_shot_len_s": 6.85,
+        "median_shot_len_s": 2.63,
+        "cam_speed_px_per_frame_median": 0.46,
+        "cam_speed_px_per_frame_p90": 6.56,
+        "cam_speed_px_per_frame_max": 220.65,
+        "top_palette_hex": [
+          {
+            "hex": "#585838",
+            "hits": 98
+          },
+          {
+            "hex": "#286878",
+            "hits": 54
+          },
+          {
+            "hex": "#686838",
+            "hits": 52
+          },
+          {
+            "hex": "#485828",
+            "hits": 46
+          },
+          {
+            "hex": "#185868",
+            "hits": 44
+          },
+          {
+            "hex": "#287878",
+            "hits": 40
+          },
+          {
+            "hex": "#184858",
+            "hits": 38
+          },
+          {
+            "hex": "#586838",
+            "hits": 35
+          },
+          {
+            "hex": "#484828",
+            "hits": 35
+          },
+          {
+            "hex": "#183858",
+            "hits": 32
+          },
+          {
+            "hex": "#485838",
+            "hits": 29
+          },
+          {
+            "hex": "#686848",
+            "hits": 28
+          },
+          {
+            "hex": "#285868",
+            "hits": 27
+          },
+          {
+            "hex": "#384828",
+            "hits": 27
+          },
+          {
+            "hex": "#3878c8",
+            "hits": 24
+          },
+          {
+            "hex": "#083848",
+            "hits": 23
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.2,
+        "loudness_range_lu": 3.8,
+        "true_peak_dbfs": -1.2,
+        "rms_db_median": -22.82,
+        "transient_count": 233
+      },
+      "cuts_count": 11
+    },
+    "the_difference_between_uae_dubai_TIP_4hrzLTk": {
+      "slug": "the_difference_between_uae_dubai_TIP_4hrzLTk",
+      "fingerprint": "3c1069e346438618",
+      "file": "The Difference Between UAE, Dubai & Abu Dhabi 🇦🇪 What Are the Emirates 🤯 [TIP_4hrzLTk].mp4",
+      "duration_s": 72.7017,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2179,
+      "visual_summary": {
+        "luma_mean_avg": 135.2,
+        "luma_std_avg": 57.7,
+        "sat_mean_avg": 0.4526,
+        "glow_ratio_avg": 0.0517,
+        "glow_ratio_p95": 0.1252,
+        "dark_ratio_avg": 0.0326,
+        "hard_cuts_count": 11,
+        "avg_shot_len_s": 6.38,
+        "median_shot_len_s": 0.33,
+        "cam_speed_px_per_frame_median": 0.44,
+        "cam_speed_px_per_frame_p90": 8.62,
+        "cam_speed_px_per_frame_max": 186.46,
+        "top_palette_hex": [
+          {
+            "hex": "#d8b898",
+            "hits": 66
+          },
+          {
+            "hex": "#c8a888",
+            "hits": 58
+          },
+          {
+            "hex": "#f8d8a8",
+            "hits": 53
+          },
+          {
+            "hex": "#f8d8b8",
+            "hits": 49
+          },
+          {
+            "hex": "#083848",
+            "hits": 43
+          },
+          {
+            "hex": "#185868",
+            "hits": 41
+          },
+          {
+            "hex": "#f8c898",
+            "hits": 29
+          },
+          {
+            "hex": "#183848",
+            "hits": 27
+          },
+          {
+            "hex": "#f8d898",
+            "hits": 23
+          },
+          {
+            "hex": "#e8c898",
+            "hits": 22
+          },
+          {
+            "hex": "#183858",
+            "hits": 21
+          },
+          {
+            "hex": "#184858",
+            "hits": 20
+          },
+          {
+            "hex": "#285868",
+            "hits": 19
+          },
+          {
+            "hex": "#182838",
+            "hits": 19
+          },
+          {
+            "hex": "#e8b888",
+            "hits": 15
+          },
+          {
+            "hex": "#e8c8a8",
+            "hits": 15
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -20.1,
+        "loudness_range_lu": 1.3,
+        "true_peak_dbfs": -2.7,
+        "rms_db_median": -21.78,
+        "transient_count": 161
+      },
+      "cuts_count": 11
+    },
+    "the_distance_between_the_us_kBR3Wi-fmns": {
+      "slug": "the_distance_between_the_us_kBR3Wi-fmns",
+      "fingerprint": "5e3cd6f1a13c5910",
+      "file": "The Distance Between the US and Russia is Less Than You Think 🇺🇸 Diomede Islands📍 [kBR3Wi-fmns].mp4",
+      "duration_s": 60.0468,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 86.34,
+        "luma_std_avg": 35.94,
+        "sat_mean_avg": 0.5733,
+        "glow_ratio_avg": 0.0781,
+        "glow_ratio_p95": 0.616,
+        "dark_ratio_avg": 0.1886,
+        "hard_cuts_count": 10,
+        "avg_shot_len_s": 4.98,
+        "median_shot_len_s": 3.35,
+        "cam_speed_px_per_frame_median": 1.04,
+        "cam_speed_px_per_frame_p90": 11.65,
+        "cam_speed_px_per_frame_max": 128.19,
+        "top_palette_hex": [
+          {
+            "hex": "#082828",
+            "hits": 51
+          },
+          {
+            "hex": "#081828",
+            "hits": 48
+          },
+          {
+            "hex": "#082838",
+            "hits": 43
+          },
+          {
+            "hex": "#081818",
+            "hits": 33
+          },
+          {
+            "hex": "#080818",
+            "hits": 26
+          },
+          {
+            "hex": "#182838",
+            "hits": 21
+          },
+          {
+            "hex": "#080808",
+            "hits": 19
+          },
+          {
+            "hex": "#083858",
+            "hits": 18
+          },
+          {
+            "hex": "#185868",
+            "hits": 18
+          },
+          {
+            "hex": "#787868",
+            "hits": 17
+          },
+          {
+            "hex": "#283848",
+            "hits": 15
+          },
+          {
+            "hex": "#888878",
+            "hits": 15
+          },
+          {
+            "hex": "#083848",
+            "hits": 14
+          },
+          {
+            "hex": "#082848",
+            "hits": 14
+          },
+          {
+            "hex": "#182828",
+            "hits": 14
+          },
+          {
+            "hex": "#384858",
+            "hits": 14
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.9,
+        "loudness_range_lu": 3.2,
+        "true_peak_dbfs": -1.6,
+        "rms_db_median": -22.27,
+        "transient_count": 148
+      },
+      "cuts_count": 10
+    },
+    "the_strangest_border_between_sweden_o4-ZkUMD0eQ": {
+      "slug": "the_strangest_border_between_sweden_o4-ZkUMD0eQ",
+      "fingerprint": "d74fcda1010fb4ef",
+      "file": "The Strangest Border Between Sweden & Finland 🇸🇪🇫🇮 Märket Island 🤯 [o4-ZkUMD0eQ].mp4",
+      "duration_s": 98.3365,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2948,
+      "visual_summary": {
+        "luma_mean_avg": 71.0,
+        "luma_std_avg": 29.83,
+        "sat_mean_avg": 0.4323,
+        "glow_ratio_avg": 0.0082,
+        "glow_ratio_p95": 0.0188,
+        "dark_ratio_avg": 0.2088,
+        "hard_cuts_count": 15,
+        "avg_shot_len_s": 6.38,
+        "median_shot_len_s": 3.53,
+        "cam_speed_px_per_frame_median": 0.23,
+        "cam_speed_px_per_frame_p90": 7.61,
+        "cam_speed_px_per_frame_max": 93.22,
+        "top_palette_hex": [
+          {
+            "hex": "#081818",
+            "hits": 94
+          },
+          {
+            "hex": "#182828",
+            "hits": 91
+          },
+          {
+            "hex": "#182818",
+            "hits": 88
+          },
+          {
+            "hex": "#181818",
+            "hits": 83
+          },
+          {
+            "hex": "#283828",
+            "hits": 80
+          },
+          {
+            "hex": "#282828",
+            "hits": 78
+          },
+          {
+            "hex": "#687878",
+            "hits": 45
+          },
+          {
+            "hex": "#286878",
+            "hits": 31
+          },
+          {
+            "hex": "#a89878",
+            "hits": 31
+          },
+          {
+            "hex": "#384828",
+            "hits": 29
+          },
+          {
+            "hex": "#688888",
+            "hits": 28
+          },
+          {
+            "hex": "#287878",
+            "hits": 27
+          },
+          {
+            "hex": "#585838",
+            "hits": 27
+          },
+          {
+            "hex": "#185868",
+            "hits": 25
+          },
+          {
+            "hex": "#b89878",
+            "hits": 25
+          },
+          {
+            "hex": "#a82828",
+            "hits": 23
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -14.4,
+        "loudness_range_lu": 2.6,
+        "true_peak_dbfs": 0.0,
+        "rms_db_median": -18.05,
+        "transient_count": 278
+      },
+      "cuts_count": 15
+    },
+    "unique_u_s_towns_completely_c1q6jnTsxn8": {
+      "slug": "unique_u_s_towns_completely_c1q6jnTsxn8",
+      "fingerprint": "8a9a13cf412977ee",
+      "file": "Unique U.S. 🇺🇸 Towns Completely Surrounded by Canada 🇨🇦 [c1q6jnTsxn8].mp4",
+      "duration_s": 60.07,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 89.88,
+        "luma_std_avg": 38.96,
+        "sat_mean_avg": 0.4458,
+        "glow_ratio_avg": 0.0116,
+        "glow_ratio_p95": 0.0339,
+        "dark_ratio_avg": 0.011,
+        "hard_cuts_count": 1,
+        "avg_shot_len_s": 53.13,
+        "median_shot_len_s": 53.13,
+        "cam_speed_px_per_frame_median": 0.63,
+        "cam_speed_px_per_frame_p90": 7.94,
+        "cam_speed_px_per_frame_max": 71.19,
+        "top_palette_hex": [
+          {
+            "hex": "#283818",
+            "hits": 29
+          },
+          {
+            "hex": "#382838",
+            "hits": 23
+          },
+          {
+            "hex": "#484828",
+            "hits": 22
+          },
+          {
+            "hex": "#287878",
+            "hits": 22
+          },
+          {
+            "hex": "#083848",
+            "hits": 21
+          },
+          {
+            "hex": "#286878",
+            "hits": 21
+          },
+          {
+            "hex": "#384828",
+            "hits": 20
+          },
+          {
+            "hex": "#382828",
+            "hits": 19
+          },
+          {
+            "hex": "#7888b8",
+            "hits": 19
+          },
+          {
+            "hex": "#383818",
+            "hits": 18
+          },
+          {
+            "hex": "#8898c8",
+            "hits": 18
+          },
+          {
+            "hex": "#182818",
+            "hits": 16
+          },
+          {
+            "hex": "#6878a8",
+            "hits": 16
+          },
+          {
+            "hex": "#483828",
+            "hits": 16
+          },
+          {
+            "hex": "#482828",
+            "hits": 16
+          },
+          {
+            "hex": "#183868",
+            "hits": 16
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.2,
+        "loudness_range_lu": 2.5,
+        "true_peak_dbfs": -1.2,
+        "rms_db_median": -22.03,
+        "transient_count": 151
+      },
+      "cuts_count": 1
+    },
+    "what_s_the_longest_distance_6yqQ2N7Yy1Q": {
+      "slug": "what_s_the_longest_distance_6yqQ2N7Yy1Q",
+      "fingerprint": "6867c4c93babf82e",
+      "file": "What’s the Longest Distance to Swim Without Touching Land？🌍 This Route Crosses the Entire Planet!😱 [6yqQ2N7Yy1Q].mp4",
+      "duration_s": 60.0468,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 85.67,
+        "luma_std_avg": 55.65,
+        "sat_mean_avg": 0.6768,
+        "sat_p90_avg": 0.9846,
+        "glow_ratio_avg": 0.089,
+        "glow_ratio_p95": 0.2736,
+        "dark_ratio_avg": 0.0259,
+        "vignette_corner_center_median": 1.1865,
+        "vignette_falloff_pct": -18.64,
+        "warm_pixel_pct": 19.13,
+        "cool_pixel_pct": 74.9,
+        "shadow_rgb_mean": [
+          13.5,
+          57.0,
+          69.9
+        ],
+        "midtone_rgb_mean": [
+          81.7,
+          112.3,
+          113.9
+        ],
+        "highlight_rgb_mean": [
+          234.2,
+          232.8,
+          226.3
+        ],
+        "hard_cuts_count": 2,
+        "white_wipes_count": 0,
+        "color_transitions_count": 7,
+        "swooshes_count": 24,
+        "pattern_interrupt_count": 19,
+        "pattern_interrupt_median_s": 2.04,
+        "pattern_interrupt_mean_s": 3.0,
+        "interrupts_per_min": 19.0,
+        "avg_shot_len_s": 27.3,
+        "median_shot_len_s": 27.3,
+        "calm_hold_pct": 38.08,
+        "slow_drift_pct": 26.22,
+        "fast_swoosh_pct": 35.69,
+        "cam_speed_stats": {
+          "p10": 0.15,
+          "p25": 0.41,
+          "p50": 2.665,
+          "p75": 8.06,
+          "p90": 17.75,
+          "p95": 22.095,
+          "p99": 28.912,
+          "max": 39.49,
+          "mean": 5.911
+        },
+        "cam_speed_px_per_frame_median": 2.67,
+        "cam_speed_px_per_frame_p90": 17.75,
+        "cam_speed_px_per_frame_max": 39.49,
+        "cam_accel_median": 0.15,
+        "cam_accel_p90": 1.103,
+        "cam_jerk_median": 0.08,
+        "cam_jerk_p90": 0.966,
+        "cam_jerk_hold_median": 0.03,
+        "cam_jerk_swoosh_median": 0.225,
+        "zoom_pct_per_frame_median": 0.2524,
+        "zoom_pct_per_frame_p90": 1.3717,
+        "roll_deg_per_frame_median": 0.16,
+        "roll_deg_per_frame_p90": 0.6614,
+        "roll_deg_per_sec_p90": 19.84,
+        "top_palette_hex": [
+          {
+            "hex": "#083848",
+            "hits": 103
+          },
+          {
+            "hex": "#082848",
+            "hits": 90
+          },
+          {
+            "hex": "#084858",
+            "hits": 85
+          },
+          {
+            "hex": "#083858",
+            "hits": 60
+          },
+          {
+            "hex": "#184858",
+            "hits": 55
+          },
+          {
+            "hex": "#082838",
+            "hits": 48
+          },
+          {
+            "hex": "#e8f8f8",
+            "hits": 41
+          },
+          {
+            "hex": "#185868",
+            "hits": 38
+          },
+          {
+            "hex": "#f8f8f8",
+            "hits": 33
+          },
+          {
+            "hex": "#286878",
+            "hits": 30
+          },
+          {
+            "hex": "#287878",
+            "hits": 16
+          },
+          {
+            "hex": "#2858d8",
+            "hits": 11
+          },
+          {
+            "hex": "#e8e8f8",
+            "hits": 11
+          },
+          {
+            "hex": "#287888",
+            "hits": 10
+          },
+          {
+            "hex": "#184838",
+            "hits": 10
+          },
+          {
+            "hex": "#081828",
+            "hits": 10
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.5,
+        "loudness_range_lu": 3.6,
+        "true_peak_dbfs": -1.9,
+        "rms_db_median": -22.69,
+        "rms_db_p95": -12.75,
+        "band_medians_db": {
+          "sub_bass_20_120": -64.22,
+          "low_mid_120_300": -54.56,
+          "voice_300_3500": -68.84,
+          "sfx_air_3500_12000": -89.3
+        },
+        "voice_active_pct": 64.02,
+        "voice_rms_median_db": -18.57,
+        "pause_rms_median_db": -33.61,
+        "ducking_lowmid_delta_db": -18.09,
+        "transient_count": 152,
+        "transients_per_sec": 2.532,
+        "transient_classes": {
+          "sub_impact": 52,
+          "mid_whoosh": 58,
+          "high_tick_click": 42
+        },
+        "av_sync_best_lag_frames": 4,
+        "av_sync_best_lag_ms": 133.3,
+        "av_sync_best_corr": 0.1758,
+        "av_sync_lag_curve": {
+          "-6": 0.1387,
+          "-5": 0.1357,
+          "-4": 0.1261,
+          "-3": 0.1346,
+          "-2": 0.135,
+          "-1": 0.1396,
+          "0": 0.1557,
+          "1": 0.1542,
+          "2": 0.1522,
+          "3": 0.1606,
+          "4": 0.1758,
+          "5": 0.1758,
+          "6": 0.1747
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 65,
+        "total_words": 187,
+        "wpm": 186.9,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1372.3,
+        "subtitle_median_y_pct": 71.47,
+        "subtitle_median_height_px": 52.0,
+        "hook_0_5s_text": "Have you ever wondered | what's the longest | distance | you could swim | in a straight line | without touching land?",
+        "closing_line": "about 20,000 miles"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 45,
+        "max_simultaneous_non_sub_labels": 5,
+        "non_sub_height_p50": 56.0,
+        "non_sub_height_p90": 171.8,
+        "hierarchy_ratio_hero_p90_to_sub": 3.3
+      },
+      "cuts_count": 2
+    },
+    "which_country_is_closest_to_XpYfmHoPEAs": {
+      "slug": "which_country_is_closest_to_XpYfmHoPEAs",
+      "fingerprint": "2b3b49018b561596",
+      "file": "Which Country Is Closest to Space？ 🚀 Can Everest Answer 🌋 [XpYfmHoPEAs].mp4",
+      "duration_s": 84.2652,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2526,
+      "visual_summary": {
+        "luma_mean_avg": 69.95,
+        "luma_std_avg": 41.28,
+        "sat_mean_avg": 0.6111,
+        "sat_p90_avg": 0.9312,
+        "glow_ratio_avg": 0.0427,
+        "glow_ratio_p95": 0.2649,
+        "dark_ratio_avg": 0.2286,
+        "vignette_corner_center_median": 0.4417,
+        "vignette_falloff_pct": 55.83,
+        "warm_pixel_pct": 23.39,
+        "cool_pixel_pct": 56.72,
+        "shadow_rgb_mean": [
+          17.0,
+          43.9,
+          45.5
+        ],
+        "midtone_rgb_mean": [
+          112.3,
+          116.0,
+          97.2
+        ],
+        "highlight_rgb_mean": [
+          219.3,
+          220.3,
+          213.3
+        ],
+        "hard_cuts_count": 26,
+        "white_wipes_count": 0,
+        "color_transitions_count": 21,
+        "swooshes_count": 36,
+        "pattern_interrupt_count": 43,
+        "pattern_interrupt_median_s": 1.34,
+        "pattern_interrupt_mean_s": 1.91,
+        "interrupts_per_min": 30.64,
+        "avg_shot_len_s": 2.86,
+        "median_shot_len_s": 0.33,
+        "calm_hold_pct": 61.12,
+        "slow_drift_pct": 14.98,
+        "fast_swoosh_pct": 23.9,
+        "cam_speed_stats": {
+          "p10": 0.05,
+          "p25": 0.17,
+          "p50": 0.59,
+          "p75": 5.27,
+          "p90": 18.21,
+          "p95": 29.616,
+          "p99": 73.403,
+          "max": 227.24,
+          "mean": 6.019
+        },
+        "cam_speed_px_per_frame_median": 0.59,
+        "cam_speed_px_per_frame_p90": 18.21,
+        "cam_speed_px_per_frame_max": 227.24,
+        "cam_accel_median": 0.08,
+        "cam_accel_p90": 3.974,
+        "cam_jerk_median": 0.06,
+        "cam_jerk_p90": 3.05,
+        "cam_jerk_hold_median": 0.03,
+        "cam_jerk_swoosh_median": 0.975,
+        "zoom_pct_per_frame_median": 0.243,
+        "zoom_pct_per_frame_p90": 2.9729,
+        "roll_deg_per_frame_median": 0.1547,
+        "roll_deg_per_frame_p90": 0.8991,
+        "roll_deg_per_sec_p90": 26.97,
+        "top_palette_hex": [
+          {
+            "hex": "#082838",
+            "hits": 88
+          },
+          {
+            "hex": "#081828",
+            "hits": 78
+          },
+          {
+            "hex": "#083828",
+            "hits": 77
+          },
+          {
+            "hex": "#084838",
+            "hits": 54
+          },
+          {
+            "hex": "#083848",
+            "hits": 50
+          },
+          {
+            "hex": "#083838",
+            "hits": 46
+          },
+          {
+            "hex": "#084858",
+            "hits": 36
+          },
+          {
+            "hex": "#081838",
+            "hits": 35
+          },
+          {
+            "hex": "#184848",
+            "hits": 28
+          },
+          {
+            "hex": "#080808",
+            "hits": 25
+          },
+          {
+            "hex": "#f8f8f8",
+            "hits": 21
+          },
+          {
+            "hex": "#082848",
+            "hits": 20
+          },
+          {
+            "hex": "#184838",
+            "hits": 20
+          },
+          {
+            "hex": "#184858",
+            "hits": 19
+          },
+          {
+            "hex": "#181828",
+            "hits": 14
+          },
+          {
+            "hex": "#185868",
+            "hits": 13
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -19.0,
+        "loudness_range_lu": 3.7,
+        "true_peak_dbfs": -1.5,
+        "rms_db_median": -22.77,
+        "rms_db_p95": -13.23,
+        "band_medians_db": {
+          "sub_bass_20_120": -70.53,
+          "low_mid_120_300": -55.75,
+          "voice_300_3500": -69.99,
+          "sfx_air_3500_12000": -91.4
+        },
+        "voice_active_pct": 67.79,
+        "voice_rms_median_db": -19.09,
+        "pause_rms_median_db": -41.62,
+        "ducking_lowmid_delta_db": -25.99,
+        "transient_count": 230,
+        "transients_per_sec": 2.731,
+        "transient_classes": {
+          "sub_impact": 132,
+          "mid_whoosh": 56,
+          "high_tick_click": 42
+        },
+        "av_sync_best_lag_frames": -4,
+        "av_sync_best_lag_ms": -133.3,
+        "av_sync_best_corr": 0.1673,
+        "av_sync_lag_curve": {
+          "-6": 0.1365,
+          "-5": 0.1519,
+          "-4": 0.1673,
+          "-3": 0.157,
+          "-2": 0.1613,
+          "-1": 0.1576,
+          "0": 0.1504,
+          "1": 0.1327,
+          "2": 0.136,
+          "3": 0.1356,
+          "4": 0.1419,
+          "5": 0.1443,
+          "6": 0.1506
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 92,
+        "total_words": 267,
+        "wpm": 190.1,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1373.3,
+        "subtitle_median_y_pct": 71.53,
+        "subtitle_median_height_px": 52.0,
+        "hook_0_5s_text": "Have you ever | wondered | which country | is closest to space | It seems | simple | or maybe not",
+        "closing_line": "to space"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 39,
+        "max_simultaneous_non_sub_labels": 5,
+        "non_sub_height_p50": 64.7,
+        "non_sub_height_p90": 150.1,
+        "hierarchy_ratio_hero_p90_to_sub": 2.89
+      },
+      "cuts_count": 26
+    },
+    "why_animals_don_t_cross_O96MiXxXz6k": {
+      "slug": "why_animals_don_t_cross_O96MiXxXz6k",
+      "fingerprint": "1b9a1fd15553d80d",
+      "file": "Why Animals Don’t Cross This Invisible Border 🚧 Wallace Line 😱 [O96MiXxXz6k].mp4",
+      "duration_s": 60.07,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 79.56,
+        "luma_std_avg": 39.91,
+        "sat_mean_avg": 0.5344,
+        "sat_p90_avg": 0.8472,
+        "glow_ratio_avg": 0.0548,
+        "glow_ratio_p95": 0.4058,
+        "dark_ratio_avg": 0.0687,
+        "vignette_corner_center_median": 0.864,
+        "vignette_falloff_pct": 13.6,
+        "warm_pixel_pct": 21.87,
+        "cool_pixel_pct": 62.84,
+        "shadow_rgb_mean": [
+          24.8,
+          56.8,
+          66.4
+        ],
+        "midtone_rgb_mean": [
+          88.3,
+          113.6,
+          101.7
+        ],
+        "highlight_rgb_mean": [
+          231.8,
+          240.2,
+          216.5
+        ],
+        "hard_cuts_count": 5,
+        "white_wipes_count": 0,
+        "color_transitions_count": 13,
+        "swooshes_count": 21,
+        "pattern_interrupt_count": 18,
+        "pattern_interrupt_median_s": 1.84,
+        "pattern_interrupt_mean_s": 3.16,
+        "interrupts_per_min": 18.0,
+        "avg_shot_len_s": 10.41,
+        "median_shot_len_s": 7.87,
+        "calm_hold_pct": 65.71,
+        "slow_drift_pct": 23.74,
+        "fast_swoosh_pct": 10.55,
+        "cam_speed_stats": {
+          "p10": 0.07,
+          "p25": 0.19,
+          "p50": 0.51,
+          "p75": 1.605,
+          "p90": 6.189,
+          "p95": 8.912,
+          "p99": 15.54,
+          "max": 55.8,
+          "mean": 1.953
+        },
+        "cam_speed_px_per_frame_median": 0.51,
+        "cam_speed_px_per_frame_p90": 6.19,
+        "cam_speed_px_per_frame_max": 55.8,
+        "cam_accel_median": 0.07,
+        "cam_accel_p90": 0.746,
+        "cam_jerk_median": 0.05,
+        "cam_jerk_p90": 0.73,
+        "cam_jerk_hold_median": 0.03,
+        "cam_jerk_swoosh_median": 0.33,
+        "zoom_pct_per_frame_median": 0.394,
+        "zoom_pct_per_frame_p90": 2.4121,
+        "roll_deg_per_frame_median": 0.0975,
+        "roll_deg_per_frame_p90": 0.4456,
+        "roll_deg_per_sec_p90": 13.37,
+        "top_palette_hex": [
+          {
+            "hex": "#083848",
+            "hits": 57
+          },
+          {
+            "hex": "#184858",
+            "hits": 55
+          },
+          {
+            "hex": "#183848",
+            "hits": 53
+          },
+          {
+            "hex": "#285868",
+            "hits": 51
+          },
+          {
+            "hex": "#284858",
+            "hits": 38
+          },
+          {
+            "hex": "#387888",
+            "hits": 34
+          },
+          {
+            "hex": "#384828",
+            "hits": 32
+          },
+          {
+            "hex": "#082838",
+            "hits": 25
+          },
+          {
+            "hex": "#083858",
+            "hits": 23
+          },
+          {
+            "hex": "#183838",
+            "hits": 21
+          },
+          {
+            "hex": "#f8f8f8",
+            "hits": 21
+          },
+          {
+            "hex": "#182838",
+            "hits": 20
+          },
+          {
+            "hex": "#283848",
+            "hits": 20
+          },
+          {
+            "hex": "#286878",
+            "hits": 19
+          },
+          {
+            "hex": "#283818",
+            "hits": 19
+          },
+          {
+            "hex": "#386878",
+            "hits": 17
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -17.7,
+        "loudness_range_lu": 3.2,
+        "true_peak_dbfs": 0.2,
+        "rms_db_median": -21.42,
+        "rms_db_p95": -11.94,
+        "band_medians_db": {
+          "sub_bass_20_120": -63.25,
+          "low_mid_120_300": -52.82,
+          "voice_300_3500": -66.78,
+          "sfx_air_3500_12000": -88.72
+        },
+        "voice_active_pct": 62.93,
+        "voice_rms_median_db": -16.95,
+        "pause_rms_median_db": -31.37,
+        "ducking_lowmid_delta_db": -16.01,
+        "transient_count": 164,
+        "transients_per_sec": 2.73,
+        "transient_classes": {
+          "sub_impact": 60,
+          "mid_whoosh": 54,
+          "high_tick_click": 50
+        },
+        "av_sync_best_lag_frames": -3,
+        "av_sync_best_lag_ms": -100.0,
+        "av_sync_best_corr": 0.12,
+        "av_sync_lag_curve": {
+          "-6": 0.1089,
+          "-5": 0.1076,
+          "-4": 0.1167,
+          "-3": 0.12,
+          "-2": 0.116,
+          "-1": 0.1134,
+          "0": 0.1063,
+          "1": 0.103,
+          "2": 0.0891,
+          "3": 0.1032,
+          "4": 0.1032,
+          "5": 0.0916,
+          "6": 0.0979
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 63,
+        "total_words": 195,
+        "wpm": 194.8,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1368.7,
+        "subtitle_median_y_pct": 71.29,
+        "subtitle_median_height_px": 52.0,
+        "hook_0_5s_text": "Can you believe | an invisible line | that is not crossed by fish | land animals | or even birds",
+        "closing_line": "their own ecosystems"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 45,
+        "max_simultaneous_non_sub_labels": 6,
+        "non_sub_height_p50": 52.0,
+        "non_sub_height_p90": 129.9,
+        "hierarchy_ratio_hero_p90_to_sub": 2.5
+      },
+      "cuts_count": 5
+    },
+    "why_chile_is_so_long_mB1U5W8nwTg": {
+      "slug": "why_chile_is_so_long_mB1U5W8nwTg",
+      "fingerprint": "c1de748f9a7316fd",
+      "file": "Why Chile Is So Long & So Thin 🇨🇱 🌶️ History of the Longest & Narrowest Country 🤯 [mB1U5W8nwTg].mp4",
+      "duration_s": 80.5965,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2416,
+      "visual_summary": {
+        "luma_mean_avg": 95.19,
+        "luma_std_avg": 38.58,
+        "sat_mean_avg": 0.5141,
+        "sat_p90_avg": 0.7631,
+        "glow_ratio_avg": 0.0181,
+        "glow_ratio_p95": 0.0736,
+        "dark_ratio_avg": 0.0192,
+        "vignette_corner_center_median": 0.844,
+        "vignette_falloff_pct": 15.6,
+        "warm_pixel_pct": 45.41,
+        "cool_pixel_pct": 47.91,
+        "shadow_rgb_mean": [
+          31.0,
+          56.4,
+          60.3
+        ],
+        "midtone_rgb_mean": [
+          118.4,
+          118.5,
+          101.8
+        ],
+        "highlight_rgb_mean": [
+          224.2,
+          208.3,
+          189.3
+        ],
+        "hard_cuts_count": 15,
+        "white_wipes_count": 0,
+        "color_transitions_count": 16,
+        "swooshes_count": 24,
+        "pattern_interrupt_count": 32,
+        "pattern_interrupt_median_s": 2.26,
+        "pattern_interrupt_mean_s": 2.44,
+        "interrupts_per_min": 23.84,
+        "avg_shot_len_s": 5.21,
+        "median_shot_len_s": 2.8,
+        "calm_hold_pct": 72.19,
+        "slow_drift_pct": 15.02,
+        "fast_swoosh_pct": 12.79,
+        "cam_speed_stats": {
+          "p10": 0.0,
+          "p25": 0.04,
+          "p50": 0.28,
+          "p75": 1.27,
+          "p90": 8.266,
+          "p95": 17.044,
+          "p99": 54.0,
+          "max": 225.81,
+          "mean": 3.674
+        },
+        "cam_speed_px_per_frame_median": 0.28,
+        "cam_speed_px_per_frame_p90": 8.27,
+        "cam_speed_px_per_frame_max": 225.81,
+        "cam_accel_median": 0.04,
+        "cam_accel_p90": 1.242,
+        "cam_jerk_median": 0.03,
+        "cam_jerk_p90": 0.872,
+        "cam_jerk_hold_median": 0.02,
+        "cam_jerk_swoosh_median": 0.69,
+        "zoom_pct_per_frame_median": 0.1055,
+        "zoom_pct_per_frame_p90": 2.2021,
+        "roll_deg_per_frame_median": 0.0571,
+        "roll_deg_per_frame_p90": 0.3921,
+        "roll_deg_per_sec_p90": 11.76,
+        "top_palette_hex": [
+          {
+            "hex": "#083848",
+            "hits": 61
+          },
+          {
+            "hex": "#083858",
+            "hits": 50
+          },
+          {
+            "hex": "#082848",
+            "hits": 44
+          },
+          {
+            "hex": "#286878",
+            "hits": 38
+          },
+          {
+            "hex": "#184858",
+            "hits": 37
+          },
+          {
+            "hex": "#687878",
+            "hits": 32
+          },
+          {
+            "hex": "#688888",
+            "hits": 29
+          },
+          {
+            "hex": "#084858",
+            "hits": 28
+          },
+          {
+            "hex": "#687888",
+            "hits": 27
+          },
+          {
+            "hex": "#382818",
+            "hits": 27
+          },
+          {
+            "hex": "#483828",
+            "hits": 27
+          },
+          {
+            "hex": "#287878",
+            "hits": 26
+          },
+          {
+            "hex": "#a89878",
+            "hits": 26
+          },
+          {
+            "hex": "#585828",
+            "hits": 24
+          },
+          {
+            "hex": "#a88878",
+            "hits": 21
+          },
+          {
+            "hex": "#281818",
+            "hits": 21
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -14.6,
+        "loudness_range_lu": 3.4,
+        "true_peak_dbfs": 3.2,
+        "rms_db_median": -18.63,
+        "rms_db_p95": -9.09,
+        "band_medians_db": {
+          "sub_bass_20_120": -56.73,
+          "low_mid_120_300": -50.7,
+          "voice_300_3500": -66.1,
+          "sfx_air_3500_12000": -85.9
+        },
+        "voice_active_pct": 65.16,
+        "voice_rms_median_db": -14.43,
+        "pause_rms_median_db": -30.51,
+        "ducking_lowmid_delta_db": -22.17,
+        "transient_count": 208,
+        "transients_per_sec": 2.582,
+        "transient_classes": {
+          "sub_impact": 88,
+          "mid_whoosh": 63,
+          "high_tick_click": 57
+        },
+        "av_sync_best_lag_frames": -5,
+        "av_sync_best_lag_ms": -166.7,
+        "av_sync_best_corr": 0.1141,
+        "av_sync_lag_curve": {
+          "-6": 0.1126,
+          "-5": 0.1141,
+          "-4": 0.1128,
+          "-3": 0.1101,
+          "-2": 0.1089,
+          "-1": 0.1017,
+          "0": 0.1049,
+          "1": 0.1099,
+          "2": 0.1102,
+          "3": 0.0964,
+          "4": 0.1023,
+          "5": 0.1096,
+          "6": 0.0987
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 92,
+        "total_words": 241,
+        "wpm": 179.4,
+        "median_words_per_phrase": 2.0,
+        "median_phrase_dur_s": 0.5,
+        "subtitle_median_y_px": 1372.0,
+        "subtitle_median_y_pct": 71.46,
+        "subtitle_median_height_px": 52.0,
+        "hook_0_5s_text": "Lei's take a look | at Chile | Umm | not this chili | this Chile | ered Ever",
+        "closing_line": "here's my ocean"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 108,
+        "max_simultaneous_non_sub_labels": 27,
+        "non_sub_height_p50": 50.7,
+        "non_sub_height_p90": 215.3,
+        "hierarchy_ratio_hero_p90_to_sub": 4.14
+      },
+      "cuts_count": 15
+    },
+    "why_do_time_zones_look_t1DECN9zS_8": {
+      "slug": "why_do_time_zones_look_t1DECN9zS_8",
+      "fingerprint": "f26d58471feabed3",
+      "file": "Why Do Time Zones Look So Strange 🌍 How They Work 🕒 [t1DECN9zS_8].mp4",
+      "duration_s": 60.0468,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 116.55,
+        "luma_std_avg": 51.28,
+        "sat_mean_avg": 0.528,
+        "sat_p90_avg": 0.8648,
+        "glow_ratio_avg": 0.0786,
+        "glow_ratio_p95": 0.2645,
+        "dark_ratio_avg": 0.0061,
+        "vignette_corner_center_median": 0.8494,
+        "vignette_falloff_pct": 15.06,
+        "warm_pixel_pct": 28.09,
+        "cool_pixel_pct": 59.49,
+        "shadow_rgb_mean": [
+          19.2,
+          61.8,
+          76.7
+        ],
+        "midtone_rgb_mean": [
+          98.8,
+          124.0,
+          136.8
+        ],
+        "highlight_rgb_mean": [
+          217.2,
+          222.5,
+          200.6
+        ],
+        "hard_cuts_count": 3,
+        "white_wipes_count": 0,
+        "color_transitions_count": 21,
+        "swooshes_count": 22,
+        "pattern_interrupt_count": 28,
+        "pattern_interrupt_median_s": 1.57,
+        "pattern_interrupt_mean_s": 2.07,
+        "interrupts_per_min": 28.0,
+        "avg_shot_len_s": 16.84,
+        "median_shot_len_s": 4.2,
+        "calm_hold_pct": 51.88,
+        "slow_drift_pct": 20.85,
+        "fast_swoosh_pct": 27.27,
+        "cam_speed_stats": {
+          "p10": 0.04,
+          "p25": 0.18,
+          "p50": 0.885,
+          "p75": 6.355,
+          "p90": 14.023,
+          "p95": 19.952,
+          "p99": 41.522,
+          "max": 193.33,
+          "mean": 4.946
+        },
+        "cam_speed_px_per_frame_median": 0.89,
+        "cam_speed_px_per_frame_p90": 14.02,
+        "cam_speed_px_per_frame_max": 193.33,
+        "cam_accel_median": 0.09,
+        "cam_accel_p90": 1.124,
+        "cam_jerk_median": 0.05,
+        "cam_jerk_p90": 0.76,
+        "cam_jerk_hold_median": 0.02,
+        "cam_jerk_swoosh_median": 0.21,
+        "zoom_pct_per_frame_median": 0.2842,
+        "zoom_pct_per_frame_p90": 2.8192,
+        "roll_deg_per_frame_median": 0.0365,
+        "roll_deg_per_frame_p90": 0.3123,
+        "roll_deg_per_sec_p90": 9.37,
+        "top_palette_hex": [
+          {
+            "hex": "#083848",
+            "hits": 72
+          },
+          {
+            "hex": "#4878e8",
+            "hits": 56
+          },
+          {
+            "hex": "#084858",
+            "hits": 49
+          },
+          {
+            "hex": "#082848",
+            "hits": 47
+          },
+          {
+            "hex": "#f8f8f8",
+            "hits": 46
+          },
+          {
+            "hex": "#184858",
+            "hits": 33
+          },
+          {
+            "hex": "#e8f8f8",
+            "hits": 30
+          },
+          {
+            "hex": "#185868",
+            "hits": 29
+          },
+          {
+            "hex": "#083858",
+            "hits": 22
+          },
+          {
+            "hex": "#4878f8",
+            "hits": 21
+          },
+          {
+            "hex": "#286878",
+            "hits": 21
+          },
+          {
+            "hex": "#287878",
+            "hits": 16
+          },
+          {
+            "hex": "#1858e8",
+            "hits": 14
+          },
+          {
+            "hex": "#083868",
+            "hits": 14
+          },
+          {
+            "hex": "#082838",
+            "hits": 13
+          },
+          {
+            "hex": "#1858f8",
+            "hits": 10
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.7,
+        "loudness_range_lu": 4.2,
+        "true_peak_dbfs": -2.4,
+        "rms_db_median": -22.77,
+        "rms_db_p95": -13.07,
+        "band_medians_db": {
+          "sub_bass_20_120": -66.75,
+          "low_mid_120_300": -54.1,
+          "voice_300_3500": -69.95,
+          "sfx_air_3500_12000": -90.34
+        },
+        "voice_active_pct": 54.69,
+        "voice_rms_median_db": -17.58,
+        "pause_rms_median_db": -34.08,
+        "ducking_lowmid_delta_db": -22.07,
+        "transient_count": 160,
+        "transients_per_sec": 2.665,
+        "transient_classes": {
+          "sub_impact": 76,
+          "mid_whoosh": 40,
+          "high_tick_click": 44
+        },
+        "av_sync_best_lag_frames": -4,
+        "av_sync_best_lag_ms": -133.3,
+        "av_sync_best_corr": 0.1415,
+        "av_sync_lag_curve": {
+          "-6": 0.1376,
+          "-5": 0.1393,
+          "-4": 0.1415,
+          "-3": 0.1396,
+          "-2": 0.1307,
+          "-1": 0.1257,
+          "0": 0.1326,
+          "1": 0.1326,
+          "2": 0.1335,
+          "3": 0.1298,
+          "4": 0.134,
+          "5": 0.1303,
+          "6": 0.1332
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 56,
+        "total_words": 199,
+        "wpm": 198.8,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1472.0,
+        "subtitle_median_y_pct": 76.67,
+        "subtitle_median_height_px": 55.6,
+        "hook_0_5s_text": "You probably know | that the Earth | is divided into | 24 time zones | but why do they | ZEALAND look so weird | look so weird",
+        "closing_line": "are still dark at 10 AM"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 98,
+        "max_simultaneous_non_sub_labels": 8,
+        "non_sub_height_p50": 48.9,
+        "non_sub_height_p90": 81.1,
+        "hierarchy_ratio_hero_p90_to_sub": 1.46
+      },
+      "cuts_count": 3
+    },
+    "why_no_bridge_between_europe_yMplWGXdA3Q": {
+      "slug": "why_no_bridge_between_europe_yMplWGXdA3Q",
+      "fingerprint": "384919557c85dfc3",
+      "file": "Why NO Bridge Between Europe and Africa  🌉 The Strait of Gibraltar 🌊 [yMplWGXdA3Q].mp4",
+      "duration_s": 60.07,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 85.47,
+        "luma_std_avg": 51.9,
+        "sat_mean_avg": 0.5812,
+        "sat_p90_avg": 0.8397,
+        "glow_ratio_avg": 0.0656,
+        "glow_ratio_p95": 0.2701,
+        "dark_ratio_avg": 0.1571,
+        "vignette_corner_center_median": 1.0598,
+        "vignette_falloff_pct": -5.98,
+        "warm_pixel_pct": 36.66,
+        "cool_pixel_pct": 52.09,
+        "shadow_rgb_mean": [
+          20.7,
+          46.4,
+          56.5
+        ],
+        "midtone_rgb_mean": [
+          116.4,
+          112.2,
+          87.0
+        ],
+        "highlight_rgb_mean": [
+          234.9,
+          227.2,
+          210.7
+        ],
+        "hard_cuts_count": 4,
+        "white_wipes_count": 0,
+        "color_transitions_count": 22,
+        "swooshes_count": 23,
+        "pattern_interrupt_count": 33,
+        "pattern_interrupt_median_s": 1.35,
+        "pattern_interrupt_mean_s": 1.76,
+        "interrupts_per_min": 33.0,
+        "avg_shot_len_s": 11.56,
+        "median_shot_len_s": 11.87,
+        "calm_hold_pct": 66.37,
+        "slow_drift_pct": 21.94,
+        "fast_swoosh_pct": 11.7,
+        "cam_speed_stats": {
+          "p10": 0.03,
+          "p25": 0.12,
+          "p50": 0.45,
+          "p75": 1.44,
+          "p90": 6.982,
+          "p95": 12.557,
+          "p99": 45.355,
+          "max": 173.99,
+          "mean": 2.975
+        },
+        "cam_speed_px_per_frame_median": 0.45,
+        "cam_speed_px_per_frame_p90": 6.98,
+        "cam_speed_px_per_frame_max": 173.99,
+        "cam_accel_median": 0.08,
+        "cam_accel_p90": 2.09,
+        "cam_jerk_median": 0.06,
+        "cam_jerk_p90": 1.917,
+        "cam_jerk_hold_median": 0.03,
+        "cam_jerk_swoosh_median": 1.55,
+        "zoom_pct_per_frame_median": 0.5841,
+        "zoom_pct_per_frame_p90": 3.1305,
+        "roll_deg_per_frame_median": 0.0922,
+        "roll_deg_per_frame_p90": 0.5759,
+        "roll_deg_per_sec_p90": 17.28,
+        "top_palette_hex": [
+          {
+            "hex": "#082838",
+            "hits": 66
+          },
+          {
+            "hex": "#081828",
+            "hits": 55
+          },
+          {
+            "hex": "#083848",
+            "hits": 50
+          },
+          {
+            "hex": "#082848",
+            "hits": 38
+          },
+          {
+            "hex": "#f8f8f8",
+            "hits": 32
+          },
+          {
+            "hex": "#987858",
+            "hits": 29
+          },
+          {
+            "hex": "#186888",
+            "hits": 28
+          },
+          {
+            "hex": "#184858",
+            "hits": 23
+          },
+          {
+            "hex": "#081818",
+            "hits": 18
+          },
+          {
+            "hex": "#886848",
+            "hits": 15
+          },
+          {
+            "hex": "#685838",
+            "hits": 14
+          },
+          {
+            "hex": "#585838",
+            "hits": 14
+          },
+          {
+            "hex": "#080818",
+            "hits": 14
+          },
+          {
+            "hex": "#287878",
+            "hits": 13
+          },
+          {
+            "hex": "#185868",
+            "hits": 13
+          },
+          {
+            "hex": "#082828",
+            "hits": 13
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -19.3,
+        "loudness_range_lu": 2.9,
+        "true_peak_dbfs": -0.7,
+        "rms_db_median": -21.37,
+        "rms_db_p95": -13.14,
+        "band_medians_db": {
+          "sub_bass_20_120": -61.5,
+          "low_mid_120_300": -54.43,
+          "voice_300_3500": -70.21,
+          "sfx_air_3500_12000": -89.13
+        },
+        "voice_active_pct": 59.54,
+        "voice_rms_median_db": -18.29,
+        "pause_rms_median_db": -30.41,
+        "ducking_lowmid_delta_db": -16.32,
+        "transient_count": 146,
+        "transients_per_sec": 2.431,
+        "transient_classes": {
+          "sub_impact": 36,
+          "mid_whoosh": 74,
+          "high_tick_click": 36
+        },
+        "av_sync_best_lag_frames": 5,
+        "av_sync_best_lag_ms": 166.7,
+        "av_sync_best_corr": 0.0984,
+        "av_sync_lag_curve": {
+          "-6": 0.0852,
+          "-5": 0.096,
+          "-4": 0.0864,
+          "-3": 0.0916,
+          "-2": 0.0857,
+          "-1": 0.0823,
+          "0": 0.061,
+          "1": 0.0583,
+          "2": 0.0719,
+          "3": 0.0848,
+          "4": 0.0937,
+          "5": 0.0984,
+          "6": 0.0871
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 46,
+        "total_words": 186,
+        "wpm": 185.8,
+        "median_words_per_phrase": 4.0,
+        "median_phrase_dur_s": 1.25,
+        "subtitle_median_y_px": 1370.9,
+        "subtitle_median_y_pct": 71.4,
+        "subtitle_median_height_px": 56.0,
+        "hook_0_5s_text": "Have you ever wondered | why there is no bridge | between Europe and Africa? | The distance between | Spain and Morocco",
+        "closing_line": "economically unfeasible"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 37,
+        "max_simultaneous_non_sub_labels": 6,
+        "non_sub_height_p50": 56.8,
+        "non_sub_height_p90": 173.8,
+        "hierarchy_ratio_hero_p90_to_sub": 3.1
+      },
+      "cuts_count": 4
+    },
+    "why_north_and_south_korea_b-2lOYwi9q8": {
+      "slug": "why_north_and_south_korea_b-2lOYwi9q8",
+      "fingerprint": "45758b78a0c384b0",
+      "file": "Why North and South Korea Are Still at War 🇰🇷 Enemies After 70 Years 😱 [b-2lOYwi9q8].mp4",
+      "duration_s": 88.0965,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2641,
+      "visual_summary": {
+        "luma_mean_avg": 70.72,
+        "luma_std_avg": 28.36,
+        "sat_mean_avg": 0.8109,
+        "sat_p90_avg": 0.9733,
+        "glow_ratio_avg": 0.0045,
+        "glow_ratio_p95": 0.016,
+        "dark_ratio_avg": 0.0357,
+        "vignette_corner_center_median": 0.8721,
+        "vignette_falloff_pct": 12.79,
+        "warm_pixel_pct": 42.06,
+        "cool_pixel_pct": 55.69,
+        "shadow_rgb_mean": [
+          38.1,
+          62.6,
+          63.3
+        ],
+        "midtone_rgb_mean": [
+          86.6,
+          101.7,
+          85.1
+        ],
+        "highlight_rgb_mean": [
+          223.2,
+          219.5,
+          215.7
+        ],
+        "hard_cuts_count": 9,
+        "white_wipes_count": 0,
+        "color_transitions_count": 9,
+        "swooshes_count": 13,
+        "pattern_interrupt_count": 12,
+        "pattern_interrupt_median_s": 5.43,
+        "pattern_interrupt_mean_s": 6.77,
+        "interrupts_per_min": 8.18,
+        "avg_shot_len_s": 2.9,
+        "median_shot_len_s": 1.43,
+        "calm_hold_pct": 80.11,
+        "slow_drift_pct": 14.29,
+        "fast_swoosh_pct": 5.6,
+        "cam_speed_stats": {
+          "p10": 0.04,
+          "p25": 0.09,
+          "p50": 0.21,
+          "p75": 0.69,
+          "p90": 3.562,
+          "p95": 6.248,
+          "p99": 17.26,
+          "max": 56.97,
+          "mean": 1.281
+        },
+        "cam_speed_px_per_frame_median": 0.21,
+        "cam_speed_px_per_frame_p90": 3.56,
+        "cam_speed_px_per_frame_max": 56.97,
+        "cam_accel_median": 0.02,
+        "cam_accel_p90": 0.41,
+        "cam_jerk_median": 0.02,
+        "cam_jerk_p90": 0.28,
+        "cam_jerk_hold_median": 0.01,
+        "cam_jerk_swoosh_median": 0.33,
+        "zoom_pct_per_frame_median": 0.1615,
+        "zoom_pct_per_frame_p90": 1.6519,
+        "roll_deg_per_frame_median": 0.0744,
+        "roll_deg_per_frame_p90": 0.2162,
+        "roll_deg_per_sec_p90": 6.49,
+        "top_palette_hex": [
+          {
+            "hex": "#485818",
+            "hits": 88
+          },
+          {
+            "hex": "#082838",
+            "hits": 73
+          },
+          {
+            "hex": "#083848",
+            "hits": 72
+          },
+          {
+            "hex": "#085868",
+            "hits": 70
+          },
+          {
+            "hex": "#085878",
+            "hits": 56
+          },
+          {
+            "hex": "#187888",
+            "hits": 53
+          },
+          {
+            "hex": "#385818",
+            "hits": 51
+          },
+          {
+            "hex": "#284808",
+            "hits": 46
+          },
+          {
+            "hex": "#385808",
+            "hits": 45
+          },
+          {
+            "hex": "#083858",
+            "hits": 40
+          },
+          {
+            "hex": "#087888",
+            "hits": 34
+          },
+          {
+            "hex": "#084868",
+            "hits": 31
+          },
+          {
+            "hex": "#084858",
+            "hits": 30
+          },
+          {
+            "hex": "#086878",
+            "hits": 28
+          },
+          {
+            "hex": "#a80808",
+            "hits": 24
+          },
+          {
+            "hex": "#c81808",
+            "hits": 22
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -19.2,
+        "loudness_range_lu": 4.3,
+        "true_peak_dbfs": -1.8,
+        "rms_db_median": -22.85,
+        "rms_db_p95": -13.26,
+        "band_medians_db": {
+          "sub_bass_20_120": -64.21,
+          "low_mid_120_300": -54.18,
+          "voice_300_3500": -69.4,
+          "sfx_air_3500_12000": -90.37
+        },
+        "voice_active_pct": 67.26,
+        "voice_rms_median_db": -19.46,
+        "pause_rms_median_db": -35.63,
+        "ducking_lowmid_delta_db": -23.64,
+        "transient_count": 217,
+        "transients_per_sec": 2.464,
+        "transient_classes": {
+          "sub_impact": 93,
+          "mid_whoosh": 56,
+          "high_tick_click": 68
+        },
+        "av_sync_best_lag_frames": -4,
+        "av_sync_best_lag_ms": -133.3,
+        "av_sync_best_corr": 0.1103,
+        "av_sync_lag_curve": {
+          "-6": 0.0982,
+          "-5": 0.1072,
+          "-4": 0.1103,
+          "-3": 0.0975,
+          "-2": 0.0892,
+          "-1": 0.1014,
+          "0": 0.0892,
+          "1": 0.0822,
+          "2": 0.0964,
+          "3": 0.0801,
+          "4": 0.0846,
+          "5": 0.0794,
+          "6": 0.0808
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 104,
+        "total_words": 316,
+        "wpm": 215.2,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1372.0,
+        "subtitle_median_y_pct": 71.46,
+        "subtitle_median_height_px": 58.9,
+        "hook_0_5s_text": "Do you know | why North | and South Korea | are enemies | South Korea are enemies | South Korea They have | South Korea no diplomatic relations | / walls Sivided Korea",
+        "closing_line": "are still in a state of war"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 39,
+        "max_simultaneous_non_sub_labels": 6,
+        "non_sub_height_p50": 60.0,
+        "non_sub_height_p90": 113.9,
+        "hierarchy_ratio_hero_p90_to_sub": 1.93
+      },
+      "cuts_count": 9
+    },
+    "why_planes_don_t_fly_yCNSI_EUDow": {
+      "slug": "why_planes_don_t_fly_yCNSI_EUDow",
+      "fingerprint": "43bcdc22477fff63",
+      "file": "Why Planes Don't Fly Over Tibet ✈️ No-Fly Zone 🚫 [yCNSI_EUDow].mp4",
+      "duration_s": 60.07,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 119.13,
+        "luma_std_avg": 40.41,
+        "sat_mean_avg": 0.4243,
+        "sat_p90_avg": 0.7723,
+        "glow_ratio_avg": 0.0299,
+        "glow_ratio_p95": 0.1386,
+        "dark_ratio_avg": 0.0047,
+        "vignette_corner_center_median": 0.7326,
+        "vignette_falloff_pct": 26.74,
+        "warm_pixel_pct": 34.97,
+        "cool_pixel_pct": 45.98,
+        "shadow_rgb_mean": [
+          38.2,
+          62.8,
+          65.9
+        ],
+        "midtone_rgb_mean": [
+          105.3,
+          123.3,
+          127.9
+        ],
+        "highlight_rgb_mean": [
+          202.8,
+          207.9,
+          209.9
+        ],
+        "hard_cuts_count": 3,
+        "white_wipes_count": 0,
+        "color_transitions_count": 6,
+        "swooshes_count": 22,
+        "pattern_interrupt_count": 14,
+        "pattern_interrupt_median_s": 1.93,
+        "pattern_interrupt_mean_s": 4.0,
+        "interrupts_per_min": 14.0,
+        "avg_shot_len_s": 13.63,
+        "median_shot_len_s": 8.53,
+        "calm_hold_pct": 54.26,
+        "slow_drift_pct": 22.9,
+        "fast_swoosh_pct": 22.84,
+        "cam_speed_stats": {
+          "p10": 0.07,
+          "p25": 0.19,
+          "p50": 0.785,
+          "p75": 5.363,
+          "p90": 11.39,
+          "p95": 18.524,
+          "p99": 47.173,
+          "max": 48.06,
+          "mean": 4.299
+        },
+        "cam_speed_px_per_frame_median": 0.79,
+        "cam_speed_px_per_frame_p90": 11.39,
+        "cam_speed_px_per_frame_max": 48.06,
+        "cam_accel_median": 0.08,
+        "cam_accel_p90": 2.746,
+        "cam_jerk_median": 0.06,
+        "cam_jerk_p90": 2.609,
+        "cam_jerk_hold_median": 0.03,
+        "cam_jerk_swoosh_median": 0.33,
+        "zoom_pct_per_frame_median": 0.3216,
+        "zoom_pct_per_frame_p90": 1.6437,
+        "roll_deg_per_frame_median": 0.1442,
+        "roll_deg_per_frame_p90": 0.7821,
+        "roll_deg_per_sec_p90": 23.46,
+        "top_palette_hex": [
+          {
+            "hex": "#485828",
+            "hits": 53
+          },
+          {
+            "hex": "#184858",
+            "hits": 48
+          },
+          {
+            "hex": "#3878e8",
+            "hits": 42
+          },
+          {
+            "hex": "#4888e8",
+            "hits": 42
+          },
+          {
+            "hex": "#083848",
+            "hits": 41
+          },
+          {
+            "hex": "#387888",
+            "hits": 38
+          },
+          {
+            "hex": "#d8d8d8",
+            "hits": 37
+          },
+          {
+            "hex": "#585838",
+            "hits": 31
+          },
+          {
+            "hex": "#c8c8c8",
+            "hits": 27
+          },
+          {
+            "hex": "#285868",
+            "hits": 24
+          },
+          {
+            "hex": "#e8e8e8",
+            "hits": 24
+          },
+          {
+            "hex": "#686848",
+            "hits": 23
+          },
+          {
+            "hex": "#185868",
+            "hits": 17
+          },
+          {
+            "hex": "#3868d8",
+            "hits": 17
+          },
+          {
+            "hex": "#78b8f8",
+            "hits": 14
+          },
+          {
+            "hex": "#083858",
+            "hits": 13
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.6,
+        "loudness_range_lu": 3.7,
+        "true_peak_dbfs": -1.8,
+        "rms_db_median": -22.32,
+        "rms_db_p95": -13.13,
+        "band_medians_db": {
+          "sub_bass_20_120": -61.45,
+          "low_mid_120_300": -53.44,
+          "voice_300_3500": -66.6,
+          "sfx_air_3500_12000": -88.94
+        },
+        "voice_active_pct": 55.05,
+        "voice_rms_median_db": -17.63,
+        "pause_rms_median_db": -29.36,
+        "ducking_lowmid_delta_db": -14.89,
+        "transient_count": 143,
+        "transients_per_sec": 2.381,
+        "transient_classes": {
+          "sub_impact": 38,
+          "mid_whoosh": 59,
+          "high_tick_click": 46
+        },
+        "av_sync_best_lag_frames": 3,
+        "av_sync_best_lag_ms": 100.0,
+        "av_sync_best_corr": 0.1293,
+        "av_sync_lag_curve": {
+          "-6": 0.1166,
+          "-5": 0.1052,
+          "-4": 0.1045,
+          "-3": 0.1217,
+          "-2": 0.1181,
+          "-1": 0.1201,
+          "0": 0.1015,
+          "1": 0.112,
+          "2": 0.1216,
+          "3": 0.1293,
+          "4": 0.1073,
+          "5": 0.1052,
+          "6": 0.1169
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 67,
+        "total_words": 217,
+        "wpm": 216.7,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1371.6,
+        "subtitle_median_y_pct": 71.44,
+        "subtitle_median_height_px": 56.0,
+        "hook_0_5s_text": "Why do all the airplanes | in the world | avoid flying | over this zone | This zone | is quite huge",
+        "closing_line": "extremely risky"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 53,
+        "max_simultaneous_non_sub_labels": 9,
+        "non_sub_height_p50": 53.8,
+        "non_sub_height_p90": 73.4,
+        "hierarchy_ratio_hero_p90_to_sub": 1.31
+      },
+      "cuts_count": 3
+    },
+    "why_planes_follow_this_invisible_tnpjwJ3hcfY": {
+      "slug": "why_planes_follow_this_invisible_tnpjwJ3hcfY",
+      "fingerprint": "d86d3d2cd6fcf5cd",
+      "file": "Why Planes Follow This Invisible Path Across the Atlantic ✈️ Jet Stream Highway 🌍 [tnpjwJ3hcfY].mp4",
+      "duration_s": 60.0468,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 1800,
+      "visual_summary": {
+        "luma_mean_avg": 78.41,
+        "luma_std_avg": 45.61,
+        "sat_mean_avg": 0.5841,
+        "sat_p90_avg": 0.8649,
+        "glow_ratio_avg": 0.0409,
+        "glow_ratio_p95": 0.1082,
+        "dark_ratio_avg": 0.0909,
+        "vignette_corner_center_median": 0.9098,
+        "vignette_falloff_pct": 9.02,
+        "warm_pixel_pct": 18.09,
+        "cool_pixel_pct": 68.77,
+        "shadow_rgb_mean": [
+          16.8,
+          52.6,
+          62.0
+        ],
+        "midtone_rgb_mean": [
+          82.3,
+          105.6,
+          96.7
+        ],
+        "highlight_rgb_mean": [
+          235.6,
+          229.9,
+          203.2
+        ],
+        "hard_cuts_count": 8,
+        "white_wipes_count": 0,
+        "color_transitions_count": 10,
+        "swooshes_count": 34,
+        "pattern_interrupt_count": 20,
+        "pattern_interrupt_median_s": 2.3,
+        "pattern_interrupt_mean_s": 2.86,
+        "interrupts_per_min": 20.0,
+        "avg_shot_len_s": 6.84,
+        "median_shot_len_s": 5.3,
+        "calm_hold_pct": 47.85,
+        "slow_drift_pct": 29.74,
+        "fast_swoosh_pct": 22.41,
+        "cam_speed_stats": {
+          "p10": 0.06,
+          "p25": 0.25,
+          "p50": 1.09,
+          "p75": 5.57,
+          "p90": 12.886,
+          "p95": 18.8,
+          "p99": 35.298,
+          "max": 138.62,
+          "mean": 4.619
+        },
+        "cam_speed_px_per_frame_median": 1.09,
+        "cam_speed_px_per_frame_p90": 12.89,
+        "cam_speed_px_per_frame_max": 138.62,
+        "cam_accel_median": 0.19,
+        "cam_accel_p90": 6.972,
+        "cam_jerk_median": 0.12,
+        "cam_jerk_p90": 5.194,
+        "cam_jerk_hold_median": 0.04,
+        "cam_jerk_swoosh_median": 0.855,
+        "zoom_pct_per_frame_median": 0.2954,
+        "zoom_pct_per_frame_p90": 2.1348,
+        "roll_deg_per_frame_median": 0.0954,
+        "roll_deg_per_frame_p90": 0.6868,
+        "roll_deg_per_sec_p90": 20.6,
+        "top_palette_hex": [
+          {
+            "hex": "#083848",
+            "hits": 71
+          },
+          {
+            "hex": "#082848",
+            "hits": 66
+          },
+          {
+            "hex": "#286878",
+            "hits": 56
+          },
+          {
+            "hex": "#f8f8f8",
+            "hits": 53
+          },
+          {
+            "hex": "#184858",
+            "hits": 41
+          },
+          {
+            "hex": "#185868",
+            "hits": 41
+          },
+          {
+            "hex": "#084858",
+            "hits": 39
+          },
+          {
+            "hex": "#082838",
+            "hits": 35
+          },
+          {
+            "hex": "#485858",
+            "hits": 26
+          },
+          {
+            "hex": "#282828",
+            "hits": 25
+          },
+          {
+            "hex": "#081828",
+            "hits": 21
+          },
+          {
+            "hex": "#287878",
+            "hits": 17
+          },
+          {
+            "hex": "#484858",
+            "hits": 16
+          },
+          {
+            "hex": "#183848",
+            "hits": 15
+          },
+          {
+            "hex": "#383838",
+            "hits": 12
+          },
+          {
+            "hex": "#182838",
+            "hits": 11
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -18.9,
+        "loudness_range_lu": 3.6,
+        "true_peak_dbfs": -1.8,
+        "rms_db_median": -23.76,
+        "rms_db_p95": -13.15,
+        "band_medians_db": {
+          "sub_bass_20_120": -68.79,
+          "low_mid_120_300": -56.56,
+          "voice_300_3500": -69.43,
+          "sfx_air_3500_12000": -89.34
+        },
+        "voice_active_pct": 66.46,
+        "voice_rms_median_db": -19.4,
+        "pause_rms_median_db": -38.23,
+        "ducking_lowmid_delta_db": -25.64,
+        "transient_count": 158,
+        "transients_per_sec": 2.632,
+        "transient_classes": {
+          "sub_impact": 80,
+          "mid_whoosh": 54,
+          "high_tick_click": 24
+        },
+        "av_sync_best_lag_frames": -4,
+        "av_sync_best_lag_ms": -133.3,
+        "av_sync_best_corr": 0.1324,
+        "av_sync_lag_curve": {
+          "-6": 0.1,
+          "-5": 0.1036,
+          "-4": 0.1324,
+          "-3": 0.1058,
+          "-2": 0.0815,
+          "-1": 0.0875,
+          "0": 0.0851,
+          "1": 0.1076,
+          "2": 0.0921,
+          "3": 0.0876,
+          "4": 0.0972,
+          "5": 0.0691,
+          "6": 0.0961
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 58,
+        "total_words": 179,
+        "wpm": 178.9,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1377.0,
+        "subtitle_median_y_pct": 71.72,
+        "subtitle_median_height_px": 54.2,
+        "hook_0_5s_text": "Why do all the planes | flying over the Atlantic | choose | this specific | narrow path | Look",
+        "closing_line": "which makes flying so safe"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 40,
+        "max_simultaneous_non_sub_labels": 13,
+        "non_sub_height_p50": 76.1,
+        "non_sub_height_p90": 114.7,
+        "hierarchy_ratio_hero_p90_to_sub": 2.11
+      },
+      "cuts_count": 8
+    },
+    "why_usa_built_a_giant_v-LJaB8y438": {
+      "slug": "why_usa_built_a_giant_v-LJaB8y438",
+      "fingerprint": "a0adbd2e21d42a77",
+      "file": "Why USA Built a Giant Wall from Canada to Texas 😱🇺🇸 Great Plains Shelterbelt 🌳 [v-LJaB8y438].mp4",
+      "duration_s": 94.3659,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "frames_dumped_30fps": 2829,
+      "visual_summary": {
+        "luma_mean_avg": 94.8,
+        "luma_std_avg": 37.14,
+        "sat_mean_avg": 0.5159,
+        "sat_p90_avg": 0.7606,
+        "glow_ratio_avg": 0.0086,
+        "glow_ratio_p95": 0.0445,
+        "dark_ratio_avg": 0.009,
+        "vignette_corner_center_median": 0.7952,
+        "vignette_falloff_pct": 20.48,
+        "warm_pixel_pct": 71.61,
+        "cool_pixel_pct": 22.02,
+        "shadow_rgb_mean": [
+          48.3,
+          61.9,
+          45.7
+        ],
+        "midtone_rgb_mean": [
+          118.5,
+          111.3,
+          80.2
+        ],
+        "highlight_rgb_mean": [
+          203.4,
+          206.6,
+          197.0
+        ],
+        "hard_cuts_count": 5,
+        "white_wipes_count": 0,
+        "color_transitions_count": 22,
+        "swooshes_count": 22,
+        "pattern_interrupt_count": 33,
+        "pattern_interrupt_median_s": 1.92,
+        "pattern_interrupt_mean_s": 2.77,
+        "interrupts_per_min": 21.0,
+        "avg_shot_len_s": 15.71,
+        "median_shot_len_s": 9.03,
+        "calm_hold_pct": 73.03,
+        "slow_drift_pct": 16.65,
+        "fast_swoosh_pct": 10.33,
+        "cam_speed_stats": {
+          "p10": 0.02,
+          "p25": 0.08,
+          "p50": 0.29,
+          "p75": 1.11,
+          "p90": 6.21,
+          "p95": 12.166,
+          "p99": 25.112,
+          "max": 120.72,
+          "mean": 2.114
+        },
+        "cam_speed_px_per_frame_median": 0.29,
+        "cam_speed_px_per_frame_p90": 6.21,
+        "cam_speed_px_per_frame_max": 120.72,
+        "cam_accel_median": 0.05,
+        "cam_accel_p90": 0.845,
+        "cam_jerk_median": 0.03,
+        "cam_jerk_p90": 0.6,
+        "cam_jerk_hold_median": 0.02,
+        "cam_jerk_swoosh_median": 0.53,
+        "zoom_pct_per_frame_median": 0.2049,
+        "zoom_pct_per_frame_p90": 2.2209,
+        "roll_deg_per_frame_median": 0.0952,
+        "roll_deg_per_frame_p90": 0.4827,
+        "roll_deg_per_sec_p90": 14.48,
+        "top_palette_hex": [
+          {
+            "hex": "#484828",
+            "hits": 95
+          },
+          {
+            "hex": "#485828",
+            "hits": 73
+          },
+          {
+            "hex": "#083848",
+            "hits": 66
+          },
+          {
+            "hex": "#084858",
+            "hits": 63
+          },
+          {
+            "hex": "#384818",
+            "hits": 61
+          },
+          {
+            "hex": "#287878",
+            "hits": 55
+          },
+          {
+            "hex": "#083858",
+            "hits": 40
+          },
+          {
+            "hex": "#286878",
+            "hits": 36
+          },
+          {
+            "hex": "#384828",
+            "hits": 36
+          },
+          {
+            "hex": "#184858",
+            "hits": 31
+          },
+          {
+            "hex": "#988868",
+            "hits": 30
+          },
+          {
+            "hex": "#585838",
+            "hits": 23
+          },
+          {
+            "hex": "#686838",
+            "hits": 23
+          },
+          {
+            "hex": "#887858",
+            "hits": 23
+          },
+          {
+            "hex": "#585828",
+            "hits": 23
+          },
+          {
+            "hex": "#683818",
+            "hits": 22
+          }
+        ]
+      },
+      "audio_summary": {
+        "integrated_lufs": -20.6,
+        "loudness_range_lu": 2.3,
+        "true_peak_dbfs": -3.6,
+        "rms_db_median": -22.08,
+        "rms_db_p95": -15.89,
+        "band_medians_db": {
+          "sub_bass_20_120": -59.3,
+          "low_mid_120_300": -52.62,
+          "voice_300_3500": -69.88,
+          "sfx_air_3500_12000": -88.81
+        },
+        "voice_active_pct": 61.7,
+        "voice_rms_median_db": -19.33,
+        "pause_rms_median_db": -28.97,
+        "ducking_lowmid_delta_db": -16.89,
+        "transient_count": 216,
+        "transients_per_sec": 2.29,
+        "transient_classes": {
+          "sub_impact": 62,
+          "mid_whoosh": 75,
+          "high_tick_click": 79
+        },
+        "av_sync_best_lag_frames": -2,
+        "av_sync_best_lag_ms": -66.7,
+        "av_sync_best_corr": 0.1052,
+        "av_sync_lag_curve": {
+          "-6": 0.0892,
+          "-5": 0.0918,
+          "-4": 0.101,
+          "-3": 0.103,
+          "-2": 0.1052,
+          "-1": 0.1007,
+          "0": 0.0865,
+          "1": 0.1005,
+          "2": 0.0982,
+          "3": 0.0892,
+          "4": 0.0846,
+          "5": 0.08,
+          "6": 0.0861
+        }
+      },
+      "subtitle_summary": {
+        "phrase_count": 98,
+        "total_words": 308,
+        "wpm": 195.8,
+        "median_words_per_phrase": 3.0,
+        "median_phrase_dur_s": 1.0,
+        "subtitle_median_y_px": 1372.2,
+        "subtitle_median_y_pct": 71.47,
+        "subtitle_median_height_px": 53.2,
+        "hook_0_5s_text": "Why did the U.S. | build a giant wall | stretching from Canada | all the way to Texas | made not of concrete",
+        "closing_line": "to return to their homes"
+      },
+      "typography_summary": {
+        "unique_non_sub_labels": 44,
+        "max_simultaneous_non_sub_labels": 6,
+        "non_sub_height_p50": 84.9,
+        "non_sub_height_p90": 230.8,
+        "hierarchy_ratio_hero_p90_to_sub": 4.34
+      },
+      "cuts_count": 5
+    }
+  }
+}

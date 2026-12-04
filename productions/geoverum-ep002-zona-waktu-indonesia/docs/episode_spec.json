@@ -1,0 +1,56 @@
+{
+  "episode_id": "geoverum-ep002-zona-waktu-indonesia",
+  "title": "Kenapa Bali Pernah Satu Jam dengan Jakarta & Kalimantan Terbelah Dua Zona Waktu",
+  "brand": "geoverum",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "uniqueness_signature": {
+    "narrative_archetype": "cartographic_mystery_detective",
+    "biome_grade": "moody_olive_earth",
+    "subtitle_band": "default_71pct",
+    "hero_type_mood": "hybrid_with_historical_serif",
+    "signature_mechanics": [
+      "3d_extruded_island_province_blocks",
+      "3d_glowing_flight_arc_tubes_and_comets",
+      "3d_vertical_meridian_laser_wall_and_clock_towers"
+    ],
+    "human_scale_analogies": [
+      "synchronized_3d_clock_dials_and_nye_hour_shift",
+      "jakarta_transit_bottleneck_vs_ngurah_rai_direct_flights"
+    ],
+    "climax_payoff": "Grand 3D orbital pull-back revealing Borneo split into Cobalt WIB and Gold WITA with a golden 3D arc linking Bali directly to Singapore (UTC+8)."
+  },
+  "scenes": [
+    {
+      "id": "act1_paradox_1988_longitude",
+      "world": "globe_3d",
+      "start_s": 0.0,
+      "end_s": 11.47,
+      "transition_out": "continuity_wipe_9f_rtl"
+    },
+    {
+      "id": "act2_keppres_1963_transit_borneo",
+      "world": "historical_atlas_parchment",
+      "start_s": 11.47,
+      "end_s": 29.03,
+      "transition_out": "continuity_wipe_9f_ltr"
+    },
+    {
+      "id": "act3_ngurah_rai_keppres_1987",
+      "world": "globe_3d",
+      "start_s": 29.03,
+      "end_s": 46.9,
+      "transition_out": "camera_swoosh"
+    },
+    {
+      "id": "act4_nye_shift_split_borneo_singapore",
+      "world": "globe_3d",
+      "start_s": 46.9,
+      "end_s": 63.5,
+      "transition_out": "none"
+    }
+  ]
+}

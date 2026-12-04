@@ -1,0 +1,65 @@
+# Geoverum End-to-End AI Concept-to-Render Production Pipeline
+
+Deterministic **7-stage workflow** for generating an original, studio-grade Geoverum episode from a raw topic prompt—translating empirical 20-video telemetry into repeatable execution.
+
+---
+
+## Stage 1 — Paradox & Angle Extraction (Anti-Encyclopedia Gate)
+Given any geographic/historical topic:
+1. List the **3 lazy assumptions** a viewer holds (`"Everest is closest to space"`, `"Gibraltar is narrow so a bridge is trivial"`, `"All Indonesian islands share one timezone"`).
+2. Pick the **single sharpest factual contradiction** and verify all real coordinates, dates, distances, and elevation numbers against primary sources before writing a single line of copy.
+3. Select **1–2 bespoke human-scale analogies** (e.g., *London-to-Baghdad*, *5× France*, *75m vs 945m*)—never raw Wikipedia numbers alone.
+
+---
+
+## Stage 2 — Psychological Narrative Spine & 6-Axis Uniqueness Spec
+Write the episode specification conforming to `brands/geoverum/schemas/episode_spec.schema.json`:
+1. Fill `uniqueness_signature` across all 6 axes (Archetype, Biome Grade, Subtitle Band, Hero Type Mood, 2–4 Signature Mechanics, Human-Scale Analogies, Climax Payoff).
+2. Fill `psychology_architecture`:
+   - `curiosity_gap_hook_0_4s`: exact visual + verbal contradiction in frames `1–120`.
+   - `open_loops`: 2–3 nested questions spanning Act I → Act II → Climax.
+   - `pattern_interrupt_target_s`: `~1.93s` (`1.35–2.61s`) via color-world shifts, camera swooshes, and modality switches.
+   - `creative_operators`: choose 2–3 from `literal_visual_pun`, `scale_transplant`, `dimensional_cutaway`, `projection_flip`, `humanized_micro_scene`.
+
+---
+
+## Stage 3 — 192 WPM Rhythm Copywriting & 3-Word Caption Slicing
+1. Draft the spoken script at **`180–215 WPM`** (`~185–220 words` for a 60s short; `~250–310 words` for an 85–95s short).
+2. Slice into **2–5 word caption phrases** (`~3.0 words` / `1.0s` median dwell), breaking strictly on natural spoken clauses with zero trailing periods.
+3. Interleave short 1–3 word reversal punches (`"or maybe not"`, `"but that's wrong"`, `"Look"`, `"Just kidding"`) every `8–15s`.
+4. Design the closing line as a **conceptual exclamation mark** (zero `"like and subscribe"` CTA).
+
+---
+
+## Stage 4 — Modality Assignment & Color/Typography Storyboard
+Walk beat-by-beat through the script (`1.5–2.5s` per visual beat):
+1. Assign **Visual Modality** from `THREE_D_ASSETS_AND_VISUAL_GRAMMAR_PLAYBOOK.md` (3D Satellite Map, 3D Globe, 3D Oblique Mountain, 2D Cross-Section Cutaway, or Live Radar/Micro-Scene).
+2. Assign **Color World & Semantic Pair** (warm `#e8962e` vs cool `#8cc4f0`, crimson `#ff0822` vs emerald `#1ec91e`, or dark/historical parchment contrast).
+3. Assign **Typography Plane & Treatment**:
+   - `MapSurface3D` / `TonalInFill` for country/ridge/ocean names
+   - `AnchoredCallout` (`HighlighterTape` `13f` or `BentLeader45` `5f`) for cities/pins
+   - `ScreenHero` (`ZSlam`, `StateColorMorph`, `CharPop`) for monumental stats (`2.7×–4.34×` subtitle height)
+   - `PTSerif` (`#f0e2c2`) strictly for historical cutaways.
+4. Retrieve matching 6-frame visual exemplars via `python3 brands/geoverum/exemplars/retrieve_exemplars.py <keywords>`.
+
+---
+
+## Stage 5 — 30 FPS Choreography & Smooth Camera Baking
+1. Map every visual cue **`-2` to `-4 frames` ahead** of its spoken keyword timestamp (`VISUAL_ANTICIPATION_LEAD_FRAMES = -3.0`).
+2. Schedule motivated exits (`ScaleCollapse5f` `5f` prior to swooshes, `ReverseZSlam8f`, `CameraFlythrough15f`, or `PanOff`).
+3. Author camera beats via `compile_camera_beats` or `Drone3dRig` with `PacingUrgency` (`Contemplative`, `Gliding`, `Narrative`, `Urgent`, `WhipCut`), then bake once via `Drone3dRig::precompute(total_frames)` into `BakedCameraPath` (`hold jerk <= 0.05 px/f²`).
+
+---
+
+## Stage 6 — Audio, Music Ducking & `-3.5f` Pre-Lap Cue Sheet
+1. Mix narration centered at `-17.0` to `-16.5 LUFS` (`80 Hz` high-pass).
+2. Duck music bed `120–300 Hz` body by **`-18` to `-22 dB`** (`-20.0 dB` target) beneath active voice, opening brief `0.25–0.5s` gaps/swells on twist pivots.
+3. Place `mid_whoosh` transition cues **`-3 to -4 frames` (`-117 ms`) ahead** of visual swoosh/wipe peaks; lock `sub_impact` hits at `0f`/`-1f` on Z-Slam contact; keep transient density at **`~2.55 hits/sec`** across all 3 spectral classes (`<= -1.5 dBFS` True Peak, `-18.6 LUFS` integrated).
+
+---
+
+## Stage 7 — Automated Craft, Anti-Slop & Visual QC Gates
+Before final 1080×1920 render:
+1. Run `python3 brands/geoverum/analysis/lint_anti_slop.py productions/<episode>` → **0 violations**.
+2. Export deterministic `scene_trace.jsonl` and run `python3 brands/geoverum/analysis/verify_craft.py --trace ... --preview-dir ...` → **PASS** (zero label skating, zero safe-zone leaks, zero bbox collisions, `hold_jerk <= 0.35 px/f²`, `>= 4` visual mechanics, top band luma `>= 36`).
+3. Inspect contact-sheet PNGs (`qc_*.png` + full `overview_1fps.jpg`) directly to confirm optical hierarchy, color harmony, and zero visual glitches.

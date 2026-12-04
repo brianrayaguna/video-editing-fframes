@@ -1,0 +1,82 @@
+# video-editing-fframes
+
+Programmatic video production workspace built on the neutral `fframes` Rust rendering engine with an isolated, pluggable multi-brand architecture under `brands/`.
+
+## Architecture Separation
+
+Dependency direction is strictly unidirectional:
+
+```text
+productions/<episode>  ->  brands/<brand-id>/kit (optional)  ->  fframes (neutral core engine)
+```
+
+- **Neutral Core Engine:** `fframes`, `fframes-media`, `fframes-skia-renderer`, `fframes-native-player`, `fframes-three-d`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, and `cargo-fframes` carry zero brand-specific logic and support any aspect ratio, frame rate, or visual language.
+- **Pluggable Brand Profiles (`brands/<brand-id>/`):** Each brand is a self-contained module holding its own W3C DTCG tokens, context resolver, playbooks, schemas, reference corpus, production history, and optional compiled Rust kit crate. Multiple independent brands can coexist under `brands/` without modifying the engine.
+- **Standalone or Branded Productions (`productions/<episode>/`):** An episode crate may depend on a brand kit under `brands/<brand-id>/kit` or use `fframes` directly with no brand coupling.
+
+## Repository Layout
+
+| Path | Responsibility |
+| --- | --- |
+| `.agents/skills/fframes-video/` | Official `fframes` video-authoring skill (`SKILL.md` + `references/`) auto-discovered by Antigravity for all video production workflows. |
+| `justfile` | Workspace task runner (`just check`, `just test`, `just clippy`, `just preview`, `just render`, `just inspect`, `just strip`). |
+| `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, `cargo-fframes` | Brand-neutral `fframes` rendering engine, Skia GPU backend, 3D scene graph, native preview player, and scaffolding crates. |
+| `brands/` | Isolated brand profile registry (`brands/geoverum/` registered; add new self-contained brand profiles as sibling folders under `brands/<brand-id>/`). |
+| `assets/fonts/` | Shared static SIL OFL font library and OpenType-verified `MANIFEST.json`. |
+| `assets/maps/` | Shared Natural Earth 1:10m and 1:50m GeoJSON vectors, 16200x8100 relief rasters, and `CREDITS.json`. |
+| `productions/` | Episode crates (`productions/<episode>/`), loading shared assets in place and writing transient renders to gitignored `output/`. |
+| `infra/modal/` | Cloud GPU render pipeline scripts for Modal. |
+
+## Production Conventions (`productions/<episode>/`)
+
+### Naming
+
+- **Episode folder (1 level under `productions/`):** Use letter-prefixed `kebab-case` so folders stay sorted, remain valid Rust crate names, and match `productions/*/output/` in `.gitignore`:
+  - Single-brand: `productions/ep001-<short-topic>/`
+  - Multi-brand: `productions/<brand>-ep001-<short-topic>/`
+- **Cargo crate & binary:** Match `package.name` and `[[bin]].name` to the folder name (`ep001-<short-topic>`), and set `[lib].name` to its `snake_case` form (`ep001_<short_topic>`). This keeps `cargo run -p` and Modal `--package` / `--bin-name` flags uniform.
+- **Rendered outputs (`output/`):** Name video artifacts `<episode>-<resolution>-<fps>fps-<stage>.mp4` (for example, `ep001-coffee-history-1080p-60fps-draft.mp4`, `ep001-coffee-history-1080p-60fps-final.mp4`, or `ep001-coffee-history-modal.mp4`).
+
+### Episode Directory Structure
+
+```text
+productions/<episode>/
+├── Cargo.toml            # Dependencies on fframes (+ optional brands/<brand-id>/kit)
+├── build.rs              # Shared engine/runtime linking (from cargo-fframes/templates/build.rs)
+├── README.md             # Episode metadata: brand, duration, aspect ratio, render commands
+├── docs/                 # Non-code pre-production documents
+│   ├── brief.md          # Concept, target audience, creative notes
+│   └── script.md         # Narration script, scene breakdown, timecodes
+├── src/
+│   ├── main.rs           # CLI entrypoint (fframes::cli)
+│   ├── lib.rs            # Video struct, scene timeline, and AudioMap
+│   ├── scenes/           # Per-scene modules (mod.rs, s01_hook.rs, s02_main.rs, ...)
+│   ├── components.rs     # Episode-specific visual helpers
+│   └── audio.rs          # Audio tracks, ducking, and SFX timing
+├── media/                # Episode-unique assets only
+│   ├── audio/            # Narration, music, SFX
+│   ├── images/           # Local images/illustrations
+│   └── captions/         # Subtitle files (.vtt)
+└── output/               # All render & QC artifacts (gitignored)
+    ├── preview/          # Frame PNGs, animatic strips, onion skins, audio waveforms
+    └── <episode>-<resolution>-<fps>fps-<stage>.mp4
+```
+
+### Hygiene Rules
+
+- **Reference shared assets in place:** Load shared fonts from `assets/fonts/` (`MANIFEST.json`) and cartographic data from `assets/maps/` (`CREDITS.json`) directly rather than copying them into episode `media/` folders.
+- **Promote repeated brand components:** Once a visual component, overlay, or shader is reused across two or more episodes of the same brand, move it from `src/components.rs` into `brands/<brand-id>/kit`.
+- **Keep transient renders inside `output/`:** Route all preview frames, strips, waveforms, and `.mp4` encodes into `productions/<episode>/output/`.
+
+## Verification Commands
+
+```bash
+just check
+```
+
+On macOS, `just check` runs the workspace check excluding `fframes_native_player` and checks `fframes_native_player` separately with `--no-default-features --features metal,audio` so Cargo does not unify `metal` and `vulkan` features (which matches no prebuilt Skia archive and triggers a full source build):
+
+```bash
+cargo check --workspace --exclude fframes_native_player
+cargo check -p fframes_native_player --no-default-features --features metal,audio
+```

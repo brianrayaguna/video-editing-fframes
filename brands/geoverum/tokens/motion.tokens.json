@@ -1,0 +1,111 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "geoverum": {
+    "motion": {
+      "fps": { "$type": "number", "$value": 30 },
+      "visual_anticipation_lead_frames": { "$type": "number", "$value": -3, "$description": "Key map reveals, highlights, and camera dives begin 2-4 frames ahead of spoken keyword arrival" },
+      "subtitle_editorial": {
+        "fade_in_frames": { "$type": "number", "$value": 4, "$description": "100-133ms (3-4 frame) cubic ease-out opacity fade-in" },
+        "cut_out_frames": { "$type": "number", "$value": 0, "$description": "Instant 0-frame hard cut when replaced by next phrase (zero crossfade ghosting)" },
+        "default_y_pct": { "$type": "number", "$value": 71.47, "$description": "Empirical 20-video median lower-third center (~1372px)" },
+        "alt_low_y_pct": { "$type": "number", "$value": 80.75, "$description": "Alternate low band (~1550px) when primary map action fills lower-middle viewport" },
+        "words_per_phrase": { "$type": "number", "$value": 3, "$description": "Measured median 3.0 words per phrase (2-5 words, 0.8-1.3s on screen), zero trailing period" },
+        "phrase_duration_s": { "$type": "number", "$value": 1.0, "$description": "Measured median 1.0s phrase dwell" },
+        "narration_wpm_target": { "$type": "number", "$value": 192, "$description": "Measured 20-video median 192.5 WPM (P10-P90 179-215 WPM)" }
+      },
+      "typography_hierarchy": {
+        "hero_p90_to_subtitle_ratio_median": { "$type": "number", "$value": 2.7, "$description": "Measured P90 non-subtitle hero text is 2.70x subtitle height (up to 4.34x for monumental scale shocks)" },
+        "hero_p90_to_subtitle_ratio_max": { "$type": "number", "$value": 4.34 },
+        "max_focal_labels_per_beat": { "$type": "number", "$value": 3, "$description": "Keep concurrent focal callouts <= 3 (hard cap <= 6 across full map background)" }
+      },
+      "callout_char_stagger": {
+        "step_frames_per_char": { "$type": "number", "$value": 1.1, "$description": "~33-37ms per non-space character (or 3.0f for 3-letter hero acronyms)" },
+        "char_scale_dur_frames": { "$type": "number", "$value": 4.0, "$description": "133ms individual glyph scale 0.0 -> 1.0 ease-out cubic" },
+        "line2_overlap_offset_frames": { "$type": "number", "$value": 5.0, "$description": "Second line begins while line 1 is ~40% revealed" },
+        "anchor_space": { "$type": "string", "$value": "map_space", "$description": "Parented to map camera transform so callouts rotate & zoom naturally with geography" }
+      },
+      "title_z_slam": {
+        "start_scale": { "$type": "number", "$value": 4.5 },
+        "end_scale": { "$type": "number", "$value": 1.0 },
+        "duration_frames": { "$type": "number", "$value": 23, "$description": "767ms exponential ease-out hero slam" },
+        "hook_fast_duration_frames": { "$type": "number", "$value": 12, "$description": "400ms punchy hook slam with initial 2-3 frame motion blur" },
+        "reverse_exit_frames": { "$type": "number", "$value": 8, "$description": "267ms reverse Z-slam exit flying back past camera lens" }
+      },
+      "earth_plane_tilted_slide_frames": { "$type": "number", "$value": 12, "$description": "400ms smooth slide-in aligned to tilted 2.5D/3D earth plane" },
+      "state_color_morph_frames": { "$type": "number", "$value": 10, "$description": "333ms semantic hue + Deep Glow morph (e.g. emerald -> yellow -> crimson) synced to narrative pivot" },
+      "camera_flythrough_exit_frames": { "$type": "number", "$value": 15, "$description": "500ms exponential scale-past-lens exit (1.0x -> 6.5x) as camera dives through foreground icons" },
+      "iris_ink_wipe_frames": { "$type": "number", "$value": 8, "$description": "267ms dark radial ink-blot wipe transition between major geographic acts" },
+      "flat_to_globe_fold_frames": { "$type": "number", "$value": 24, "$description": "800ms continuous transition from 2D Mercator projection onto true 3D globe payoff" },
+      "acronym_expansion": {
+        "duration_frames": { "$type": "number", "$value": 28, "$description": "933ms staggered horizontal expansion (UAE -> United Arab Emirates)" }
+      },
+      "highlighter_tape_reveal": {
+        "wipe_duration_frames": { "$type": "number", "$value": 13, "$description": "433ms left-to-right width wipe of sharp yellow bar synced with per-char pop" },
+        "corner_radius_px": { "$type": "dimension", "$value": "0px" },
+        "border_width_px": { "$type": "dimension", "$value": "0px" }
+      },
+      "word_morph_collapse": {
+        "strike_and_shrink_frames": { "$type": "number", "$value": 8, "$description": "267ms crimson slash + scale-down of dropped letters" },
+        "kerning_close_frames": { "$type": "number", "$value": 8, "$description": "267ms ease-in-out horizontal slide closing letter gaps" }
+      },
+      "split_screen_diagonal": {
+        "panel_in_frames": { "$type": "number", "$value": 10, "$description": "267-467ms (8-14f) tilted (-7.5 deg) diagonal divider panel slide-in" },
+        "collapse_out_frames": { "$type": "number", "$value": 12, "$description": "400ms clean panel slide-out returning to full-bleed satellite stage" },
+        "divider_tilt_deg": { "$type": "number", "$value": -7.5 }
+      },
+      "territory_organic_spread": {
+        "initial_reveal_frames": { "$type": "number", "$value": 20, "$description": "667ms fractal/turbulent radial ink-bleed territory fill with 2.5px white contour" },
+        "flag_mask_reveal_frames": { "$type": "number", "$value": 15, "$description": "500ms organic flag-masked country reveal" },
+        "material_morph_frames": { "$type": "number", "$value": 6, "$description": "200ms cross-morph from flag texture to solid semantic highlight" },
+        "merge_recolor_frames": { "$type": "number", "$value": 13, "$description": "433ms organic fractal fill spread merging sub-provinces" }
+      },
+      "environmental_transform": {
+        "winter_freeze_frames": { "$type": "number", "$value": 20, "$description": "667ms sea-ice crystallization following snow particles" },
+        "police_siren_half_cycle_frames": { "$type": "number", "$value": 10, "$description": "333ms red / 333ms blue alternating emergency strobe (1.5 Hz full cycle)" },
+        "lens_flare_flash_frames": { "$type": "number", "$value": 6, "$description": "200ms specular white/cyan flash cutting from animated map to real aerial drone photo" }
+      },
+      "province_cascade": {
+        "step_frames_per_province": { "$type": "number", "$value": 1.7, "$description": "Rapid sequential sub-region highlight wave" },
+        "highlight_fade_frames": { "$type": "number", "$value": 4.0 }
+      },
+      "oval_lasso": {
+        "draw_in_frames": { "$type": "number", "$value": 12, "$description": "400ms hand-drawn white/gold oval stroke-dashoffset draw-in around sub-region" },
+        "retract_frames": { "$type": "number", "$value": 12, "$description": "400ms reverse stroke retraction on zoom-in" }
+      },
+      "bent_leader_callout": {
+        "draw_in_frames": { "$type": "number", "$value": 5, "$description": "167ms 45-deg bent leader line + horizontal underline + glowing label" }
+      },
+      "page_peel_cutaway": {
+        "peel_in_frames": { "$type": "number", "$value": 10, "$description": "333ms 3D bottom-right corner curl-in of archival paper map" },
+        "swipe_out_frames": { "$type": "number", "$value": 6, "$description": "200ms diagonal sheet swipe-off returning to live satellite map" }
+      },
+      "exits_catalog": {
+        "reverse_z_slam_frames": { "$type": "number", "$value": 8 },
+        "camera_flythrough_frames": { "$type": "number", "$value": 15 },
+        "stroke_retract_frames": { "$type": "number", "$value": 8, "$description": "6-12f reverse stroke-dashoffset un-draw for arrows, lassos, and great-circle arcs" },
+        "scale_collapse_frames": { "$type": "number", "$value": 5, "$description": "4-6f crisp ease-in shrink-to-zero clearing icons/metrics before next prop enters" }
+      },
+      "icon_wave_stagger": {
+        "step_frames": { "$type": "number", "$value": 2.2, "$description": "73ms stagger between silhouettes (or 3.0f for larger map props)" },
+        "overshoot_scale": { "$type": "number", "$value": 1.55, "$description": "Traveling wave peak before settling to 1.0x" },
+        "settle_frames": { "$type": "number", "$value": 18 }
+      },
+      "pin_drop": {
+        "duration_frames": { "$type": "number", "$value": 5, "$description": "167ms vertical drop onto territory with crisp landing settle" }
+      },
+      "number_ticker": {
+        "duration_frames": { "$type": "number", "$value": 30, "$description": "1.0s ease-out deceleration count-up" }
+      },
+      "arrow_draw_in": {
+        "shaft_frames": { "$type": "number", "$value": 13, "$description": "433ms stroke-dashoffset reveal (or 8f paired fast arrows)" },
+        "head_frames": { "$type": "number", "$value": 4, "$description": "133ms V-head pop at shaft tip" },
+        "slash_neq_frames": { "$type": "number", "$value": 7, "$description": "233ms glowing crimson slash striking '=' into '!='" }
+      },
+      "continuity_wipe": {
+        "duration_frames": { "$type": "number", "$value": 9, "$description": "300ms bi-directional (R->L or L->R) asymmetric late-peaking sweep" },
+        "divider_width_px": { "$type": "dimension", "$value": "18px", "$description": "Measured 15-20px crisp pure-white vertical bar" },
+        "peak_velocity_norm_t": { "$type": "number", "$value": 0.72, "$description": "Late-peaking ease profile [0.009, 0.049, 0.102, 0.175, 0.273, 0.414, 0.612, 0.821, 0.972]" }
+      }
+    }
+  }
+}

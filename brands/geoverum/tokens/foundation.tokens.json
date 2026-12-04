@@ -1,0 +1,186 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "geoverum": {
+    "color": {
+      "color_grading_photometry": {
+        "luma_mean_target": { "$type": "number", "$value": 85.6, "$description": "20-video median mean luma (P10-P90 70.6-116.8 on 0-255 scale)" },
+        "luma_std_contrast_target": { "$type": "number", "$value": 39.5, "$description": "Balanced global contrast without clipping shadows or highlights" },
+        "sat_mean_target": { "$type": "number", "$value": 0.56, "$description": "20-video median HSV saturation 0.558 (P10-P90 0.505-0.690)" },
+        "vignette_falloff_daylight_pct": { "$type": "number", "$value": 10.0 },
+        "vignette_falloff_median_pct": { "$type": "number", "$value": 14.3, "$description": "20-video median corner-to-center vignette falloff" },
+        "vignette_falloff_dramatic_pct": { "$type": "number", "$value": 28.0 },
+        "split_tone_shadow_cool_bias_b_minus_r": { "$type": "number", "$value": 32, "$description": "Cool bathymetric teal-navy shadow bias keeps bright warm/yellow highlights popping cleanly" }
+      },
+      "tonal_infill_label_pairs": {
+        "warm_orange_fill": { "$type": "color", "$value": "#e8962e" },
+        "warm_orange_ink": { "$type": "color", "$value": "#b83b0a", "$description": "Deep saturated burnt-rust label inside warm orange polygon" },
+        "cool_cyan_fill": { "$type": "color", "$value": "#8cc4f0" },
+        "cool_cyan_ink": { "$type": "color", "$value": "#1842b8", "$description": "Deep cobalt-blue label inside pale ice-cyan polygon" },
+        "crimson_fill": { "$type": "color", "$value": "#d82020" },
+        "crimson_ink": { "$type": "color", "$value": "#ffffff" }
+      },
+      "world_globe_space": {
+        "space_backdrop": { "$type": "color", "$value": "#051118", "$description": "Deep starry orbital space backdrop behind 3D globe reveals" },
+        "atmosphere_rim": { "$type": "color", "$value": "#38a8c8", "$description": "Fresnel atmospheric cyan-blue halo around 3D globe limb" },
+        "great_circle_gold": { "$type": "color", "$value": "#ffe600", "$description": "Glowing great-circle geodesic arc across globe" }
+      },
+      "world_cross_section_2d": {
+        "sky_clean": { "$type": "color", "$value": "#f4f8fa", "$description": "Clean high-key editorial backdrop for 2D bathymetric/altitude cross-sections" },
+        "sea_shallow": { "$type": "color", "$value": "#2a7ca8" },
+        "sea_abyssal": { "$type": "color", "$value": "#14344d" },
+        "bedrock_dark": { "$type": "color", "$value": "#1a2026" },
+        "soil_top": { "$type": "color", "$value": "#6b4423" },
+        "soil_sub": { "$type": "color", "$value": "#4a2c12" },
+        "split_bar_gold": { "$type": "color", "$value": "#ffd23f" }
+      },
+      "world_satellite": {
+        "ocean_deep": { "$type": "color", "$value": "#082838", "$description": "Abyssal ocean bathymetry floor (20-sample corpus)" },
+        "ocean_mid": { "$type": "color", "$value": "#0d3d4f", "$description": "Primary dark teal ocean base" },
+        "ocean_coastal_daylight": { "$type": "color", "$value": "#275e64", "$description": "Clean luminous North Sea / temperate daylight ocean" },
+        "ocean_shelf": { "$type": "color", "$value": "#286878", "$description": "Continental shelf & coastal shallow teal" },
+        "ocean_flood_dramatic": { "$type": "color", "$value": "#172f39", "$description": "Darkened storm/flood-risk ocean state" },
+        "ocean_arctic_deep": { "$type": "color", "$value": "#0f212d", "$description": "Deep cold Bering Strait / sub-Arctic water" },
+        "ocean_skerry_dark": { "$type": "color", "$value": "#15271b", "$description": "Deep moody Nordic skerry water around tiny rocky islands" },
+        "land_temperate_dark": { "$type": "color", "$value": "#3a4224", "$description": "Moody desaturated olive-brown temperate land" },
+        "land_temperate_mid": { "$type": "color", "$value": "#4d5432", "$description": "Elevated olive-earth satellite relief" },
+        "land_temperate_moss": { "$type": "color", "$value": "#505d33", "$description": "Daylight temperate European olive-moss land" },
+        "land_forest_dark": { "$type": "color", "$value": "#304825", "$description": "Deep North American boreal/borderlands forest" },
+        "land_desert_warm": { "$type": "color", "$value": "#c8ae8b", "$description": "Warm Sahara/arid desert relief" },
+        "land_desert_arabian": { "$type": "color", "$value": "#f6d29b", "$description": "Bright sun-drenched Arabian Peninsula sand biome" },
+        "land_snow": { "$type": "color", "$value": "#f2f4f5", "$description": "Arctic/alpine snow & ice caps" },
+        "sea_ice_winter": { "$type": "color", "$value": "#ddeef3", "$description": "Frozen winter sea-ice bridge state" }
+      },
+      "world_analytical_dark": {
+        "ocean": { "$type": "color", "$value": "#232527", "$description": "Matte charcoal ocean" },
+        "land": { "$type": "color", "$value": "#0a0b0c", "$description": "Deep matte black landmass silhouette" },
+        "border_admin0": { "$type": "color", "$value": "#181a1c", "$description": "Subtle international border" },
+        "border_admin1": { "$type": "color", "$value": "#1e2022", "$description": "Subtle internal state/province grid" }
+      },
+      "world_analytical_blueprint": {
+        "ocean_grid": { "$type": "color", "$value": "#234756", "$description": "Deep nautical blueprint grid background for true-scale comparisons" },
+        "mint_arctic_ocean": { "$type": "color", "$value": "#56e2db", "$description": "High-key icy mint/aqua analytical sea for polar/proximity contrast" },
+        "border_tint_navy": { "$type": "color", "$value": "#828eb8", "$description": "Translucent cool blue/navy territory wash for borderland separation" },
+        "border_tint_sepia": { "$type": "color", "$value": "#3a2a35", "$description": "Dark muted plum-sepia contrast wash on opposing enclave side" }
+      },
+      "world_historical_atlas": {
+        "ocean_sage": { "$type": "color", "$value": "#818d85", "$description": "Muted slate-sage historical atlas sea with fine lat/lon graticule & paper grain" },
+        "land_parchment": { "$type": "color", "$value": "#ae967f", "$description": "Warm desaturated parchment-tan historical landmass" },
+        "chapter_slate_dark": { "$type": "color", "$value": "#384440", "$description": "Moody 19th-century historical chapter card slate/sepia base" },
+        "empire_petrol_teal": { "$type": "color", "$value": "#0a647b", "$description": "Deep petrol-teal historical empire territory fill" },
+        "empire_russian_crimson": { "$type": "color", "$value": "#a31f26", "$description": "Imperial crimson expansion fill" },
+        "cultural_royal_blue": { "$type": "color", "$value": "#1461ae", "$description": "Royal blue linguistic/cultural sub-region with vertical white pinstripes" },
+        "archival_paper_bg": { "$type": "color", "$value": "#e0d7b6", "$description": "Cream antique paper desk background for page-peel archival map cutaways" },
+        "serif_cream_ink": { "$type": "color", "$value": "#f0e2c2", "$description": "Warm parchment cream serif ink for historical chapter titles & year stamps" }
+      },
+      "accent": {
+        "cobalt_territory_fill": { "$type": "color", "$value": "#2b6fbe", "$description": "Primary country highlight cobalt fill with 2.5px white outer rim & extruded shadow" },
+        "uae_cyan_fill": { "$type": "color", "$value": "#55c4cd", "$description": "Bright turquoise-cyan territory highlight over golden desert" },
+        "abu_dhabi_teal_green": { "$type": "color", "$value": "#54c2ab", "$description": "Vibrant emerald-teal primary highlight" },
+        "dubai_amber_orange": { "$type": "color", "$value": "#d1822a", "$description": "Rich gold-amber secondary highlight" },
+        "sweden_neon_green": { "$type": "color", "$value": "#54bd14", "$description": "High-contrast Nordic green" },
+        "province_cascade_ice": { "$type": "color", "$value": "#6999cd", "$description": "Sub-region cascade highlight blue with #d8e84a internal borders" },
+        "province_active_cyan": { "$type": "color", "$value": "#baebfd", "$description": "Isolated focus sub-province pale ice-cyan fill" },
+        "province_border_lime": { "$type": "color", "$value": "#d8e84a", "$description": "Crisp 1.5px lime-yellow internal admin-1 province border" },
+        "holland_amber_fill": { "$type": "color", "$value": "#c5821a", "$description": "Warm ochre-amber regional focus fill" },
+        "holland_gold_orange": { "$type": "color", "$value": "#f6ac07", "$description": "Vibrant historical gold-orange merged territory fill" },
+        "flood_dry_land_orange": { "$type": "color", "$value": "#c18623", "$description": "Warm amber remaining dry land contrasting with -48deg blue-hatched floodwater" },
+        "below_sea_lime": { "$type": "color", "$value": "#c1e63a", "$description": "Hypsometric above-sea-level lime contrast land" },
+        "below_sea_cyan": { "$type": "color", "$value": "#1a94ae", "$description": "Hypsometric below-sea-level coastal basin mask" },
+        "terracotta_fill": { "$type": "color", "$value": "#e0782d", "$description": "Primary highlighted territory fill" },
+        "terracotta_hatch": { "$type": "color", "$value": "#ffefd9", "$description": "Diagonal territory hatch stroke at 0.42 opacity" },
+        "crimson_glow": { "$type": "color", "$value": "#ff0822", "$description": "Selective emphasis word, != slash, danger glow" },
+        "amber_glow": { "$type": "color", "$value": "#ff781c", "$description": "Warm territory & title outer bloom" },
+        "royal_blue_glow": { "$type": "color", "$value": "#2980d5", "$description": "Saturated royal-blue title Deep Glow" },
+        "cyan_neon": { "$type": "color", "$value": "#2ae8ff", "$description": "Hero statistics ticker, laser line & split line" },
+        "cyan_glow": { "$type": "color", "$value": "#00b8ff", "$description": "Electric sky-cyan border & leader-line callout outer bloom" },
+        "emerald_fill": { "$type": "color", "$value": "#1ec91e", "$description": "Translucent dense-jungle / vegetation highlight" },
+        "emerald_glow": { "$type": "color", "$value": "#00ff22", "$description": "Radioactive emerald title & region bloom" },
+        "emphasis_yellow": { "$type": "color", "$value": "#f9ff0f", "$description": "High-contrast yellow emphasis display text, enclave perimeter glow & counter ink" },
+        "highlighter_yellow": { "$type": "color", "$value": "#ebf832", "$description": "Sharp-cornered (rx=0, zero stroke) editorial highlighter tape fill" },
+        "highlighter_ink": { "$type": "color", "$value": "#262820", "$description": "Dark charcoal ink text over editorial highlighter tape" },
+        "route_gold": { "$type": "color", "$value": "#ffe600", "$description": "Glowing continuous route & lasso" }
+      },
+      "text": {
+        "hero_primary": { "$type": "color", "$value": "#ffffff" },
+        "subtitle_primary": { "$type": "color", "$value": "#f5f5f5" },
+        "shadow": { "$type": "color", "$value": "#000000" }
+      }
+    },
+    "typography": {
+      "display_neogrotesk": {
+        "$type": "fontFamily",
+        "$value": "Inter 18pt",
+        "$description": "Weight 800 ExtraBold for crisp neo-grotesque hero titles & highlighter labels."
+      },
+      "display_heavy": {
+        "$type": "fontFamily",
+        "$value": "Montserrat",
+        "$description": "Weight 800 ExtraBold wide geometric display for terrain ridges and broad cartographic labels."
+      },
+      "stat_impact": {
+        "$type": "fontFamily",
+        "$value": "Montserrat",
+        "$description": "Weight 900 Black ultra-heavy geometric display for monumental numeric counters."
+      },
+      "historical_serif": {
+        "$type": "fontFamily",
+        "$value": "PT Serif",
+        "$description": "Weight 400/700 classic editorial serif in #f0e2c2 strictly for historical chapter cards and vintage year stamps."
+      },
+      "subtitle_editorial": {
+        "$type": "fontFamily",
+        "$value": "Roboto",
+        "$description": "Weight 500 Medium (48px @ 1080x1920, tracking -0.2px; Y=71.47% default or Y=80.75% alt-low)."
+      },
+      "telemetry_mono": {
+        "$type": "fontFamily",
+        "$value": "IBM Plex Mono",
+        "$description": "Weight 600 SemiBold strictly for genuine live-ticking tabular readouts; never decorative chrome."
+      }
+    },
+    "glow_deep_3octave": {
+      "tight_sigma_px": { "$type": "dimension", "$value": "4.5px" },
+      "mid_sigma_px": { "$type": "dimension", "$value": "18px" },
+      "wide_sigma_px": { "$type": "dimension", "$value": "44px" },
+      "fast_mid_sigma_px": { "$type": "dimension", "$value": "12px" },
+      "fast_wide_sigma_px": { "$type": "dimension", "$value": "26px" },
+      "effective_reach_px": { "$type": "dimension", "$value": "190px", "$description": "Measured radial decay remains visible out to 150-190px before zeroing" },
+      "blend_mode": { "$type": "string", "$value": "normal_saturated_stack", "$description": "Normal-composited saturated colored Gaussian stack behind white glyphs" },
+      "filter_margin_pct": { "$type": "number", "$value": 400, "$description": "Unclipped SVG filter box (-400%..900%) for hero elements; -180%..460% fast variant for dynamic labels" },
+      "ambient_spill_rx_px": { "$type": "dimension", "$value": "185px" },
+      "ambient_spill_ry_px": { "$type": "dimension", "$value": "135px" }
+    },
+    "patterns": {
+      "territory_hatch_angle_deg": { "$type": "number", "$value": 26.0 },
+      "territory_hatch_period_px": { "$type": "number", "$value": 14.0 },
+      "flood_hatch_angle_deg": { "$type": "number", "$value": -48.0 },
+      "flood_hatch_period_px": { "$type": "number", "$value": 8.5 },
+      "cultural_pinstripe_angle_deg": { "$type": "number", "$value": 90.0 },
+      "cultural_pinstripe_period_px": { "$type": "number", "$value": 12.3 }
+    },
+    "safe_zone_9x16": {
+      "canvas_width_px": { "$type": "dimension", "$value": "1080px" },
+      "canvas_height_px": { "$type": "dimension", "$value": "1920px" },
+      "right_rail_start_y_px": { "$type": "dimension", "$value": "840px" },
+      "organic": {
+        "top_px": { "$type": "dimension", "$value": "269px" },
+        "bottom_px": { "$type": "dimension", "$value": "470px" },
+        "left_px": { "$type": "dimension", "$value": "72px" },
+        "right_upper_px": { "$type": "dimension", "$value": "100px" },
+        "right_lower_px": { "$type": "dimension", "$value": "192px" }
+      },
+      "strict_ads": {
+        "top_px": { "$type": "dimension", "$value": "288px" },
+        "bottom_px": { "$type": "dimension", "$value": "672px" },
+        "left_px": { "$type": "dimension", "$value": "72px" },
+        "right_px": { "$type": "dimension", "$value": "192px" }
+      },
+      "instagram_crops": {
+        "feed_4x5_top_px": { "$type": "dimension", "$value": "285px" },
+        "feed_4x5_bottom_px": { "$type": "dimension", "$value": "1635px" },
+        "profile_grid_3x4_top_px": { "$type": "dimension", "$value": "240px" },
+        "profile_grid_3x4_bottom_px": { "$type": "dimension", "$value": "1680px" }
+      }
+    }
+  }
+}

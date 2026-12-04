@@ -1,0 +1,43 @@
+[package]
+name = "fframes-geoverum-kit"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = []
+three_d = ["fframes/3d", "fframes/wgpu"]
+showcase = ["dep:fframes_skia_renderer"]
+
+[dependencies]
+fframes = { workspace = true, features = ["compile-time-svgtree"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+fframes = { workspace = true, features = ["compile-time-svgtree", "cli", "h264", "libav-agree-gpl", "build-portable", "videotoolbox"] }
+fframes_skia_renderer = { workspace = true, features = ["cli", "metal"], optional = true }
+
+[target.'cfg(not(any(target_os = "macos", target_arch = "wasm32", windows)))'.dependencies]
+fframes = { workspace = true, features = ["compile-time-svgtree", "cli", "h264", "libav-agree-gpl", "build-portable"] }
+fframes_skia_renderer = { workspace = true, features = ["cli", "vulkan", "wgpu"], optional = true }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+serde_json = "1.0"
+
+[lib]
+name = "fframes_geoverum_kit"
+path = "src/lib.rs"
+doctest = false
+
+[[example]]
+name = "brand_showcase"
+path = "examples/brand_showcase/main.rs"
+required-features = ["showcase"]
+
+[[example]]
+name = "visual_audit"
+path = "examples/visual_audit/main.rs"
+required-features = ["showcase", "three_d"]
+
+[lints]
+workspace = true

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "geoverum": {
+    "audio": {
+      "sample_rate_hz": { "$type": "number", "$value": 44100 },
+      "channels": { "$type": "number", "$value": 2 },
+      "master_integrated_lufs_target": { "$type": "number", "$value": -18.6, "$description": "20-sample calibrated target (-18.4 to -18.8 LUFS median)" },
+      "loudness_range_lu_target": { "$type": "number", "$value": 3.4, "$description": "Tight broadcast compression (20-sample core range 2.8-4.2 LU)" },
+      "true_peak_ceiling_dbfs": { "$type": "number", "$value": -1.5, "$description": "Strict ceiling <= -1.5 dBFS (-1.0 dBFS hard max) for clean mobile playback" },
+      "sfx_transient_density_per_sec": { "$type": "number", "$value": 2.55, "$description": "Measured 2.21-2.88 hits/sec across 20-video corpus (median 2.55 hits/sec)" },
+      "music_ducking": {
+        "lowmid_120_300hz_delta_db": { "$type": "number", "$value": -20.0, "$description": "Measured 20-sample ducking delta between pause music swells and active narration (P10-P90 -25.7 to -15.9 dB)" },
+        "attack_ms": { "$type": "number", "$value": 80 },
+        "release_ms": { "$type": "number", "$value": 280 }
+      },
+      "av_sync": {
+        "transition_prelap_frames": { "$type": "number", "$value": -3.5, "$description": "Measured cross-correlation peak lag: audio whoosh/transition leads visual velocity peak by 3-4 frames (-117ms)" },
+        "impact_contact_lag_max_frames": { "$type": "number", "$value": 0, "$description": "Hard impacts land at 0 or -1 frame relative to contact frame" }
+      },
+      "spectral_bands_hz": {
+        "sub_impact": { "$type": "array", "$value": [20, 120] },
+        "music_body_whoosh": { "$type": "array", "$value": [120, 300] },
+        "voice_king": { "$type": "array", "$value": [300, 3500] },
+        "sfx_ticks_air": { "$type": "array", "$value": [3500, 12000] }
+      },
+      "layers": {
+        "narration_lufs": -17.0,
+        "music_bed_ducked_lufs": -30.5,
+        "music_bed_solo_lufs": -22.5,
+        "ambience_lufs": -33.0,
+        "sfx_whoosh_lufs": -19.5,
+        "sfx_pop_tick_lufs": -23.5,
+        "sfx_hero_impact_lufs": -16.0
+      }
+    }
+  }
+}

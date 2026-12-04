@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "default_on_screen_credit": "Map data & relief: Made with Natural Earth (Public Domain)",
+  "presets": {
+    "vector_only": "Map data: Made with Natural Earth (Public Domain)",
+    "raster_only": "Shaded relief: Made with Natural Earth (Public Domain)",
+    "combined": "Map data & relief: Made with Natural Earth (Public Domain)"
+  },
+  "datasets": [
+    {
+      "id": "natural-earth-10m-vector",
+      "name": "Natural Earth 1:10m Vector Data (High Detail)",
+      "source": "Natural Earth (nvkelso/natural-earth-vector)",
+      "license": "Public Domain",
+      "attribution_required": false,
+      "recommended_credit": "Made with Natural Earth",
+      "on_screen_credit": "Map data: Natural Earth",
+      "url": "https://www.naturalearthdata.com/",
+      "repository": "https://github.com/nvkelso/natural-earth-vector",
+      "files": [
+        "vector/10m/ne_10m_admin_0_countries.geojson",
+        "vector/10m/ne_10m_admin_1_states_provinces.geojson",
+        "vector/10m/ne_10m_populated_places_simple.geojson",
+        "vector/10m/ne_10m_rivers_lake_centerlines.geojson",
+        "vector/10m/ne_10m_lakes.geojson",
+        "vector/10m/ne_10m_coastline.geojson",
+        "vector/10m/ne_10m_geography_regions_polys.geojson",
+        "vector/10m/ne_10m_geography_marine_polys.geojson"
+      ]
+    },
+    {
+      "id": "natural-earth-50m-vector",
+      "name": "Natural Earth 1:50m Vector Data (Overview)",
+      "source": "Natural Earth (nvkelso/natural-earth-vector)",
+      "license": "Public Domain",
+      "attribution_required": false,
+      "recommended_credit": "Made with Natural Earth",
+      "on_screen_credit": "Map data: Natural Earth",
+      "url": "https://www.naturalearthdata.com/",
+      "repository": "https://github.com/nvkelso/natural-earth-vector",
+      "files": [
+        "vector/50m/ne_50m_admin_0_countries.geojson",
+        "vector/50m/ne_50m_coastline.geojson",
+        "vector/50m/ne_50m_populated_places_simple.geojson",
+        "vector/50m/ne_50m_rivers_lake_centerlines.geojson",
+        "vector/50m/ne_50m_lakes.geojson"
+      ]
+    },
+    {
+      "id": "natural-earth-hypsometric-shaded-relief",
+      "name": "Natural Earth Cross-Blended Hypsometric Tints with Shaded Relief, Water & Drainages (16200x8100)",
+      "source": "Natural Earth",
+      "license": "Public Domain",
+      "attribution_required": false,
+      "recommended_credit": "Made with Natural Earth",
+      "on_screen_credit": "Relief: Natural Earth",
+      "url": "https://www.naturalearthdata.com/downloads/10m-raster-data/10m-cross-blend-hypso/",
+      "files": [
+        "raster/natural_earth_hypsometric_16200x8100.jpg"
+      ]
+    },
+    {
+      "id": "natural-earth-natural-color-shaded-relief",
+      "name": "Natural Earth I with Shaded Relief, Water & Drainages (16200x8100)",
+      "source": "Natural Earth",
+      "license": "Public Domain",
+      "attribution_required": false,
+      "recommended_credit": "Made with Natural Earth",
+      "on_screen_credit": "Relief: Natural Earth",
+      "url": "https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/",
+      "files": [
+        "raster/natural_earth_natural_color_16200x8100.jpg"
+      ]
+    }
+  ]
+}

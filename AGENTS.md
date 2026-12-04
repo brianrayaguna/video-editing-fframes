@@ -1,0 +1,29 @@
+# AGENTS.md — `video-editing-fframes`
+
+This repository combines the brand-neutral `fframes` Rust video rendering engine with an isolated multi-brand registry under `brands/`.
+
+## Architectural Boundary
+
+- **Core Engine Neutrality:** Crates under `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, and `cargo-fframes` remain strictly brand-agnostic, stay 1:1 with upstream `dmtrKovalenko/fframes`, and never import or reference anything inside `brands/` or `productions/`. Episode or brand tuning (such as encoder presets or `SkiaPipelineConfig`) belongs in `brands/` or `productions/`, not in core engine defaults.
+- **Multi-Brand Isolation:** Brand rules, tokens, shaders, overlays, and linters live exclusively inside `brands/<brand-id>/`. Adding a new brand creates a new sibling folder under `brands/<brand-id>/` without altering existing brands or engine crates.
+- **Production Coupling:** Crates under `productions/<episode>/` opt into a brand by depending on its kit crate, or render directly on `fframes` alone for unbranded work.
+
+## Video Authoring Skill
+
+- **Workspace Skill (`.agents/skills/fframes-video/`):** Antigravity automatically discovers [SKILL.md](.agents/skills/fframes-video/SKILL.md) and its references (`references/design.md`, `references/api.md`, `references/audio.md`, `references/captions.md`, `references/3d.md`) for all video production, scene animation, audio mixing, 3D shots, preview, and inspection loops. Layer a registered brand profile from `brands/<brand-id>/` on top of it when producing a branded episode.
+
+## Registered Brand Profiles
+
+- **`geoverum` (`brands/geoverum/`):** 1080×1920 @ 30 FPS cartographic short-form storytelling brand (calibrated from 20-sample 30 FPS corpus / 43,744 frames + 1:1 Skia Metal benchmark). Before creating or editing any Geoverum episode, read `brands/geoverum/playbooks/AI_END_TO_END_CONCEPT_PIPELINE_PLAYBOOK.md`, `brands/geoverum/playbooks/PSYCHOLOGY_CREATIVITY_AND_VIRALITY_PLAYBOOK.md`, `brands/geoverum/playbooks/STORYTELLING_COPYWRITING_AND_MINDSET_PLAYBOOK.md`, and `brands/geoverum/playbooks/EDITORIAL_CRAFT_AND_ANTI_SLOP.md`, define its 6-axis `uniqueness_signature` and `psychology_architecture`, and pass `python3 brands/geoverum/analysis/lint_anti_slop.py productions/<episode>` and `python3 brands/geoverum/analysis/verify_craft.py` (zero boxed neon pills, zero fake telemetry HUD bars, zero dashboard square grids, zero clipart overlays, zero thick cartoon text outlines). Contains W3C DTCG tokens (`tokens/`), 9 calibrated playbooks (`playbooks/`), 14 visual exemplars (`exemplars/`), scoped craft lessons (`memory/`), schemas (`schemas/`), incremental 30 FPS analyzer (`analysis/`), and Rust kit crate (`brands/geoverum/kit`, `fframes-geoverum-kit`). Add other brands as sibling folders under `brands/<brand-id>/` without modifying core engine crates.
+
+## Production Conventions
+
+- **Flat Naming:** Create each episode 1 level deep as `productions/ep001-<topic>/` (or `productions/<brand>-ep001-<topic>/` for multi-brand), matching `package.name` and `[[bin]].name` to the folder name and `[lib].name` to its `snake_case` form.
+- **Layout & Output Naming:** Follow the episode directory structure (`docs/`, `src/scenes/`, `media/`, `output/preview/`) and output file pattern (`<episode>-<resolution>-<fps>fps-<stage>.mp4`) in `README.md` (`Production Conventions`) whenever scaffolding or reorganizing a crate under `productions/`.
+- **Asset & Component Hygiene:** Reference shared `assets/fonts/` and `assets/maps/` in place, keep all preview/QC/video artifacts inside `productions/<episode>/output/`, and promote components reused across 2+ episodes of a brand into `brands/<brand-id>/kit`.
+
+## Shared Assets and Engineering Invariants
+
+- Shared static SIL OFL fonts reside in `assets/fonts/MANIFEST.json`; shared cartographic datasets reside in `assets/maps/CREDITS.json`.
+- `render_frame` remains pure, deterministic, panic-free, and free of runtime I/O.
+- Encoded video outputs (`*.mp4`, `productions/<episode>/output/`) stay excluded from Git via `.gitignore`.
