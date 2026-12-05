@@ -15,6 +15,7 @@ import json
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 FAULT_PRIORITY: dict[str, int] = {
@@ -98,7 +99,7 @@ class NoopVisionBackend(VisionCriticBackend):
 
 
 class CommandVisionBackend(VisionCriticBackend):
-    """Opt-in external VLM CLI backend (`{ir}` and `{strip}` command template placeholders)."""
+    """Opt-in external VLM CLI backend (`{ir_file}` and `{strip}` command template placeholders)."""
 
     def __init__(self, cmd_template: str) -> None:
         self.cmd_template = cmd_template
@@ -106,10 +107,21 @@ class CommandVisionBackend(VisionCriticBackend):
     def inspect_keyframes(self, ir: dict, strip_path: Path | None) -> list[dict]:
         if strip_path is None or not strip_path.exists():
             return []
-        rendered = self.cmd_template.format(ir=json.dumps(ir), strip=str(strip_path))
-        proc = subprocess.run(shlex.split(rendered), capture_output=True, text=True, check=True)
-        payload = json.loads(proc.stdout)
-        return payload if isinstance(payload, list) else payload.get("findings", [])
+        with tempfile.NamedTemporaryFile(suffix=".json", mode="w", encoding="utf-8", delete=False) as tf:
+            json.dump(ir, tf)
+            ir_file = Path(tf.name)
+        try:
+            rendered = (
+                self.cmd_template
+                .replace("{ir_file}", shlex.quote(str(ir_file)))
+                .replace("{strip}", shlex.quote(str(strip_path)))
+            )
+            proc = subprocess.run(shlex.split(rendered), capture_output=True, text=True, check=True)
+            payload = json.loads(proc.stdout)
+            return payload if isinstance(payload, list) else payload.get("findings", [])
+        finally:
+            if ir_file.exists():
+                ir_file.unlink()
 
 
 def classify_fault(rule: str) -> str:
@@ -120,11 +132,12 @@ def classify_fault(rule: str) -> str:
     return "F_timing"
 
 
-def _beat_spans(ir: dict) -> list[tuple[str, int, int, bool]]:
+def _beat_spans(ir: dict) -> list[tuple[str, str, int, int, bool]]:
     fps = int(ir.get("fps", 30) or 30)
-    spans: list[tuple[str, int, int, bool]] = []
+    spans: list[tuple[str, str, int, int, bool]] = []
     for b in ir.get("beats", []):
         bid = str(b["id"])
+        act_id = str(b.get("act_id", ""))
         rng = b.get("range", {})
         st = rng.get("start", {})
         dur = rng.get("duration", {})
@@ -132,25 +145,34 @@ def _beat_spans(ir: dict) -> list[tuple[str, int, int, bool]]:
         start_f = int(round((float(st.get("value", 0)) / rate) * fps))
         dur_rate = float(dur.get("rate", rate) or rate)
         dur_f = int(round((float(dur.get("value", 0)) / dur_rate) * fps))
-        spans.append((bid, start_f, start_f + max(1, dur_f), bool(b.get("frozen", False))))
+        spans.append((bid, act_id, start_f, start_f + max(1, dur_f), bool(b.get("frozen", False))))
     return spans
 
 
-def _resolve_beat_id(finding: dict, spans: list[tuple[str, int, int, bool]]) -> str:
-    valid_ids = {bid for bid, _, _, _ in spans}
+def _resolve_beat_id(
+    finding: dict,
+    spans: list[tuple[str, str, int, int, bool]],
+    trace_index_base: int = 0,
+) -> str:
+    valid_ids = {bid for bid, _, _, _, _ in spans}
     explicit = finding.get("beat_id") or finding.get("beat")
     if isinstance(explicit, str) and explicit in valid_ids:
         return explicit
 
     frame = finding.get("frame")
     if frame is not None:
-        f_int = int(frame)
-        for bid, s_f, e_f, _ in spans:
+        f_int = max(0, int(frame) - max(0, trace_index_base))
+        for bid, _aid, s_f, e_f, _ in spans:
             if s_f <= f_int < e_f:
                 return bid
-        # Handle 1-indexed traces cleanly on the final frame
-        for bid, s_f, e_f, _ in spans:
-            if s_f <= max(0, f_int - 1) < e_f:
+        if trace_index_base == 0:
+            for bid, _aid, s_f, e_f, _ in spans:
+                if s_f <= max(0, f_int - 1) < e_f:
+                    return bid
+
+    if isinstance(explicit, str) and explicit:
+        for bid, aid, _, _, _ in spans:
+            if aid == explicit:
                 return bid
     return "__global__"
 
@@ -164,19 +186,30 @@ def evaluate_critic(
     prev_report: dict | None = None,
     max_iterations: int = 3,
     vision_findings: list[dict] | None = None,
+    spec_findings: list[dict] | None = None,
+    trace_index_base: int = 0,
 ) -> dict:
     spans = _beat_spans(ir)
     prior_frozen = set(prev_report.get("frozen_beats", [])) if isinstance(prev_report, dict) else set()
-    for bid, _, _, is_frz in spans:
+    for bid, _aid, _, _, is_frz in spans:
         if is_frz:
             prior_frozen.add(bid)
 
     raw_events: list[dict] = []
 
+    for sf in spec_findings or []:
+        rule = str(sf.get("rule", "spec_invalid"))
+        raw_events.append({
+            "beat_id": _resolve_beat_id(sf, spans, trace_index_base=0),
+            "rule": rule,
+            "fault_type": classify_fault(rule),
+            "detail": str(sf.get("detail", rule)),
+        })
+
     for f in craft_findings:
         rule = str(f.get("rule", "unknown_craft"))
         raw_events.append({
-            "beat_id": _resolve_beat_id(f, spans),
+            "beat_id": _resolve_beat_id(f, spans, trace_index_base=trace_index_base),
             "rule": rule,
             "fault_type": classify_fault(rule),
             "detail": str(f.get("detail", rule)),
@@ -185,7 +218,7 @@ def evaluate_critic(
     for v in lint_findings:
         rule = str(v.get("rule", "NO_SLOP"))
         raw_events.append({
-            "beat_id": _resolve_beat_id(v, spans),
+            "beat_id": _resolve_beat_id(v, spans, trace_index_base=0),
             "rule": rule,
             "fault_type": classify_fault(rule),
             "detail": f"{v.get('path', '')}:{v.get('line', 0)} {v.get('message', '')}".strip(),
@@ -195,7 +228,7 @@ def evaluate_critic(
         for hf in ground_truth_qc.get("hard_failures", []):
             metric = str(hf.get("metric", "ground_truth"))
             raw_events.append({
-                "beat_id": _resolve_beat_id(hf, spans),
+                "beat_id": _resolve_beat_id(hf, spans, trace_index_base=0),
                 "rule": metric,
                 "fault_type": classify_fault(metric),
                 "detail": f"{metric}={hf.get('actual')} (expected {hf.get('expected')})",
@@ -205,7 +238,7 @@ def evaluate_critic(
         for vf in voice_qc.get("findings", []):
             rule = str(vf.get("rule", "voice_qc"))
             raw_events.append({
-                "beat_id": _resolve_beat_id(vf, spans),
+                "beat_id": _resolve_beat_id(vf, spans, trace_index_base=0),
                 "rule": rule,
                 "fault_type": classify_fault(rule),
                 "detail": str(vf.get("detail", rule)),
@@ -214,7 +247,7 @@ def evaluate_critic(
     for vis_f in vision_findings or []:
         rule = str(vis_f.get("rule", "vlm_aesthetic_defect"))
         raw_events.append({
-            "beat_id": _resolve_beat_id(vis_f, spans),
+            "beat_id": _resolve_beat_id(vis_f, spans, trace_index_base=trace_index_base),
             "rule": rule,
             "fault_type": classify_fault(rule),
             "detail": str(vis_f.get("detail", rule)),
@@ -225,15 +258,16 @@ def evaluate_critic(
     for ev in raw_events:
         by_beat.setdefault(ev["beat_id"], []).append(ev)
 
+    has_global_fault = "__global__" in by_beat
     failing_beats = {bid for bid in by_beat if bid != "__global__"}
     frozen_beats: list[str] = []
-    for bid, _, _, _ in spans:
-        if bid not in failing_beats:
-            frozen_beats.append(bid)
-    # Preserve previously frozen beats that had no faults
-    for bid in sorted(prior_frozen):
-        if bid not in failing_beats and bid not in frozen_beats:
-            frozen_beats.append(bid)
+    if not has_global_fault:
+        for bid, _aid, _, _, _ in spans:
+            if bid not in failing_beats:
+                frozen_beats.append(bid)
+        for bid in sorted(prior_frozen):
+            if bid not in failing_beats and bid not in frozen_beats:
+                frozen_beats.append(bid)
 
     repair_signals: list[dict] = []
     for bid, events in by_beat.items():
@@ -280,12 +314,14 @@ def _load_optional_json(path: Path | None) -> dict | list | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run dual-track fault-routing Critic over episode telemetry.")
     parser.add_argument("--ir", type=Path, required=True, help="Path to director_ir.json")
+    parser.add_argument("--spec-report", type=Path, default=None, help="Optional JSON output from validate_spec.py")
     parser.add_argument("--craft-report", type=Path, default=None, help="JSON output from verify_craft.py")
     parser.add_argument("--lint-report", type=Path, default=None, help="JSON output from lint_anti_slop.py --json")
     parser.add_argument("--ground-truth", type=Path, default=None, help="JSON output from analyze_samples.py --gate-mp4")
     parser.add_argument("--voice-qc", type=Path, default=None, help="JSON output from voice_align.py --out-qc")
     parser.add_argument("--prev-report", type=Path, default=None, help="Previous critic_report.json for freeze/iteration continuity")
     parser.add_argument("--strip", type=Path, default=None, help="Optional contact sheet strip.png for VLM inspection")
+    parser.add_argument("--trace-index-base", type=int, choices=(0, 1), default=1, help="Frame index base in scene_trace.jsonl (default 1)")
     parser.add_argument("--vlm-backend", choices=("none", "cmd"), default="none")
     parser.add_argument("--vlm-cmd", type=str, default=None, help="Command template when --vlm-backend cmd")
     parser.add_argument("--max-iterations", type=int, default=3)
@@ -293,6 +329,8 @@ def main() -> int:
     args = parser.parse_args()
 
     ir = json.loads(args.ir.read_text(encoding="utf-8"))
+    spec_raw = _load_optional_json(args.spec_report)
+    spec_findings = spec_raw.get("findings", []) if isinstance(spec_raw, dict) else (spec_raw or [])
     craft_raw = _load_optional_json(args.craft_report)
     craft_findings = craft_raw.get("findings", []) if isinstance(craft_raw, dict) else (craft_raw or [])
     lint_raw = _load_optional_json(args.lint_report)
@@ -317,6 +355,8 @@ def main() -> int:
         prev_report=prev if isinstance(prev, dict) else None,
         max_iterations=args.max_iterations,
         vision_findings=vis_findings,
+        spec_findings=spec_findings,
+        trace_index_base=args.trace_index_base,
     )
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:

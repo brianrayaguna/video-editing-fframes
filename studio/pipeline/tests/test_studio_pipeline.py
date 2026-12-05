@@ -341,6 +341,93 @@ class OrchestratorTests(unittest.TestCase):
         expected_cap = json.loads((fixtures / "visual_audit_captions.json").read_text(encoding="utf-8"))
         self.assertEqual(voice_align.build_fframes_captions_document(words), expected_cap)
 
+    def test_voice_align_handles_standalone_period_and_sub_millisecond_words(self) -> None:
+        from studio.pipeline import voice_align
+
+        raw = [
+            {"text": "Hello", "start": 0.0, "end": 0.25},
+            {"text": "Tiny", "start": 1.00004, "end": 1.000045},
+            {"text": ".", "start": 1.5, "end": 1.6},
+        ]
+        norm = voice_align.normalize_word_timestamps(raw)
+        for w in norm:
+            self.assertGreater(w["end"], w["start"], w)
+        doc = voice_align.build_fframes_captions_document(norm)
+        for cue in doc["cues"]:
+            for w in cue["words"]:
+                self.assertTrue(w["text"].strip(), f"blank word text emitted: {w}")
+                self.assertGreater(w["end"], w["start"], w)
+
+    def test_critic_1_indexed_boundary_and_global_fault_unlock_and_vlm_temp_file(self) -> None:
+        from studio.pipeline import critic_loop
+
+        ir = CriticLoopTests()._sample_ir()
+        # 1-indexed frame 60 belongs to b1 [0..60), NOT b2 [60..120)
+        rep = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[{"rule": "no_bbox_collision", "severity": "high", "frame": 60, "detail": "edge"}],
+            lint_findings=[],
+            ground_truth_qc=None,
+            voice_qc=None,
+            trace_index_base=1,
+        )
+        self.assertEqual([s["beat_id"] for s in rep["repair_signals"]], ["b1"])
+        self.assertIn("b2", rep["frozen_beats"])
+        self.assertNotIn("b1", rep["frozen_beats"])
+
+        # __global__ fault must NOT freeze all beats
+        rep_glob = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[],
+            lint_findings=[],
+            ground_truth_qc=None,
+            voice_qc={"status": "FAIL", "findings": [{"rule": "narration_wpm_range", "detail": "too slow"}]},
+        )
+        self.assertEqual(rep_glob["status"], "REPAIR_REQUIRED")
+        self.assertEqual(rep_glob["frozen_beats"], [])
+
+        # CommandVisionBackend passes IR via temp file ({ir_file}) instead of broken inline JSON shlex
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            strip = Path(tmp) / "strip.png"
+            strip.write_bytes(b"png")
+            backend = critic_loop.CommandVisionBackend(
+                f"{sys.executable} -c \"import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps([{{'rule':'vlm_aesthetic_defect','beat_id':d['beats'][0]['id'],'detail':'ok'}}]))\" {{ir_file}}"
+            )
+            found = backend.inspect_keyframes(ir, strip)
+            self.assertEqual(found[0]["beat_id"], "b1")
+
+    def test_orchestrator_fails_on_crashed_stage_and_lints_example_dir_not_kit_src(self) -> None:
+        import tempfile
+        from studio.pipeline import orchestrator
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            spec = tmp_path / "episode_spec.json"
+            out = tmp_path / "out"
+            plan = orchestrator.build_dag_plan(
+                target_dir=REPO_ROOT / "brands" / "geoverum" / "kit",
+                spec_path=spec,
+                out_dir=out,
+                mode="example",
+                example_name="visual_audit",
+            )
+            lint_node = next(n for n in plan[3] if n["name"] == "lint_anti_slop")
+            self.assertIn("examples/visual_audit", " ".join(lint_node["cmd"]))
+
+            # Crashing allow_nonzero node (exit 2 / missing JSON) must be ok=False
+            bad_node = {
+                "name": "verify_craft",
+                "cmd": [sys.executable, "-c", "import sys; sys.exit(2)"],
+                "env": {},
+                "capture_json": str(out / "craft_report.json"),
+                "allow_nonzero": True,
+                "expect_json": str(out / "craft_report.json"),
+            }
+            out.mkdir(parents=True, exist_ok=True)
+            res = orchestrator._run_node(bad_node)
+            self.assertFalse(res["ok"], res)
+
 
 if __name__ == "__main__":
     unittest.main()

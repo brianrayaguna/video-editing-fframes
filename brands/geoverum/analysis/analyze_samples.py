@@ -574,6 +574,23 @@ def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
     sr = 44100
     step = sr // 30
     n_frames = len(samples) // step
+    if n_frames == 0:
+        return {
+            "integrated_lufs": lufs_i,
+            "loudness_range_lu": lra,
+            "true_peak_dbfs": true_peak,
+            "rms_db_median": None,
+            "rms_db_p95": None,
+            "ducking_lowmid_delta_db": 0.0,
+            "transient_count": 0,
+            "transients_per_sec": 0.0,
+            "av_sync_best_lag_frames": 0,
+            "av_sync_best_lag_ms": 0.0,
+            "av_sync_best_corr": 0.0,
+            "sample_transients": [],
+            "rms_db_30hz": [],
+            "peak_30hz": [],
+        }
     trimmed = samples[: n_frames * step].reshape((n_frames, step))
     rms = np.sqrt(np.mean(trimmed ** 2, axis=1) + 1e-12)
     db = 20.0 * np.log10(rms)
@@ -746,7 +763,9 @@ def evaluate_gate(
             })
     else:
         lufs = audio_summary.get("integrated_lufs")
-        if lufs is not None:
+        if lufs is None:
+            check_hard("integrated_lufs", None, False, "[-21.0, -16.0] (non-silent audio stream)")
+        else:
             lv = float(lufs)
             check_hard("integrated_lufs", lv, -21.0 <= lv <= -16.0, "[-21.0, -16.0] (hard)")
             if -21.0 <= lv <= -16.0:
@@ -819,6 +838,11 @@ def run_self_test() -> int:
 
     r_no_aud_ok = evaluate_gate(ideal_vis, None, tokens_dir, allow_no_audio=True)
     assert r_no_aud_ok["status"] == "PASS" and not r_no_aud_ok["hard_failures"], r_no_aud_ok
+
+    # Muxed silent audio stream (integrated_lufs=None from -inf LUFS) must hard-fail
+    silent_muxed = {"integrated_lufs": None, "true_peak_dbfs": None, "ducking_lowmid_delta_db": 0.0, "av_sync_best_lag_frames": 0}
+    r_silent_mux = evaluate_gate(ideal_vis, silent_muxed, tokens_dir, allow_no_audio=False)
+    assert r_silent_mux["status"] == "FAIL" and any(f["metric"] == "integrated_lufs" for f in r_silent_mux["hard_failures"]), r_silent_mux
 
     manifest_path = Path(__file__).resolve().parent / "corpus_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

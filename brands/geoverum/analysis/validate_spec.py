@@ -121,6 +121,23 @@ def validate_spec_dict(
 
     sig = spec.get("uniqueness_signature")
     if isinstance(sig, dict):
+        if schema_ver == "2.0":
+            for req_sub in (
+                "narrative_archetype",
+                "biome_grade",
+                "subtitle_band",
+                "hero_type_mood",
+                "signature_mechanics",
+                "human_scale_analogies",
+                "climax_payoff",
+            ):
+                val = sig.get(req_sub)
+                if val is None or (isinstance(val, (str, list)) and len(val) == 0):
+                    findings.append({
+                        "rule": "require_v2_subfield",
+                        "severity": "high",
+                        "detail": f"uniqueness_signature.{req_sub} is required and must be non-empty under schema_version 2.0.",
+                    })
         for field in ("narrative_archetype", "biome_grade", "subtitle_band", "hero_type_mood"):
             val = sig.get(field)
             if val is not None and val not in enums[field]:
@@ -139,6 +156,27 @@ def validate_spec_dict(
 
     psy = spec.get("psychology_architecture")
     if isinstance(psy, dict):
+        if schema_ver == "2.0":
+            for req_sub in (
+                "curiosity_gap_hook_0_4s",
+                "open_loops",
+                "pattern_interrupt_target_s",
+                "creative_operators",
+            ):
+                val = psy.get(req_sub)
+                if val is None or (isinstance(val, (str, list)) and len(val) == 0):
+                    findings.append({
+                        "rule": "require_v2_subfield",
+                        "severity": "high",
+                        "detail": f"psychology_architecture.{req_sub} is required and must be non-empty under schema_version 2.0.",
+                    })
+            loops = psy.get("open_loops")
+            if isinstance(loops, list) and not (2 <= len(loops) <= 4):
+                findings.append({
+                    "rule": "open_loops_count",
+                    "severity": "medium",
+                    "detail": f"psychology_architecture.open_loops must contain 2-4 items (got {len(loops)}).",
+                })
         ops = psy.get("creative_operators", [])
         if isinstance(ops, list):
             for op in ops:
@@ -165,8 +203,10 @@ def validate_spec_dict(
         })
         return findings
 
+    fps = int(canvas.get("fps", 30)) if isinstance(canvas, dict) and int(canvas.get("fps", 0)) > 0 else 30
     scene_ids: set[str] = set()
     prev_end = 0.0
+    prev_end_f = 0
     for idx, sc in enumerate(scenes):
         sid = str(sc.get("id", f"scene_{idx}"))
         scene_ids.add(sid)
@@ -187,21 +227,31 @@ def validate_spec_dict(
             })
         start_s = float(sc.get("start_s", 0.0))
         end_s = float(sc.get("end_s", 0.0))
-        if end_s <= start_s:
+        start_f = int(round(start_s * fps))
+        end_f = int(round(end_s * fps))
+        if end_s <= start_s or end_f <= start_f:
             findings.append({
                 "rule": "scene_positive_duration",
                 "severity": "high",
                 "scene_id": sid,
                 "detail": f"Scene '{sid}' end_s ({end_s}) must exceed start_s ({start_s}).",
             })
-        if idx > 0 and abs(start_s - prev_end) > 0.05:
+        if idx == 0 and start_f != 0:
             findings.append({
                 "rule": "scene_contiguity",
                 "severity": "high",
                 "scene_id": sid,
-                "detail": f"Scene '{sid}' starts at {start_s}s instead of previous end {prev_end}s.",
+                "detail": f"First scene '{sid}' must start at 0.0s (got {start_s}s / frame {start_f}).",
+            })
+        elif idx > 0 and start_f != prev_end_f:
+            findings.append({
+                "rule": "scene_contiguity",
+                "severity": "high",
+                "scene_id": sid,
+                "detail": f"Scene '{sid}' starts at frame {start_f} ({start_s}s) instead of previous end frame {prev_end_f} ({prev_end}s).",
             })
         prev_end = max(prev_end, end_s)
+        prev_end_f = max(prev_end_f, end_f)
 
         vs = sc.get("value_shift")
         if schema_ver == "2.0" and not isinstance(vs, dict):
@@ -268,6 +318,45 @@ def validate_spec_dict(
                 })
 
             b_start = float(b.get("start_s", 0.0))
+            b_end = float(b.get("end_s", 0.0))
+            if b_end <= b_start:
+                findings.append({
+                    "rule": "beat_positive_duration",
+                    "severity": "high",
+                    "beat_id": bid,
+                    "detail": f"Beat '{bid}' end_s ({b_end}) must exceed start_s ({b_start}).",
+                })
+            if b.get("world") not in enums["world"]:
+                findings.append({
+                    "rule": "invalid_world",
+                    "severity": "high",
+                    "beat_id": bid,
+                    "detail": f"Beat '{bid}' has invalid world '{b.get('world')}'.",
+                })
+            b_tout = b.get("transition_out")
+            if b_tout is not None and b_tout not in enums["transition_out"]:
+                findings.append({
+                    "rule": "invalid_transition_out",
+                    "severity": "high",
+                    "beat_id": bid,
+                    "detail": f"Beat '{bid}' has invalid transition_out '{b_tout}'.",
+                })
+            lead_f = int(b.get("anticipation_lead_f", -3))
+            if not (-8 <= lead_f <= 0):
+                findings.append({
+                    "rule": "beat_invalid_visual_lead",
+                    "severity": "high",
+                    "beat_id": bid,
+                    "detail": f"Beat '{bid}' anticipation_lead_f={lead_f} outside [-8, 0].",
+                })
+            prelap_f = int(b.get("audio_prelap_f", -3))
+            if not (-12 <= prelap_f <= 0):
+                findings.append({
+                    "rule": "beat_invalid_prelap",
+                    "severity": "high",
+                    "beat_id": bid,
+                    "detail": f"Beat '{bid}' audio_prelap_f={prelap_f} outside [-12, 0].",
+                })
             if pi_kind != "none":
                 gap = b_start - last_int_s
                 if gap > 3.0 + 1e-6:
@@ -529,7 +618,31 @@ def run_self_test() -> int:
         for f in validate_spec_dict(good, sibling_specs=[dup_sibling])
     )
 
-    print("SELF-TEST PASS: all 6 validate_spec rules & IR compilation verified.")
+    # Empty v2 sub-blocks must fail required subfield checks
+    empty_v2 = copy.deepcopy(good)
+    empty_v2["uniqueness_signature"] = {}
+    empty_v2["psychology_architecture"] = {}
+    empty_res = validate_spec_dict(empty_v2)
+    assert any(f["rule"] == "require_v2_subfield" for f in empty_res), empty_res
+
+    # scenes[0].start_s != 0 and subtle 1-frame gap (0.04s -> 1f @ 30fps) must fail
+    bad_start = copy.deepcopy(good)
+    bad_start["scenes"][0]["start_s"] = 0.5
+    assert any(f["rule"] == "scene_contiguity" for f in validate_spec_dict(bad_start))
+
+    sub_gap = copy.deepcopy(good)
+    sub_gap["scenes"][1]["start_s"] = 2.04
+    assert any(f["rule"] == "scene_contiguity" for f in validate_spec_dict(sub_gap))
+
+    # Beat bounds & invalid prelap must fail
+    bad_beat = copy.deepcopy(good)
+    bad_beat["beats"][0]["audio_prelap_f"] = 2
+    bad_beat["beats"][0]["world"] = "nonexistent_world"
+    bad_beat_res = validate_spec_dict(bad_beat)
+    assert any(f["rule"] == "beat_invalid_prelap" for f in bad_beat_res), bad_beat_res
+    assert any(f["rule"] == "invalid_world" for f in bad_beat_res), bad_beat_res
+
+    print("SELF-TEST PASS: all 9 validate_spec rules & IR compilation verified.")
     return 0
 
 

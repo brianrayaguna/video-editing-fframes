@@ -154,17 +154,23 @@ def verify_trace(
 
     sorted_records = sorted(records, key=lambda r: int(r.get("frame", 0)))
 
-    # Mark +/-2 frames around regime changes so swoosh ramp-ins/outs do not pollute hold jerk
+    # Mark +/-2 frames around regime changes or beat hard cuts so transitions do not pollute hold jerk
     transition_frames: set[int] = set()
     prev_regime: str | None = None
+    prev_beat: str | None = None
     prev_frame: int | None = None
     for rec in sorted_records:
         f = int(rec.get("frame", 0))
         regime = str(rec.get("camera_regime", ""))
-        if prev_regime is not None and prev_frame == f - 1 and regime != prev_regime:
+        beat_id = str(rec.get("beat", ""))
+        if prev_frame == f - 1 and (
+            (prev_regime is not None and regime != prev_regime)
+            or (prev_beat and beat_id and beat_id != prev_beat)
+        ):
             for df in range(-2, 3):
                 transition_frames.add(f + df)
         prev_regime = regime
+        prev_beat = beat_id
         prev_frame = f
 
     hold_vels: list[tuple[int, str, float]] = []
@@ -500,7 +506,18 @@ def run_self_test() -> int:
     }
     assert any(f["rule"] == "pattern_interrupt_cadence" for f in verify_trace(good_trace, spec=drought_spec))
 
-    print("SELF-TEST PASS: all 12 MoVer / Reels-RSI L2 token-driven rules verified on must-pass & must-fail suites.")
+    # 13. must-pass: beat hard cut between two hold_micro_creep segments does not pollute hold jerk
+    cut_hold_trace = [
+        {**good_trace[0], "frame": 58, "beat": "act1", "camera_regime": "hold_micro_creep", "camera_vel_px": 0.40, "labels": []},
+        {**good_trace[0], "frame": 59, "beat": "act1", "camera_regime": "hold_micro_creep", "camera_vel_px": 0.41, "labels": []},
+        {**good_trace[0], "frame": 60, "beat": "act1", "camera_regime": "hold_micro_creep", "camera_vel_px": 0.42, "labels": []},
+        {**good_trace[0], "frame": 61, "beat": "act2", "camera_regime": "hold_micro_creep", "camera_vel_px": 2.40, "labels": []},
+        {**good_trace[0], "frame": 62, "beat": "act2", "camera_regime": "hold_micro_creep", "camera_vel_px": 0.42, "labels": []},
+        {**good_trace[0], "frame": 63, "beat": "act2", "camera_regime": "hold_micro_creep", "camera_vel_px": 0.43, "labels": []},
+    ]
+    assert not any(f["rule"] == "camera_smooth_jerk_hold" for f in verify_trace(cut_hold_trace)), verify_trace(cut_hold_trace)
+
+    print("SELF-TEST PASS: all 13 MoVer / Reels-RSI L2 token-driven rules verified on must-pass & must-fail suites.")
     return 0
 
 

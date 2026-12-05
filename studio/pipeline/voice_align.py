@@ -50,16 +50,16 @@ def normalize_word_timestamps(payload: dict | list) -> list[dict]:
         text = str(item.get("text", item.get("word", ""))).strip()
         if not text:
             continue
-        start = max(prev_end, float(item["start"]))
-        end = float(item["end"])
-        if end <= start:
-            end = round(start + 0.01, 4)
+        start_r = round(max(prev_end, float(item["start"])), 4)
+        end_r = round(float(item["end"]), 4)
+        if end_r <= start_r:
+            end_r = round(start_r + 0.01, 4)
         normalized.append({
             "text": text,
-            "start": round(start, 4),
-            "end": round(end, 4),
+            "start": start_r,
+            "end": end_r,
         })
-        prev_end = end
+        prev_end = end_r
     return normalized
 
 
@@ -104,19 +104,22 @@ def slice_words_into_cues(
             return
         cue_words: list[dict] = []
         for idx, w in enumerate(buf):
-            txt = str(w["text"])
+            txt = str(w["text"]).strip()
             if strip_trailing_period and idx == len(buf) - 1:
-                txt = _strip_single_period(txt)
+                txt = _strip_single_period(txt).strip()
+            if not txt:
+                continue
             cue_words.append({
                 "text": txt,
                 "start": round(float(w["start"]), 4),
                 "end": round(float(w["end"]), 4),
             })
-        cues.append({
-            "start": cue_words[0]["start"],
-            "end": cue_words[-1]["end"],
-            "words": cue_words,
-        })
+        if cue_words:
+            cues.append({
+                "start": cue_words[0]["start"],
+                "end": cue_words[-1]["end"],
+                "words": cue_words,
+            })
         buf.clear()
 
     for idx, w in enumerate(words):

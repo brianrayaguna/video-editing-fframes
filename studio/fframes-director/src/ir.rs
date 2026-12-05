@@ -92,6 +92,8 @@ pub enum IrValidationError {
     InvalidCanvas,
     #[error("timeline must define at least one act")]
     EmptyActs,
+    #[error("'{owner_id}' has invalid rational time (rate == 0 or negative start)")]
+    InvalidRationalTime { owner_id: String },
     #[error("act '{act_id}' has zero or negative duration")]
     NonPositiveActDuration { act_id: String },
     #[error("act '{act_id}' is a narrative nonevent (start_charge == end_charge)")]
@@ -104,6 +106,11 @@ pub enum IrValidationError {
     },
     #[error("act '{act_id}' overlaps previous act '{prev_act_id}'")]
     ActOverlap { prev_act_id: String, act_id: String },
+    #[error("beat '{beat_id}' overlaps previous beat '{prev_beat_id}'")]
+    BeatOverlap {
+        prev_beat_id: String,
+        beat_id: String,
+    },
     #[error("beat '{beat_id}' references unknown act '{act_id}'")]
     UnknownActReference { beat_id: String, act_id: String },
     #[error("beat '{beat_id}' has zero or negative duration")]
@@ -177,6 +184,15 @@ impl DirectorTimeline {
                     act_id: act.id.clone(),
                 });
             }
+            if act.range.start.rate == 0
+                || act.range.duration.rate == 0
+                || act.range.start.value < 0
+            {
+                errors.push(IrValidationError::InvalidRationalTime {
+                    owner_id: act.id.clone(),
+                });
+                continue;
+            }
 
             let (start, end) = rescaled_span(act.range, self.fps);
             if act.range.duration.value <= 0 || end <= start {
@@ -213,6 +229,8 @@ impl DirectorTimeline {
         sorted_beats.sort_by_key(|&(_, s, e)| (s, e));
 
         let mut last_interrupt_s = 0.0_f64;
+        let mut prev_beat_end = 0usize;
+        let mut prev_beat_id: Option<&str> = None;
         for &(beat, start, end) in &sorted_beats {
             if !act_ids.contains(beat.act_id.as_str()) {
                 errors.push(IrValidationError::UnknownActReference {
@@ -220,10 +238,30 @@ impl DirectorTimeline {
                     act_id: beat.act_id.clone(),
                 });
             }
+            if beat.range.start.rate == 0
+                || beat.range.duration.rate == 0
+                || beat.range.start.value < 0
+            {
+                errors.push(IrValidationError::InvalidRationalTime {
+                    owner_id: beat.id.clone(),
+                });
+                continue;
+            }
             if beat.range.duration.value <= 0 || end <= start {
                 errors.push(IrValidationError::NonPositiveBeatDuration {
                     beat_id: beat.id.clone(),
                 });
+            } else {
+                if let Some(prev_id) = prev_beat_id
+                    && start < prev_beat_end
+                {
+                    errors.push(IrValidationError::BeatOverlap {
+                        prev_beat_id: prev_id.to_string(),
+                        beat_id: beat.id.clone(),
+                    });
+                }
+                prev_beat_end = prev_beat_end.max(end);
+                prev_beat_id = Some(beat.id.as_str());
             }
             if beat.focal_labels_max > limits.max_focal_labels {
                 errors.push(IrValidationError::FocalLabelOverload {
@@ -408,5 +446,26 @@ mod tests {
         tl.beats[1].range.start = RationalTime::new(120, 30).unwrap();
         let errs = tl.validate().unwrap_err();
         assert!(errs.iter().any(|e| matches!(e, IrValidationError::PatternInterruptDrought { .. })));
+    }
+
+    #[test]
+    fn validate_rejects_zero_rate_json_and_overlapping_beats() {
+        let mut zero_rate = sample_valid_timeline();
+        zero_rate.acts[0].range.start.rate = 0;
+        let errs = zero_rate.validate().unwrap_err();
+        assert!(
+            errs.iter().any(|e| matches!(e, IrValidationError::InvalidRationalTime { owner_id } if owner_id == "act1")),
+            "expected InvalidRationalTime, got: {errs:?}"
+        );
+
+        let mut overlap = sample_valid_timeline();
+        overlap.beats[0].range.duration = RationalTime::new(100, 30).unwrap();
+        overlap.beats[1].range.start = RationalTime::new(10, 30).unwrap();
+        overlap.beats[1].range.duration = RationalTime::new(40, 30).unwrap();
+        let errs = overlap.validate().unwrap_err();
+        assert!(
+            errs.iter().any(|e| matches!(e, IrValidationError::BeatOverlap { beat_id, .. } if beat_id == "b2")),
+            "expected BeatOverlap, got: {errs:?}"
+        );
     }
 }

@@ -87,7 +87,8 @@ def build_dag_plan(
             ],
             "env": {},
             "capture_json": None,
-            "allow_nonzero": True,  # critic consumes voice_qc.json
+            "expect_json": str(voice_qc_path),
+            "allow_nonzero": True,  # critic consumes voice_qc.json (exit 1 valid, exit >=2 or missing JSON fails)
         })
 
     # Stage 2: Rust fframes-director IR validation
@@ -161,17 +162,19 @@ def build_dag_plan(
     ]
 
     # Stage 4: Static anti-slop lint || Spatio-temporal verify_craft || Ground-truth .mp4 gate (parallel)
+    lint_target = (target_dir / "examples" / (example_name or "visual_audit")) if mode == "example" else target_dir
     stage4: list[dict] = [
         {
             "name": "lint_anti_slop",
             "cmd": [
                 sys.executable,
                 str(BRAND_ANALYSIS_DIR / "lint_anti_slop.py"),
-                str(target_dir),
+                str(lint_target),
                 "--json",
             ],
             "env": {},
             "capture_json": str(lint_report),
+            "expect_json": str(lint_report),
             "allow_nonzero": True,  # critic consumes lint_report.json
         },
         {
@@ -188,6 +191,7 @@ def build_dag_plan(
             ],
             "env": {},
             "capture_json": str(craft_report),
+            "expect_json": str(craft_report),
             "allow_nonzero": True,  # critic consumes craft_report.json
         },
     ]
@@ -209,6 +213,7 @@ def build_dag_plan(
             "cmd": gt_cmd,
             "env": {},
             "capture_json": None,
+            "expect_json": str(gt_report),
             "allow_nonzero": True,  # critic consumes ground_truth_qc.json
         })
 
@@ -218,12 +223,16 @@ def build_dag_plan(
         str(STUDIO_PIPELINE_DIR / "critic_loop.py"),
         "--ir",
         str(ir_path),
+        "--spec-report",
+        str(out_dir / "spec_report.json"),
         "--craft-report",
         str(craft_report),
         "--lint-report",
         str(lint_report),
         "--strip",
         str(strip_path),
+        "--trace-index-base",
+        "1",
         "--out",
         str(critic_report),
     ]
@@ -238,11 +247,23 @@ def build_dag_plan(
             "cmd": critic_cmd,
             "env": {},
             "capture_json": None,
+            "expect_json": str(critic_report),
             "allow_nonzero": True,
         }
     ]
 
     return [stage1, stage2, stage3, stage4, stage5]
+
+
+def _is_valid_json_file(path_str: str) -> bool:
+    p = Path(path_str)
+    if not p.exists():
+        return False
+    try:
+        json.loads(p.read_text(encoding="utf-8"))
+        return True
+    except (OSError, json.JSONDecodeError):
+        return False
 
 
 def _run_node(node: dict) -> dict:
@@ -258,10 +279,18 @@ def _run_node(node: dict) -> dict:
     cap_path = node.get("capture_json")
     if cap_path and proc.stdout.strip():
         Path(cap_path).write_text(proc.stdout, encoding="utf-8")
+
+    expect_json = node.get("expect_json")
+    if node.get("allow_nonzero"):
+        # Exit 0 or 1 is valid only when expected structured JSON output is present and parseable
+        ok = proc.returncode in (0, 1) and (not expect_json or _is_valid_json_file(expect_json))
+    else:
+        ok = proc.returncode == 0 and (not expect_json or _is_valid_json_file(expect_json))
+
     return {
         "name": node["name"],
         "returncode": proc.returncode,
-        "ok": proc.returncode == 0 or bool(node.get("allow_nonzero")),
+        "ok": ok,
         "stdout_tail": proc.stdout[-500:],
         "stderr_tail": proc.stderr[-500:],
     }
@@ -280,6 +309,19 @@ def run_pipeline(
     dry_run: bool = False,
 ) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
+    if not dry_run:
+        for stale in (
+            "spec_report.json",
+            "director_validate.json",
+            "lint_report.json",
+            "craft_report.json",
+            "ground_truth_qc.json",
+            "voice_qc.json",
+            "critic_report.json",
+        ):
+            p = out_dir / stale
+            if p.exists():
+                p.unlink()
     plan = build_dag_plan(
         target_dir=target_dir,
         spec_path=spec_path,

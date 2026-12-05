@@ -241,21 +241,27 @@ def extract_svg_tags(src: str) -> list[tuple[int, str]]:
 
 def _check_linear_spatial_easing(cleaned: str, rs_file: pathlib.Path) -> list[tuple[pathlib.Path, int, str, str]]:
     findings: list[tuple[pathlib.Path, int, str, str]] = []
-    lines = cleaned.splitlines()
-    for idx, line in enumerate(lines):
-        if not _LINEAR_EASING_RE.search(line):
+    for m in _LINEAR_EASING_RE.finditer(cleaned):
+        pos = m.start()
+        stmt_start = max(
+            cleaned.rfind(";", 0, pos),
+            cleaned.rfind("{", 0, pos),
+            cleaned.rfind("}", 0, pos),
+        ) + 1
+        semi_end = cleaned.find(";", pos)
+        brace_end = cleaned.find("}", pos)
+        candidates = [c for c in (semi_end, brace_end) if c != -1]
+        stmt_end = min(candidates) if candidates else len(cleaned)
+        stmt = cleaned[stmt_start:stmt_end]
+        if not _TIMELINE_CTX_RE.search(stmt):
             continue
-        window_start = max(0, idx - 3)
-        window_end = min(len(lines), idx + 2)
-        window = " ".join(lines[window_start:window_end])
-        if not _TIMELINE_CTX_RE.search(window):
+        if _NON_SPATIAL_ALLOW_RE.search(stmt):
             continue
-        if _NON_SPATIAL_ALLOW_RE.search(window):
-            continue
-        if _SPATIAL_TARGET_RE.search(window):
+        if _SPATIAL_TARGET_RE.search(stmt):
+            lineno = cleaned.count("\n", 0, pos) + 1
             findings.append((
                 rs_file,
-                idx + 1,
+                lineno,
                 "NO_LINEAR_SPATIAL_EASING",
                 "Easing::Linear applied to spatial translate/scale/x/y motion (robotic AI slop). Use ease-out/in-out or critically-damped springs for spatial moves.",
             ))
@@ -352,18 +358,31 @@ def run_self_test() -> int:
     assert any(r == "NO_LINEAR_SPATIAL_EASING" for _, _, r, _ in v5_bad), f"missed linear spatial: {v5_bad}"
     assert v5_good == [], f"false positive on rot_deg linear: {v5_good}"
 
+    # 6. Preceding unrelated alpha/opacity variable must NOT suppress NO_LINEAR_SPATIAL_EASING
+    masked_lin = 'let alpha = 1.0;\nlet x = frame.animate(timeline!(0.0 => 100.0, Easing::Linear));\n'
+    v6 = lint_source_text(masked_lin, dummy)
+    assert any(r == "NO_LINEAR_SPATIAL_EASING" for _, _, r, _ in v6), f"alpha masked linear spatial: {v6}"
+
     print("SELF-TEST PASS: all multiline, comment-safe, and spatial-easing lint rules verified.")
     return 0
 
 
 def collect_directory_violations(target: pathlib.Path) -> tuple[int, list[tuple[pathlib.Path, int, str, str]]]:
-    src_dir = target / "src"
-    if not src_dir.is_dir():
-        print(f"ERROR: {src_dir} does not exist", file=sys.stderr)
+    if target.is_file() and target.suffix == ".rs":
+        rs_files = [target]
+    elif (target / "src").is_dir():
+        rs_files = sorted((target / "src").rglob("*.rs"))
+    elif target.is_dir():
+        rs_files = sorted(target.rglob("*.rs"))
+        if not rs_files:
+            print(f"ERROR: no .rs files found in {target}", file=sys.stderr)
+            return 2, []
+    else:
+        print(f"ERROR: {target} does not exist", file=sys.stderr)
         return 2, []
 
     violations: list[tuple[pathlib.Path, int, str, str]] = []
-    for rs_file in sorted(src_dir.rglob("*.rs")):
+    for rs_file in rs_files:
         if rs_file.name == "map_data.rs" or (target.name == "kit" and rs_file.name == "tokens.rs"):
             continue
         text = rs_file.read_text(encoding="utf-8")
