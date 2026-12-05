@@ -12,9 +12,18 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from studio.pipeline.voice_align import parse_subtitle_file, parse_subtitle_with_cues
+
+TELEMETRY_VERSION = "3.0"
 
 
 def slugify_video(filename: str) -> str:
@@ -151,6 +160,139 @@ def phase_corr_shift(prev_gray: np.ndarray, curr_gray: np.ndarray) -> tuple[floa
     return float(dx + sub_x), float(dy + sub_y), peak
 
 
+def rgb_to_oklab(rgb_0_255: np.ndarray) -> np.ndarray:
+    """Convert sRGB array (..., 3) in [0, 255] to perceptual OKLab (..., 3)."""
+    srgb = np.clip(rgb_0_255 / 255.0, 0.0, 1.0)
+    lin = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    r, g, b = lin[..., 0], lin[..., 1], lin[..., 2]
+    l = np.cbrt(np.maximum(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, 0.0))
+    m = np.cbrt(np.maximum(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0))
+    s = np.cbrt(np.maximum(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b, 0.0))
+    L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    b_ch = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    return np.stack([L, a, b_ch], axis=-1)
+
+
+def laplacian_sharpness(gray: np.ndarray) -> float:
+    """Variance of 4-neighbor 2D Laplacian as a deterministic sharpness/motion-blur proxy."""
+    lap = (
+        gray[:-2, 1:-1]
+        + gray[2:, 1:-1]
+        + gray[1:-1, :-2]
+        + gray[1:-1, 2:]
+        - 4.0 * gray[1:-1, 1:-1]
+    )
+    return float(np.var(lap))
+
+
+def estimate_camera_motion_4dof(
+    prev_gray: np.ndarray,
+    curr_gray: np.ndarray,
+    exclude_boxes_norm: list[tuple[float, float, float, float]] | None = None,
+) -> tuple[float, float, float, float, float, float]:
+    """Coarse-to-fine 3x3 patch-voting 4-DOF similarity fit `(tx, ty, zoom_pct, roll_deg, conf, inlier_ratio)`.
+
+    Tracks fast whip-swoops up to ~240 px/f (at 1080p) without FFT patch wrap-around via a 2x coarse
+    pyramid pass, then fits a robust IRLS 4-DOF `(tx, ty, zoom, roll)` model over 9 patches so both
+    foreground UI overlays and radial zoom/roll motion are handled cleanly.
+    """
+    h, w = prev_gray.shape
+    cx, cy = w * 0.5, h * 0.5
+
+    prev_ds = 0.25 * (prev_gray[0::2, 0::2] + prev_gray[1::2, 0::2] + prev_gray[0::2, 1::2] + prev_gray[1::2, 1::2])
+    curr_ds = 0.25 * (curr_gray[0::2, 0::2] + curr_gray[1::2, 0::2] + curr_gray[0::2, 1::2] + curr_gray[1::2, 1::2])
+    cdx, cdy, c_conf = phase_corr_shift(prev_ds[16:144, 8:82], curr_ds[16:144, 8:82])
+    px_shift_x = int(round(-2.0 * cdx)) if c_conf > 0.08 else 0
+    px_shift_y = int(round(-2.0 * cdy)) if c_conf > 0.08 else 0
+
+    ys = [(32, 117), (117, 202), (202, 288)]
+    xs = [(12, 64), (64, 116), (116, 168)]
+    obs: list[tuple[float, float, float, float, float]] = []
+
+    for y0, y1 in ys:
+        for x0, x1 in xs:
+            if exclude_boxes_norm:
+                px0, py0, px1, py1 = x0 / w, y0 / h, x1 / w, y1 / h
+                if any(
+                    px0 < bx1 and px1 > bx0 and py0 < by1 and py1 > by0
+                    for bx0, by0, bx1, by1 in exclude_boxes_norm
+                ):
+                    continue
+            ph, pw = y1 - y0, x1 - x0
+            sx = max(-x0, min(w - x1, px_shift_x))
+            sy = max(-y0, min(h - y1, px_shift_y))
+            r_dx, r_dy, conf = phase_corr_shift(
+                prev_gray[y0:y1, x0:x1],
+                curr_gray[y0 + sy : y0 + sy + ph, x0 + sx : x0 + sx + pw],
+            )
+            if conf > 0.06:
+                u = float(-sx) + r_dx
+                v = float(-sy) + r_dy
+                obs.append((0.5 * (x0 + x1) - cx, 0.5 * (y0 + y1) - cy, u, v, conf))
+
+    if len(obs) < 3:
+        if c_conf > 0.08:
+            return float(2.0 * cdx), float(2.0 * cdy), 0.0, 0.0, float(c_conf), 1.0
+        dx, dy, conf = phase_corr_shift(prev_gray[40:260, 15:165], curr_gray[40:260, 15:165])
+        return dx, dy, 0.0, 0.0, conf, 1.0 if conf > 0.08 else 0.0
+
+    n = len(obs)
+    A = np.zeros((2 * n, 4), dtype=np.float64)
+    b = np.zeros(2 * n, dtype=np.float64)
+    base_w = np.zeros(n, dtype=np.float64)
+    for i, (px, py, u, v, conf) in enumerate(obs):
+        A[2 * i] = [1.0, 0.0, px, -py]
+        A[2 * i + 1] = [0.0, 1.0, py, px]
+        b[2 * i] = u
+        b[2 * i + 1] = v
+        base_w[i] = max(conf, 0.05)
+
+    us = np.array([o[2] for o in obs], dtype=np.float64)
+    vs = np.array([o[3] for o in obs], dtype=np.float64)
+    theta = np.array([float(np.median(us)), float(np.median(vs)), 0.0, 0.0], dtype=np.float64)
+    weights = base_w.copy()
+
+    for _ in range(4):
+        pred = A @ theta
+        res_u = b[0::2] - pred[0::2]
+        res_v = b[1::2] - pred[1::2]
+        err = np.hypot(res_u, res_v)
+        huber = np.where(err <= 1.5, 1.0, 1.5 / np.maximum(err, 1e-6))
+        weights = base_w * np.where(err > 4.0, 0.02, huber)
+        w2 = np.repeat(weights, 2)
+        Aw = A * w2[:, None]
+        bw = b * w2
+        lhs = Aw.T @ A + np.diag([1e-8, 1e-8, 1e-6, 1e-6])
+        rhs = Aw.T @ b
+        try:
+            theta = np.linalg.solve(lhs, rhs)
+        except np.linalg.LinAlgError:
+            break
+
+    pred = A @ theta
+    err = np.hypot(b[0::2] - pred[0::2], b[1::2] - pred[1::2])
+    inlier_thresh = max(2.0, 0.12 * float(math.hypot(theta[0], theta[1])))
+    inliers = err <= inlier_thresh
+    inlier_ratio = float(np.mean(inliers))
+    med_conf = float(np.median([obs[i][4] for i in range(n) if inliers[i]])) if np.any(inliers) else float(np.median([o[4] for o in obs]))
+
+    tx, ty, z_fac, r_rad = float(theta[0]), float(theta[1]), float(theta[2]), float(theta[3])
+    return tx, ty, z_fac * 100.0, math.degrees(r_rad), med_conf, inlier_ratio
+
+
+def estimate_camera_motion_patch_vote(
+    prev_gray: np.ndarray,
+    curr_gray: np.ndarray,
+    exclude_boxes_norm: list[tuple[float, float, float, float]] | None = None,
+) -> tuple[float, float, float, float]:
+    """Compatibility wrapper returning `(dx, dy, median_conf, inlier_ratio)` from the 4-DOF estimator."""
+    tx, ty, _zp, _rd, conf, inlier_r = estimate_camera_motion_4dof(
+        prev_gray, curr_gray, exclude_boxes_norm=exclude_boxes_norm
+    )
+    return tx, ty, conf, inlier_r
+
+
 def estimate_quadrant_zoom_roll(prev_gray: np.ndarray, curr_gray: np.ndarray) -> tuple[float, float, float]:
     """Quadrant divergence zoom (%/frame) and rotational curl roll (deg/frame)."""
     dx_tl, dy_tl, c_tl = phase_corr_shift(prev_gray[40:150, 15:90], curr_gray[40:150, 15:90])
@@ -172,7 +314,12 @@ def estimate_quadrant_zoom_roll(prev_gray: np.ndarray, curr_gray: np.ndarray) ->
     return float(zoom_pct), float(roll_deg), float(min_c)
 
 
-def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> dict:
+def analyze_video_stream_30fps(
+    video_path: Path,
+    orig_w: int,
+    orig_h: int,
+    ocr_boxes_by_frame: dict[int, list[tuple[float, float, float, float]]] | None = None,
+) -> dict:
     """Stream all 30 FPS frames at 180x320 RGB24 via FFmpeg into NumPy for exact per-frame telemetry."""
     sw, sh = 180, 320
     scale_x = orig_w / sw
@@ -196,6 +343,10 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
     warm_ratios: list[float] = []
     cool_ratios: list[float] = []
     mean_rgbs: list[list[float]] = []
+    mean_oklabs: list[list[float]] = []
+    sharpness_scores: list[float] = []
+    first_lumas: list[np.ndarray] = []
+    last_lumas: list[np.ndarray] = []
 
     shadow_rgb_sum = np.zeros(3, dtype=np.float64)
     shadow_cnt = 0
@@ -209,6 +360,7 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
     cam_dx: list[float] = []
     cam_dy: list[float] = []
     cam_conf: list[float] = []
+    cam_inlier_ratios: list[float] = []
     cam_speed: list[float] = []
     zoom_pcts: list[float] = []
     roll_degs: list[float] = []
@@ -239,6 +391,14 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
 
         m_rgb = rgb.mean(axis=(0, 1))
         mean_rgbs.append([float(m_rgb[0]), float(m_rgb[1]), float(m_rgb[2])])
+        m_oklab = rgb_to_oklab(m_rgb[None, :])[0]
+        mean_oklabs.append([float(m_oklab[0]), float(m_oklab[1]), float(m_oklab[2])])
+        sharpness_scores.append(round(laplacian_sharpness(luma), 2))
+        if len(first_lumas) < 3:
+            first_lumas.append(luma.copy())
+        last_lumas.append(luma.copy())
+        if len(last_lumas) > 3:
+            last_lumas.pop(0)
         warm_ratios.append(float((r > (b + 12.0)).mean()))
         cool_ratios.append(float((b > (r + 12.0)).mean()))
 
@@ -294,20 +454,23 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
             b3 = float(adiff[240:320, :].mean())
             diff_bands.append([round(b0, 3), round(b1, 3), round(b2, 3), round(b3, 3)])
 
-            dx, dy, conf = phase_corr_shift(prev_gray[40:260, 15:165], luma[40:260, 15:165])
+            ex_boxes = ocr_boxes_by_frame.get(frame_idx) if ocr_boxes_by_frame else None
+            dx, dy, zp, rd, conf, inlier_r = estimate_camera_motion_4dof(
+                prev_gray, luma, exclude_boxes_norm=ex_boxes
+            )
             dx_full = dx * scale_x
             dy_full = dy * scale_y
             spd = math.hypot(dx_full, dy_full)
             cam_dx.append(round(dx_full, 2))
             cam_dy.append(round(dy_full, 2))
             cam_conf.append(round(conf, 4))
+            cam_inlier_ratios.append(round(inlier_r, 4))
             cam_speed.append(round(spd, 2))
 
-            if conf > 0.08:
-                zp, rd, qc = estimate_quadrant_zoom_roll(prev_gray, luma)
+            if conf > 0.08 and inlier_r >= 0.4:
                 zoom_pcts.append(round(zp, 4))
                 roll_degs.append(round(rd, 4))
-                quad_confs.append(round(qc, 4))
+                quad_confs.append(round(conf, 4))
             else:
                 zoom_pcts.append(0.0)
                 roll_degs.append(0.0)
@@ -318,6 +481,7 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
             cam_dx.append(0.0)
             cam_dy.append(0.0)
             cam_conf.append(1.0)
+            cam_inlier_ratios.append(1.0)
             cam_speed.append(0.0)
             zoom_pcts.append(0.0)
             roll_degs.append(0.0)
@@ -343,6 +507,7 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
 
     color_transitions = []
     rgbs_arr = np.array(mean_rgbs, dtype=np.float32)
+    oklabs_arr = np.array(mean_oklabs, dtype=np.float32)
     sats_arr = np.array(sat_means, dtype=np.float32)
     last_ct = -35
     for i in range(15, frame_idx - 15):
@@ -351,12 +516,14 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
         rgb_before = rgbs_arr[i - 15:i].mean(axis=0)
         rgb_after = rgbs_arr[i:i + 15].mean(axis=0)
         rgb_delta = float(np.linalg.norm(rgb_after - rgb_before))
+        oklab_delta = float(np.linalg.norm(oklabs_arr[i:i + 15].mean(axis=0) - oklabs_arr[i - 15:i].mean(axis=0)))
         sat_delta = abs(float(sats_arr[i:i + 15].mean() - sats_arr[i - 15:i].mean()))
-        if rgb_delta > 28.0 or sat_delta > 0.14:
+        if rgb_delta > 28.0 or oklab_delta > 0.11 or sat_delta > 0.14:
             color_transitions.append({
                 "frame": i,
                 "time_s": round(i / 30.0, 3),
                 "rgb_delta": round(rgb_delta, 2),
+                "oklab_delta_e": round(oklab_delta, 4),
                 "sat_delta": round(sat_delta, 3),
             })
             last_ct = i
@@ -494,12 +661,59 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
     mid_rgb = (mid_rgb_sum / max(mid_cnt, 1)).round(1).tolist()
     high_rgb = (high_rgb_sum / max(high_cnt, 1)).round(1).tolist()
 
+    if len(oklabs_arr):
+        ok_m = oklabs_arr.mean(axis=0)
+        ok_c = float(math.hypot(float(ok_m[1]), float(ok_m[2])))
+        ok_h = float(math.degrees(math.atan2(float(ok_m[2]), float(ok_m[1]))) % 360.0)
+        oklab_mean_lch = [round(float(ok_m[0]), 4), round(ok_c, 4), round(ok_h, 1)]
+    else:
+        oklab_mean_lch = [0.0, 0.0, 0.0]
+
+    hold_sharp = [sharpness_scores[k] for k in range(1, frame_idx) if k not in cut_set and cam_speed[k] < 1.5]
+    swoosh_sharp = [sharpness_scores[k] for k in range(1, frame_idx) if k not in cut_set and cam_speed[k] >= 12.0]
+    blur_hold_med = round(float(np.median(hold_sharp)), 2) if hold_sharp else 0.0
+    blur_swoosh_med = round(float(np.median(swoosh_sharp)), 2) if swoosh_sharp else blur_hold_med
+    motion_blur_ratio = round(blur_swoosh_med / max(blur_hold_med, 1e-3), 3) if blur_hold_med > 0 else 1.0
+
+    hook_end_f = min(150, frame_idx)
+    hook_pi = [ev for ev in dedup_pi if ev["frame"] < hook_end_f]
+    hook_summary = {
+        "window_s": round(hook_end_f / 30.0, 2),
+        "cuts": sum(1 for c in cuts if c["frame"] < hook_end_f),
+        "swooshes": sum(1 for sw_ev in swooshes if sw_ev["start_f"] < hook_end_f),
+        "color_shifts": sum(1 for ct in color_transitions if ct["frame"] < hook_end_f),
+        "first_interrupt_s": hook_pi[0]["time_s"] if hook_pi else None,
+        "luma_mean": round(float(np.mean(luma_means[:hook_end_f])), 2) if hook_end_f > 0 else 0.0,
+    }
+
+    end_win = min(120, frame_idx)
+    end_start_f = max(0, frame_idx - end_win)
+    end_speeds = [cam_speed[k] for k in range(end_start_f, frame_idx) if k > 0 and k not in cut_set]
+    tail_15 = luma_means[max(0, frame_idx - 15):frame_idx]
+    pre_tail = luma_means[max(0, frame_idx - 90):max(1, frame_idx - 45)]
+    luma_fade_delta = round(float(np.mean(tail_15) - np.mean(pre_tail)), 2) if (tail_15 and pre_tail) else 0.0
+    if first_lumas and last_lumas:
+        n_seam = min(len(first_lumas), len(last_lumas))
+        loop_seam_delta = round(
+            float(np.mean([np.abs(first_lumas[idx] - last_lumas[idx]).mean() for idx in range(n_seam)])),
+            2,
+        )
+    else:
+        loop_seam_delta = 0.0
+    ending_summary = {
+        "window_s": round(end_win / 30.0, 2),
+        "cam_speed_median": round(float(np.median(end_speeds)), 2) if end_speeds else 0.0,
+        "luma_fade_delta": luma_fade_delta,
+        "loop_luma_seam_delta": loop_seam_delta,
+    }
+
     return {
         "total_frames_analyzed": frame_idx,
         "summary": {
             "luma_mean_avg": round(float(np.mean(luma_means)), 2),
             "luma_std_avg": round(float(np.mean(luma_stds)), 2),
             "sat_mean_avg": round(float(np.mean(sat_means)), 4),
+            "oklab_mean_lch": oklab_mean_lch,
             "glow_ratio_avg": round(float(np.mean(glow_ratios)), 4),
             "glow_ratio_p95": round(float(np.percentile(glow_ratios, 95)), 4),
             "dark_ratio_avg": round(float(np.mean(dark_ratios)), 4),
@@ -509,6 +723,9 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
             "shadow_rgb_mean": shadow_rgb,
             "midtone_rgb_mean": mid_rgb,
             "highlight_rgb_mean": high_rgb,
+            "blur_score_hold_median": blur_hold_med,
+            "blur_score_swoosh_median": blur_swoosh_med,
+            "motion_blur_ratio": motion_blur_ratio,
             "hard_cuts_count": len(cuts),
             "white_wipes_count": len(white_wipes),
             "color_transitions_count": len(color_transitions),
@@ -523,6 +740,7 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
             "cam_speed_px_per_frame_median": round(float(np.median(speeds)), 2) if speeds else 0.0,
             "cam_speed_px_per_frame_p90": round(float(np.percentile(speeds, 90)), 2) if speeds else 0.0,
             "cam_speed_px_per_frame_max": round(float(np.max(speeds)), 2) if speeds else 0.0,
+            "cam_inlier_ratio_median": round(float(np.median(cam_inlier_ratios[1:])), 4) if len(cam_inlier_ratios) > 1 else 1.0,
             "cam_accel_median": round(float(np.median(accel_all)), 3) if accel_all else 0.0,
             "cam_jerk_median": round(float(np.median(jerk_all)), 3) if jerk_all else 0.0,
             "cam_jerk_hold_median": round(float(np.median(jerk_hold)), 3) if jerk_hold else 0.0,
@@ -531,6 +749,9 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
             "roll_deg_per_sec_p90": round(float(np.percentile(valid_roll, 90)) * 30.0, 2) if valid_roll else 0.0,
             "top_palette_hex": [{"hex": hx, "hits": cnt} for hx, cnt in top_palette],
         },
+        "hook_summary": hook_summary,
+        "ending_summary": ending_summary,
+        "pattern_interrupts": dedup_pi,
         "cuts": cuts,
         "white_wipes": white_wipes,
         "color_transitions": color_transitions,
@@ -538,19 +759,101 @@ def analyze_video_stream_30fps(video_path: Path, orig_w: int, orig_h: int) -> di
         "per_frame": {
             "luma_mean": luma_means,
             "glow_ratio": glow_ratios,
+            "sharpness": sharpness_scores,
             "diff_global": diff_global,
             "diff_bands": diff_bands,
             "cam_dx_px": cam_dx,
             "cam_dy_px": cam_dy,
             "cam_speed_px": cam_speed,
             "cam_conf": cam_conf,
+            "cam_inlier_ratio": cam_inlier_ratios,
             "zoom_pct_per_frame": zoom_pcts,
             "roll_deg_per_frame": roll_degs,
         },
     }
 
 
-def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
+def _decode_stereo_pcm(audio_path: Path, sr: int = 44100) -> np.ndarray:
+    pcm = subprocess.check_output([
+        "ffmpeg", "-hide_banner", "-loglevel", "error",
+        "-i", str(audio_path),
+        "-ac", "2", "-ar", str(sr), "-f", "f32le", "-",
+    ])
+    raw = np.frombuffer(pcm, dtype=np.float32)
+    n_pairs = len(raw) // 2
+    return raw[: n_pairs * 2].reshape((n_pairs, 2))
+
+
+def analyze_speech_alignment(
+    transcript_path: Path,
+    vis: dict | None,
+    duration_s: float,
+    fps: int = 30,
+) -> tuple[dict, np.ndarray]:
+    """Build 30 Hz ground-truth speech mask and clause-onset speech-to-visual anticipation lead metrics."""
+    parsed = parse_subtitle_with_cues(transcript_path)
+    words = parsed["words"]
+    granularity = parsed["timing_granularity"]
+    raw_clause_onsets = list(parsed["clause_onsets_s"])
+
+    n_frames = max(1, int(round(duration_s * fps)))
+    speech_mask = np.zeros(n_frames, dtype=bool)
+    pauses: list[float] = []
+    pause_onsets: list[float] = []
+    prev_end: float | None = None
+
+    for w in words:
+        s0 = float(w["start"])
+        s1 = float(w["end"])
+        f0 = max(0, min(n_frames - 1, int(math.floor(s0 * fps))))
+        f1 = max(f0 + 1, min(n_frames, int(math.ceil(s1 * fps))))
+        speech_mask[f0:f1] = True
+        if prev_end is not None:
+            gap = s0 - prev_end
+            if gap >= 0.25:
+                pauses.append(round(gap, 3))
+                pause_onsets.append(s0)
+        prev_end = max(prev_end or 0.0, s1)
+
+    speaking_span_s = max(float(words[-1]["end"]) - float(words[0]["start"]), 1.0) if len(words) >= 2 else max(duration_s, 1.0)
+    wpm_overall = round((len(words) / speaking_span_s) * 60.0, 1) if words else 0.0
+
+    merged_onsets: list[float] = []
+    for ts in sorted(raw_clause_onsets + pause_onsets):
+        if not merged_onsets or (ts - merged_onsets[-1]) >= 0.30:
+            merged_onsets.append(ts)
+
+    leads_f: list[float] = []
+    if vis is not None and merged_onsets:
+        pi_events = vis.get("pattern_interrupts", [])
+        onset_frames = np.array([ts * fps for ts in merged_onsets], dtype=np.float32)
+        for ev in pi_events:
+            ef = float(ev["frame"])
+            diffs = ef - onset_frames
+            idx = int(np.argmin(np.abs(diffs)))
+            if abs(float(diffs[idx])) <= 15.0:
+                leads_f.append(float(diffs[idx]))
+
+    summary = {
+        "transcript_file": transcript_path.name,
+        "timing_granularity": granularity,
+        "word_count": len(words),
+        "clause_onset_count": len(merged_onsets),
+        "wpm_overall": wpm_overall,
+        "pause_count": len(pauses),
+        "pause_median_s": round(float(np.median(pauses)), 3) if pauses else 0.0,
+        "speech_active_pct": round(float(speech_mask.mean()) * 100.0, 2),
+        "speech_to_visual_lead_frames_median": round(float(np.median(leads_f)), 2) if leads_f else None,
+    }
+    return summary, speech_mask
+
+
+def analyze_audio(
+    video_path: Path,
+    vis: dict | None = None,
+    speech_mask_override: np.ndarray | None = None,
+    stem_dir: Path | None = None,
+) -> dict:
     proc = subprocess.run([
         "ffmpeg", "-hide_banner", "-i", str(video_path),
         "-af", "ebur128=peak=true", "-f", "null", "-",
@@ -565,15 +868,10 @@ def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
     lra = grab(r"Summary:[\s\S]*?LRA:\s+(\d+\.?\d*)\s+LU")
     true_peak = grab(r"True peak:[\s\S]*?Peak:\s+(-?\d+\.?\d*)\s+dBFS")
 
-    pcm = subprocess.check_output([
-        "ffmpeg", "-hide_banner", "-loglevel", "error",
-        "-i", str(video_path),
-        "-ac", "1", "-ar", "44100", "-f", "f32le", "-",
-    ])
-    samples = np.frombuffer(pcm, dtype=np.float32)
     sr = 44100
+    stereo = _decode_stereo_pcm(video_path, sr=sr)
     step = sr // 30
-    n_frames = len(samples) // step
+    n_frames = len(stereo) // step
     if n_frames == 0:
         return {
             "integrated_lufs": lufs_i,
@@ -581,8 +879,17 @@ def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
             "true_peak_dbfs": true_peak,
             "rms_db_median": None,
             "rms_db_p95": None,
+            "audio_tail_rms_db": None,
+            "stereo_phase_correlation_median": 1.0,
+            "stereo_width_ratio_median": 0.0,
+            "stereo_balance_db_median": 0.0,
             "ducking_lowmid_delta_db": 0.0,
+            "voice_bed_contrast_lowmid_db": 0.0,
+            "stem_music_ducking_db": None,
+            "stem_dialogue_snr_db": None,
+            "ducking_source": "empty",
             "transient_count": 0,
+            "non_speech_transient_count": 0,
             "transients_per_sec": 0.0,
             "av_sync_best_lag_frames": 0,
             "av_sync_best_lag_ms": 0.0,
@@ -591,10 +898,38 @@ def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
             "rms_db_30hz": [],
             "peak_30hz": [],
         }
-    trimmed = samples[: n_frames * step].reshape((n_frames, step))
+
+    trimmed_st = stereo[: n_frames * step].reshape((n_frames, step, 2))
+    left = trimmed_st[:, :, 0]
+    right = trimmed_st[:, :, 1]
+    trimmed = 0.5 * (left + right)
+    side = 0.5 * (left - right)
+
     rms = np.sqrt(np.mean(trimmed ** 2, axis=1) + 1e-12)
+    rms_l = np.sqrt(np.mean(left ** 2, axis=1) + 1e-12)
+    rms_r = np.sqrt(np.mean(right ** 2, axis=1) + 1e-12)
+    rms_s = np.sqrt(np.mean(side ** 2, axis=1) + 1e-12)
     db = 20.0 * np.log10(rms)
-    peaks = np.max(np.abs(trimmed), axis=1)
+    peaks = np.max(np.abs(trimmed_st), axis=(1, 2))
+
+    active_audio = db > -50.0
+    l_cent = left - np.mean(left, axis=1, keepdims=True)
+    r_cent = right - np.mean(right, axis=1, keepdims=True)
+    corr_num = np.sum(l_cent * r_cent, axis=1)
+    corr_den = np.sqrt(np.sum(l_cent ** 2, axis=1) * np.sum(r_cent ** 2, axis=1)) + 1e-12
+    phase_corr = np.clip(corr_num / corr_den, -1.0, 1.0)
+    width_ratio = rms_s / np.maximum(rms, 1e-6)
+    balance_db = 20.0 * np.log10(np.maximum(rms_r, 1e-6) / np.maximum(rms_l, 1e-6))
+
+    if np.any(active_audio):
+        stereo_corr_med = round(float(np.median(phase_corr[active_audio])), 4)
+        stereo_width_med = round(float(np.median(width_ratio[active_audio])), 4)
+        stereo_bal_med = round(float(np.median(balance_db[active_audio])), 3)
+    else:
+        stereo_corr_med, stereo_width_med, stereo_bal_med = 1.0, 0.0, 0.0
+
+    tail_frames = min(90, n_frames)
+    audio_tail_rms_db = round(float(np.median(db[-tail_frames:])), 2)
 
     win = np.hanning(step).astype(np.float32)
     win_norm = float(np.sum(win ** 2))
@@ -612,33 +947,80 @@ def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
     voice_db = band_db(300.0, 3500.0)
     air_db = band_db(3500.0, 12000.0)
 
-    v_p20 = float(np.percentile(voice_db, 20))
-    voice_active = voice_db > (v_p20 + 6.0)
+    ducking_source = "band_energy"
+    vocals_wav = (stem_dir / "vocals.wav") if stem_dir else None
+    accomp_wav = (stem_dir / "accompaniment.wav") if stem_dir else None
+
+    if speech_mask_override is not None and len(speech_mask_override) > 0:
+        n_m = min(n_frames, len(speech_mask_override))
+        voice_active = np.zeros(n_frames, dtype=bool)
+        voice_active[:n_m] = speech_mask_override[:n_m]
+        ducking_source = "transcript_mask"
+    else:
+        v_p20 = float(np.percentile(voice_db, 20))
+        voice_active = voice_db > (v_p20 + 6.0)
     pause_mask = ~voice_active
     voice_lowmid_med = float(np.median(low_mid_db[voice_active])) if np.any(voice_active) else 0.0
     pause_lowmid_med = float(np.median(low_mid_db[pause_mask])) if np.any(pause_mask) else 0.0
-    ducking_delta_db = round(pause_lowmid_med - voice_lowmid_med, 2) if (np.any(voice_active) and np.any(pause_mask)) else 0.0
+    voice_bed_contrast_db = round(pause_lowmid_med - voice_lowmid_med, 2) if (np.any(voice_active) and np.any(pause_mask)) else 0.0
+    ducking_delta_db = voice_bed_contrast_db
+
+    stem_music_ducking_db: float | None = None
+    stem_dialogue_snr_db: float | None = None
+    if vocals_wav and vocals_wav.exists() and accomp_wav and accomp_wav.exists():
+        v_st = _decode_stereo_pcm(vocals_wav, sr=sr)
+        a_st = _decode_stereo_pcm(accomp_wav, sr=sr)
+        n_st = min(n_frames, len(v_st) // step, len(a_st) // step)
+        v_mono = 0.5 * (v_st[: n_st * step, 0] + v_st[: n_st * step, 1]).reshape((n_st, step))
+        a_mono = 0.5 * (a_st[: n_st * step, 0] + a_st[: n_st * step, 1]).reshape((n_st, step))
+        v_rms_db = 20.0 * np.log10(np.sqrt(np.mean(v_mono ** 2, axis=1) + 1e-12))
+        a_rms_db = 20.0 * np.log10(np.sqrt(np.mean(a_mono ** 2, axis=1) + 1e-12))
+        stem_va = speech_mask_override[:n_st] if (speech_mask_override is not None and len(speech_mask_override) >= n_st) else (v_rms_db > -42.0)
+        stem_pm = ~stem_va
+        if np.any(stem_va) and np.any(stem_pm):
+            # Sign invariant: negative dB when isolated accompaniment is attenuated under speech
+            stem_music_ducking_db = round(float(np.median(a_rms_db[stem_va]) - np.median(a_rms_db[stem_pm])), 2)
+            stem_dialogue_snr_db = round(float(np.median(v_rms_db[stem_va]) - np.median(a_rms_db[stem_va])), 2)
+        voice_active = np.zeros(n_frames, dtype=bool)
+        voice_active[:n_st] = stem_va
+        ducking_source = "isolated_stems"
 
     db_diff = np.diff(db, prepend=db[0])
     sub_rel = sub_db - np.median(sub_db)
     mid_rel = low_mid_db - np.median(low_mid_db)
     air_rel = air_db - np.median(air_db)
 
+    pwr_sum = np.sum(pwr, axis=1) + 1e-12
+    spec_centroid = np.sum(pwr * freqs[None, :], axis=1) / pwr_sum
+    spec_flatness = np.exp(np.mean(np.log(np.maximum(pwr, 1e-12)), axis=1)) / np.maximum(np.mean(pwr, axis=1), 1e-12)
+
     transients = []
     last_tr = -10
     for i in range(1, len(db_diff)):
         if db_diff[i] > 6.0 and db[i] > -24.0 and (i - last_tr) >= 4:
+            centroid_hz = float(spec_centroid[i])
+            flatness = float(spec_flatness[i])
+            pan = float((rms_r[i] - rms_l[i]) / max(rms_r[i] + rms_l[i], 1e-6))
             scores = {
                 "sub_impact": float(sub_rel[i]),
                 "mid_whoosh": float(mid_rel[i]),
                 "high_tick_click": float(air_rel[i]),
             }
+            sfx_cls = max(scores, key=lambda k: scores[k])
+            if sfx_cls == "high_tick_click" and flatness < 0.08 and centroid_hz > 1400.0:
+                sfx_cls = "tonal_chime"
+            elif sfx_cls == "mid_whoosh" and flatness > 0.25 and centroid_hz > 2000.0:
+                sfx_cls = "noisy_swipe"
             transients.append({
                 "frame": int(i),
                 "time_s": round(i / 30.0, 3),
                 "db_jump": round(float(db_diff[i]), 2),
                 "db": round(float(db[i]), 2),
-                "class": max(scores, key=lambda k: scores[k]),
+                "pan": round(pan, 3),
+                "spectral_centroid_hz": round(centroid_hz, 1),
+                "spectral_flatness": round(flatness, 4),
+                "during_speech": bool(voice_active[i]) if i < len(voice_active) else False,
+                "class": sfx_cls,
             })
             last_tr = i
 
@@ -675,8 +1057,17 @@ def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
         "true_peak_dbfs": true_peak,
         "rms_db_median": round(float(np.median(db)), 2),
         "rms_db_p95": round(float(np.percentile(db, 95)), 2),
+        "audio_tail_rms_db": audio_tail_rms_db,
+        "stereo_phase_correlation_median": stereo_corr_med,
+        "stereo_width_ratio_median": stereo_width_med,
+        "stereo_balance_db_median": stereo_bal_med,
         "ducking_lowmid_delta_db": ducking_delta_db,
+        "voice_bed_contrast_lowmid_db": voice_bed_contrast_db,
+        "stem_music_ducking_db": stem_music_ducking_db,
+        "stem_dialogue_snr_db": stem_dialogue_snr_db,
+        "ducking_source": ducking_source,
         "transient_count": len(transients),
+        "non_speech_transient_count": sum(1 for tr in transients if not tr["during_speech"]),
         "transients_per_sec": round(len(transients) / max(dur_s, 1.0), 3),
         "av_sync_best_lag_frames": av_best_lag,
         "av_sync_best_lag_ms": round(av_best_lag * (1000.0 / 30.0), 1),
@@ -779,11 +1170,18 @@ def evaluate_gate(
             if tv <= -1.0:
                 check_warn("true_peak_dbfs", tv, tv <= tp_target, f"<= {tp_target:.1f} dBFS")
 
-        duck = audio_summary.get("ducking_lowmid_delta_db")
-        if duck is not None:
-            dv = float(duck)
-            d_lo, d_hi = duck_target - 6.0, duck_target + 5.0
-            check_warn("ducking_lowmid_delta_db", dv, d_lo <= dv <= d_hi, f"[{d_lo:.1f}, {d_hi:.1f}] dB")
+        stem_duck = audio_summary.get("stem_music_ducking_db")
+        if stem_duck is not None:
+            sdv = float(stem_duck)
+            stem_rng = g_aud["music_ducking"].get("stem_ducking_range_db", {}).get("$value", [-24.0, -4.0])
+            s_lo, s_hi = float(stem_rng[0]), float(stem_rng[1])
+            check_warn("stem_music_ducking_db", sdv, s_lo <= sdv <= s_hi, f"[{s_lo:.1f}, {s_hi:.1f}] dB")
+        else:
+            duck = audio_summary.get("ducking_lowmid_delta_db")
+            if duck is not None:
+                dv = float(duck)
+                d_lo, d_hi = duck_target - 6.0, duck_target + 5.0
+                check_warn("ducking_lowmid_delta_db", dv, d_lo <= dv <= d_hi, f"[{d_lo:.1f}, {d_hi:.1f}] dB")
 
         lag = audio_summary.get("av_sync_best_lag_frames")
         if lag is not None:
@@ -792,6 +1190,23 @@ def evaluate_gate(
             if abs(lag_v) <= 6.0:
                 lag_lo, lag_hi = av_prelap_target - 1.5, av_prelap_target + 1.5
                 check_warn("av_sync_best_lag_frames", lag_v, lag_lo <= lag_v <= lag_hi, f"[{lag_lo:.1f}, {lag_hi:.1f}]f")
+
+        stereo_tok = g_aud.get("stereo", {})
+        corr_hard_min = float(stereo_tok.get("phase_correlation_hard_min", {}).get("$value", -0.2))
+        corr_warn_min = float(stereo_tok.get("phase_correlation_target_min", {}).get("$value", 0.2))
+        bal_max = float(stereo_tok.get("balance_max_abs_db", {}).get("$value", 2.5))
+
+        st_corr = audio_summary.get("stereo_phase_correlation_median")
+        if st_corr is not None:
+            cv = float(st_corr)
+            check_hard("stereo_phase_correlation_median", cv, cv >= corr_hard_min, f">= {corr_hard_min:.2f} (hard)")
+            if cv >= corr_hard_min:
+                check_warn("stereo_phase_correlation_median", cv, cv >= corr_warn_min, f">= {corr_warn_min:.2f}")
+
+        st_bal = audio_summary.get("stereo_balance_db_median")
+        if st_bal is not None:
+            bv = float(st_bal)
+            check_warn("stereo_balance_db_median", bv, abs(bv) <= bal_max, f"abs(balance) <= {bal_max:.1f} dB")
 
     status = "FAIL" if hard_failures else ("WARN" if advisories else "PASS")
     return {
@@ -844,6 +1259,53 @@ def run_self_test() -> int:
     r_silent_mux = evaluate_gate(ideal_vis, silent_muxed, tokens_dir, allow_no_audio=False)
     assert r_silent_mux["status"] == "FAIL" and any(f["metric"] == "integrated_lufs" for f in r_silent_mux["hard_failures"]), r_silent_mux
 
+    bad_phase = {**ideal_aud, "stereo_phase_correlation_median": -0.45}
+    r_phase = evaluate_gate(ideal_vis, bad_phase, tokens_dir)
+    assert r_phase["status"] == "FAIL" and any(f["metric"] == "stereo_phase_correlation_median" for f in r_phase["hard_failures"]), r_phase
+
+    ok_wb = rgb_to_oklab(np.array([[0.0, 0.0, 0.0], [255.0, 255.0, 255.0]], dtype=np.float32))
+    assert abs(float(ok_wb[0, 0])) < 1e-4 and abs(float(ok_wb[1, 0]) - 1.0) < 1e-3, ok_wb
+
+    rng = np.random.default_rng(42)
+    bg = rng.normal(128.0, 35.0, size=(320, 180)).astype(np.float32)
+    bg_shifted = np.roll(np.roll(bg, 4, axis=1), -3, axis=0)
+    prev_f = bg.copy()
+    curr_f = bg_shifted.copy()
+    prev_f[120:190, 50:130] = 240.0
+    curr_f[120:190, 25:105] = 240.0
+    p_dx, p_dy, _p_conf, p_inlier = estimate_camera_motion_patch_vote(prev_f, curr_f)
+    assert abs(p_dx - (-4.0)) < 0.75 and abs(p_dy - 3.0) < 0.75 and p_inlier >= 0.65, (p_dx, p_dy, p_inlier)
+
+    bg_whip = np.roll(np.roll(bg, 24, axis=1), -18, axis=0)
+    w_dx, w_dy, _wz, _wr, _wc, w_inlier = estimate_camera_motion_4dof(bg, bg_whip)
+    assert abs(w_dx - (-24.0)) < 1.0 and abs(w_dy - 18.0) < 1.0 and w_inlier >= 0.75, (w_dx, w_dy, w_inlier)
+
+    stem_ok = {**ideal_aud, "stem_music_ducking_db": -9.5}
+    r_stem_ok = evaluate_gate(ideal_vis, stem_ok, tokens_dir)
+    assert r_stem_ok["status"] == "PASS", r_stem_ok
+    stem_bad = {**ideal_aud, "stem_music_ducking_db": 9.5}
+    r_stem_bad = evaluate_gate(ideal_vis, stem_bad, tokens_dir)
+    assert r_stem_bad["status"] == "WARN" and any(a["metric"] == "stem_music_ducking_db" for a in r_stem_bad["advisories"]), r_stem_bad
+
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        vtt_p = Path(td) / "clip.en.vtt"
+        vtt_p.write_text(
+            "WEBVTT\n\n"
+            "00:00:00.500 --> 00:00:01.500\nWhy Canada is\nmostly empty\n\n"
+            "00:00:01.500 --> 00:00:01.510\nmostly empty\n\n"
+            "00:00:02.100 --> 00:00:03.100\nmostly empty\nLook at this map\n",
+            encoding="utf-8",
+        )
+        (Path(td) / "clip.info.json").write_text('{"title": "not a transcript"}', encoding="utf-8")
+        fake_mp4 = Path(td) / "clip.mp4"
+        fake_mp4.write_bytes(b"")
+        assert _find_sidecar_transcript(fake_mp4) == vtt_p, _find_sidecar_transcript(fake_mp4)
+        fake_vis = {"pattern_interrupts": [{"frame": 12, "time_s": 0.4, "type": "swoosh"}]}
+        sp_sum, sp_mask = analyze_speech_alignment(vtt_p, fake_vis, duration_s=4.0, fps=30)
+        assert sp_sum["word_count"] == 9 and sp_sum["clause_onset_count"] == 2 and sp_sum["pause_count"] == 1 and sp_mask.sum() > 0, sp_sum
+        assert sp_sum["speech_to_visual_lead_frames_median"] == -3.0, sp_sum
+
     manifest_path = Path(__file__).resolve().parent / "corpus_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     full_corpus_samples = [
@@ -860,12 +1322,97 @@ def run_self_test() -> int:
     return 0
 
 
+def _is_valid_transcript_json(path: Path) -> bool:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if isinstance(payload, list):
+        return bool(payload) and isinstance(payload[0], dict) and "start" in payload[0]
+    if isinstance(payload, dict):
+        return any(isinstance(payload.get(k), list) for k in ("cues", "words", "segments"))
+    return False
+
+
+def _find_sidecar_transcript(video_path: Path) -> Path | None:
+    stem = video_path.stem
+    parent = video_path.parent
+    candidates: list[Path] = [
+        parent / f"{stem}.captions.json",
+        parent / f"{stem}.vtt",
+        parent / f"{stem}.en.vtt",
+        parent / f"{stem}.id.vtt",
+    ]
+    candidates.extend(sorted(parent.glob(f"{stem}.*.vtt")))
+    candidates.extend([
+        parent / f"{stem}.srt",
+        parent / f"{stem}.en.srt",
+        parent / f"{stem}.id.srt",
+    ])
+    candidates.extend(sorted(parent.glob(f"{stem}.*.srt")))
+
+    seen: set[Path] = set()
+    for cand in candidates:
+        if cand in seen:
+            continue
+        seen.add(cand)
+        if cand.exists():
+            return cand
+
+    raw_json = parent / f"{stem}.json"
+    if raw_json.exists() and _is_valid_transcript_json(raw_json):
+        return raw_json
+    return None
+
+
+def _load_ocr_boxes_by_frame(ocr_json_path: Path, fps: int = 30) -> dict[int, list[tuple[float, float, float, float]]]:
+    """Load 2 FPS OCR JSON boxes and expand across each sample's +/-7 frame window at 30 FPS."""
+    if not ocr_json_path.exists():
+        return {}
+    try:
+        payload = json.loads(ocr_json_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+    frames = payload.get("frames", payload) if isinstance(payload, dict) else payload
+    if not isinstance(frames, list):
+        return {}
+
+    by_frame: dict[int, list[tuple[float, float, float, float]]] = {}
+    for item in frames:
+        if not isinstance(item, dict):
+            continue
+        t_s = item.get("time_s", item.get("t_s"))
+        f_idx = int(round(float(t_s) * fps)) if t_s is not None else int(item.get("frame", -1))
+        if f_idx < 0:
+            continue
+        boxes: list[tuple[float, float, float, float]] = []
+        for det in item.get("boxes", item.get("observations", item.get("items", []))):
+            if not isinstance(det, dict):
+                continue
+            bb = det.get("bbox", det.get("box"))
+            if isinstance(bb, list) and len(bb) == 4:
+                x0, y0, x1, y1 = [float(v) for v in bb]
+                if max(x0, y0, x1, y1) > 1.5:
+                    x0, x1 = x0 / 1080.0, x1 / 1080.0
+                    y0, y1 = y0 / 1920.0, y1 / 1920.0
+                boxes.append((max(0.0, x0), max(0.0, y0), min(1.0, x1), min(1.0, y1)))
+        if boxes:
+            for f in range(max(0, f_idx - 7), f_idx + 8):
+                by_frame.setdefault(f, []).extend(boxes)
+    return by_frame
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input-dir", default=None)
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--skip-frame-dump", action="store_true")
+    ap.add_argument("--force-upgrade", action="store_true", help="Re-analyze samples below telemetry_version 3.0 even if file fingerprint is unchanged")
+    ap.add_argument("--transcript", default=None, help="Optional .vtt, .srt, or captions.json transcript for speech-to-visual alignment")
+    ap.add_argument("--stem-dir", default=None, help="Optional directory containing vocals.wav + accompaniment.wav stems")
     ap.add_argument("--ocr-bin", default=None, help="Optional path to compiled Vision OCR helper")
+    ap.add_argument("--ocr-json", default=None, help="Optional pre-extracted OCR JSON for foreground text masking during camera estimation")
     ap.add_argument("--gate-mp4", default=None, help="Single rendered .mp4 to evaluate against brand tokens")
     ap.add_argument("--gate-tokens", default=None, help="Path to brand tokens directory")
     ap.add_argument("--strict", action="store_true", help="Treat soft P10-P90 advisories as non-zero exit")
@@ -881,22 +1428,41 @@ def main():
         vp = Path(args.gate_mp4)
         tokens_dir = Path(args.gate_tokens) if args.gate_tokens else (Path(__file__).resolve().parent.parent / "tokens")
         meta = ffprobe_meta(vp)
-        vis = analyze_video_stream_30fps(vp, meta["width"], meta["height"])
-        aud = analyze_audio(vp, vis) if has_audio_stream(vp) else None
+        ocr_boxes = _load_ocr_boxes_by_frame(Path(args.ocr_json)) if args.ocr_json else None
+        vis = analyze_video_stream_30fps(vp, meta["width"], meta["height"], ocr_boxes_by_frame=ocr_boxes)
+        tr_path = Path(args.transcript) if args.transcript else None
+        speech_sum, speech_mask = (
+            analyze_speech_alignment(tr_path, vis, meta["duration_s"]) if (tr_path and tr_path.exists()) else (None, None)
+        )
+        stem_dir = Path(args.stem_dir) if args.stem_dir else None
+        aud = analyze_audio(vp, vis, speech_mask_override=speech_mask, stem_dir=stem_dir) if has_audio_stream(vp) else None
         aud_summary = (
             {
                 "integrated_lufs": aud["integrated_lufs"],
                 "loudness_range_lu": aud["loudness_range_lu"],
                 "true_peak_dbfs": aud["true_peak_dbfs"],
+                "stereo_phase_correlation_median": aud["stereo_phase_correlation_median"],
+                "stereo_width_ratio_median": aud["stereo_width_ratio_median"],
+                "stereo_balance_db_median": aud["stereo_balance_db_median"],
                 "ducking_lowmid_delta_db": aud["ducking_lowmid_delta_db"],
+                "voice_bed_contrast_lowmid_db": aud["voice_bed_contrast_lowmid_db"],
+                "stem_music_ducking_db": aud["stem_music_ducking_db"],
+                "stem_dialogue_snr_db": aud["stem_dialogue_snr_db"],
+                "ducking_source": aud["ducking_source"],
+                "non_speech_transient_count": aud["non_speech_transient_count"],
                 "av_sync_best_lag_frames": aud["av_sync_best_lag_frames"],
             }
             if aud is not None
             else None
         )
         report = evaluate_gate(vis["summary"], aud_summary, tokens_dir, allow_no_audio=args.allow_no_audio)
+        report["telemetry_version"] = TELEMETRY_VERSION
         report["video"] = str(vp)
         report["meta"] = meta
+        report["hook_summary"] = vis["hook_summary"]
+        report["ending_summary"] = vis["ending_summary"]
+        if speech_sum is not None:
+            report["speech_summary"] = speech_sum
         rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
         if args.json_out:
             out_path = Path(args.json_out)
@@ -924,7 +1490,9 @@ def main():
         sample_dir.mkdir(parents=True, exist_ok=True)
         telemetry_path = sample_dir / "telemetry_30fps.json"
 
-        if slug in manifest["samples"] and manifest["samples"][slug].get("fingerprint") == fp and telemetry_path.exists():
+        existing_entry = manifest["samples"].get(slug, {})
+        needs_upgrade = args.force_upgrade and existing_entry.get("telemetry_version") != TELEMETRY_VERSION
+        if slug in manifest["samples"] and existing_entry.get("fingerprint") == fp and telemetry_path.exists() and not needs_upgrade:
             print(f"[SKIP] {slug} (unchanged)", flush=True)
             continue
 
@@ -934,12 +1502,11 @@ def main():
         if not args.skip_frame_dump:
             n_dumped = extract_all_frames_30fps(vp, sample_dir / "frames_30fps")
         generate_contact_sheets(vp, sample_dir / "sheets", meta["duration_s"])
-        vis = analyze_video_stream_30fps(vp, meta["width"], meta["height"])
-        aud = analyze_audio(vp, vis)
 
+        ocr_out = sample_dir / "ocr_2fps.json"
+        ocr_ran = False
         if args.ocr_bin:
             tmp_ocr = sample_dir / "_tmp_ocr_2fps"
-            ocr_out = sample_dir / "ocr_2fps.json"
             tmp_ocr.mkdir(parents=True, exist_ok=True)
             try:
                 subprocess.run([
@@ -948,21 +1515,45 @@ def main():
                     str(tmp_ocr / "s_%05d.jpg"),
                 ], check=True)
                 subprocess.run([args.ocr_bin, str(tmp_ocr), str(ocr_out), "2.0"], check=True)
+                ocr_ran = True
             finally:
                 if tmp_ocr.exists():
                     shutil.rmtree(tmp_ocr)
+        ocr_src = Path(args.ocr_json) if args.ocr_json else (ocr_out if ocr_out.exists() else None)
+        ocr_boxes = _load_ocr_boxes_by_frame(ocr_src) if ocr_src else None
 
+        vis = analyze_video_stream_30fps(vp, meta["width"], meta["height"], ocr_boxes_by_frame=ocr_boxes)
+        tr_path = Path(args.transcript) if args.transcript else _find_sidecar_transcript(vp)
+        speech_sum, speech_mask = (
+            analyze_speech_alignment(tr_path, vis, meta["duration_s"]) if (tr_path and tr_path.exists()) else (None, None)
+        )
+        stem_dir = Path(args.stem_dir) if args.stem_dir else None
+        aud = analyze_audio(vp, vis, speech_mask_override=speech_mask, stem_dir=stem_dir)
+
+        provenance = {
+            "visual_30fps": "measured",
+            "stereo_audio": "measured",
+            "transcript_aligned": "measured" if speech_sum is not None else "unavailable",
+            "stem_separated": "measured" if aud["ducking_source"] == "isolated_stems" else "unavailable",
+            "ocr_extracted": "measured" if (ocr_ran or (ocr_src and ocr_src.exists())) else "unavailable",
+            "ocr_masked": "measured" if ocr_boxes else "unavailable",
+        }
         record = {
+            "telemetry_version": TELEMETRY_VERSION,
+            "provenance": provenance,
             "slug": slug,
             "fingerprint": fp,
             "meta": meta,
             "frames_dumped_30fps": n_dumped,
             "visual": vis,
             "audio": aud,
+            "speech": speech_sum,
         }
         telemetry_path.write_text(json.dumps(record, indent=2, ensure_ascii=False))
 
         manifest["samples"][slug] = {
+            "telemetry_version": TELEMETRY_VERSION,
+            "provenance": provenance,
             "slug": slug,
             "fingerprint": fp,
             "file": meta["file"],
@@ -972,14 +1563,26 @@ def main():
             "fps": meta["fps"],
             "frames_dumped_30fps": n_dumped,
             "visual_summary": vis["summary"],
+            "hook_summary": vis["hook_summary"],
+            "ending_summary": vis["ending_summary"],
+            "speech_summary": speech_sum,
             "audio_summary": {
                 "integrated_lufs": aud["integrated_lufs"],
                 "loudness_range_lu": aud["loudness_range_lu"],
                 "true_peak_dbfs": aud["true_peak_dbfs"],
                 "rms_db_median": aud["rms_db_median"],
+                "audio_tail_rms_db": aud["audio_tail_rms_db"],
+                "stereo_phase_correlation_median": aud["stereo_phase_correlation_median"],
+                "stereo_width_ratio_median": aud["stereo_width_ratio_median"],
+                "stereo_balance_db_median": aud["stereo_balance_db_median"],
                 "transient_count": aud["transient_count"],
+                "non_speech_transient_count": aud["non_speech_transient_count"],
                 "transients_per_sec": aud["transients_per_sec"],
                 "ducking_lowmid_delta_db": aud["ducking_lowmid_delta_db"],
+                "voice_bed_contrast_lowmid_db": aud["voice_bed_contrast_lowmid_db"],
+                "stem_music_ducking_db": aud["stem_music_ducking_db"],
+                "stem_dialogue_snr_db": aud["stem_dialogue_snr_db"],
+                "ducking_source": aud["ducking_source"],
                 "av_sync_best_lag_frames": aud["av_sync_best_lag_frames"],
             },
             "cuts_count": len(vis["cuts"]),
@@ -987,7 +1590,8 @@ def main():
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
         print(
             f"  done: {vis['total_frames_analyzed']}f @ 30fps | cuts={len(vis['cuts'])} | "
-            f"LUFS={aud['integrated_lufs']} | med_cam_px={vis['summary']['cam_speed_px_per_frame_median']}",
+            f"LUFS={aud['integrated_lufs']} | corr={aud['stereo_phase_correlation_median']} | "
+            f"med_cam_px={vis['summary']['cam_speed_px_per_frame_median']}",
             flush=True,
         )
 

@@ -11,6 +11,8 @@
         "type": "object",
         "required": ["slug", "fingerprint", "file", "duration_s", "width", "height", "fps", "visual_summary", "audio_summary"],
         "properties": {
+          "telemetry_version": { "type": "string" },
+          "provenance": { "type": "object" },
           "slug": { "type": "string" },
           "fingerprint": { "type": "string" },
           "file": { "type": "string" },
@@ -21,6 +23,9 @@
           "frames_dumped_30fps": { "type": "integer" },
           "cuts_count": { "type": "integer" },
           "visual_summary": { "type": "object" },
+          "hook_summary": { "type": "object" },
+          "ending_summary": { "type": "object" },
+          "speech_summary": { "type": ["object", "null"] },
           "audio_summary": { "type": "object" }
         }
       }

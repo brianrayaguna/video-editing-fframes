@@ -428,6 +428,60 @@ class OrchestratorTests(unittest.TestCase):
             res = orchestrator._run_node(bad_node)
             self.assertFalse(res["ok"], res)
 
+    def test_parse_subtitle_with_cues_deduplicates_youtube_rolling_vtt_and_parses_srt(self) -> None:
+        import tempfile
+        from studio.pipeline import voice_align
+
+        with tempfile.TemporaryDirectory() as td:
+            vtt = Path(td) / "rolling.en.vtt"
+            vtt.write_text(
+                "WEBVTT\n\n"
+                "00:00:00.500 --> 00:00:01.400\nLine one here\nLine two here\n\n"
+                "00:00:01.400 --> 00:00:01.410\nLine two here\n\n"
+                "00:00:01.410 --> 00:00:02.400\nLine two here\nLine three ends\n",
+                encoding="utf-8",
+            )
+            parsed = voice_align.parse_subtitle_with_cues(vtt)
+            texts = [w["text"] for w in parsed["words"]]
+            self.assertEqual(texts, ["Line", "one", "here", "Line", "two", "here", "Line", "three", "ends"])
+            self.assertEqual(len(parsed["clause_onsets_s"]), 2)
+
+            srt = Path(td) / "sample.srt"
+            srt.write_text(
+                "1\n00:00:00,200 --> 00:00:01,000\nHello world\n\n"
+                "2\n00:00:01,500 --> 00:00:02,200\nSecond phrase\n",
+                encoding="utf-8",
+            )
+            parsed_srt = voice_align.parse_subtitle_with_cues(srt)
+            self.assertEqual([w["text"] for w in parsed_srt["words"]], ["Hello", "world", "Second", "phrase"])
+            self.assertEqual(parsed_srt["timing_granularity"], "cue")
+
+    def test_critic_and_orchestrator_wire_v3_rules_preview_dir_and_transcript(self) -> None:
+        import tempfile
+        from studio.pipeline import critic_loop, orchestrator
+
+        self.assertEqual(critic_loop.classify_fault("local_text_contrast"), "F_layout")
+        self.assertEqual(critic_loop.classify_fault("stereo_phase_correlation_median"), "F_timing")
+        self.assertEqual(critic_loop.classify_fault("camera_always_moving"), "F_timing")
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            prev_dir = td_path / "preview"
+            prev_dir.mkdir()
+            plan = orchestrator.build_dag_plan(
+                target_dir=td_path,
+                spec_path=td_path / "spec.json",
+                out_dir=td_path / "out",
+                words_json=td_path / "words.json",
+                mp4_path=td_path / "final.mp4",
+                preview_dir=prev_dir,
+            )
+            stage4 = {n["name"]: n["cmd"] for n in plan[3]}
+            self.assertIn("--preview-dir", stage4["verify_craft"])
+            self.assertIn(str(prev_dir), stage4["verify_craft"])
+            self.assertIn("--transcript", stage4["ground_truth_mp4"])
+            self.assertIn(str(td_path / "out" / "captions.json"), stage4["ground_truth_mp4"])
+
 
 if __name__ == "__main__":
     unittest.main()

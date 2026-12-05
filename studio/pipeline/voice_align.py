@@ -23,6 +23,144 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TOKENS_DIR = REPO_ROOT / "brands" / "geoverum" / "tokens"
 
 _CLEAN_TOKEN_RE = re.compile(r"[^a-z0-9]+")
+_TS_LINE_RE = re.compile(
+    r"(?P<start>(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3})\s*-->\s*(?P<end>(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3})"
+)
+_VTT_INLINE_TS_RE = re.compile(r"<((?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3})>")
+_TAG_STRIP_RE = re.compile(r"<[^>]+>")
+
+
+def _parse_ts_seconds(raw: str) -> float:
+    parts = raw.strip().replace(",", ".").split(":")
+    if len(parts) == 3:
+        return int(parts[0]) * 3600.0 + int(parts[1]) * 60.0 + float(parts[2])
+    if len(parts) == 2:
+        return int(parts[0]) * 60.0 + float(parts[1])
+    return float(parts[0])
+
+
+def _norm_caption_line(line: str) -> str:
+    clean = _TAG_STRIP_RE.sub("", line)
+    return " ".join(clean.lower().split())
+
+
+def parse_subtitle_with_cues(path: Path) -> dict:
+    """Parse `.vtt`, `.srt`, or JSON transcript into ordered words plus clause/cue onset timestamps.
+
+    Deduplicates YouTube-style rolling 2-line auto-VTT cues where line 2 of cue N repeats as line 1
+    of cue N+1, and returns `{words, clause_onsets_s, timing_granularity}`.
+    """
+    raw = path.read_text(encoding="utf-8-sig")
+    suffix = path.suffix.lower()
+    if suffix == ".json":
+        payload = json.loads(raw)
+        words = normalize_word_timestamps(payload)
+        clause_onsets: list[float] = []
+        if isinstance(payload, dict) and isinstance(payload.get("cues"), list):
+            for cue in payload["cues"]:
+                if isinstance(cue, dict) and "start" in cue:
+                    clause_onsets.append(round(float(cue["start"]), 4))
+        elif isinstance(payload, dict) and isinstance(payload.get("segments"), list):
+            for seg in payload["segments"]:
+                if isinstance(seg, dict) and "start" in seg:
+                    clause_onsets.append(round(float(seg["start"]), 4))
+        elif words:
+            clause_onsets.append(float(words[0]["start"]))
+        return {
+            "words": words,
+            "clause_onsets_s": clause_onsets,
+            "timing_granularity": "word",
+        }
+
+    words: list[dict] = []
+    clause_onsets: list[float] = []
+    saw_inline_word_ts = False
+    prev_tail_lines: list[str] = []
+    prev_cue_end = -1.0
+
+    blocks = re.split(r"\r?\n\s*\r?\n", raw.strip())
+    for block in blocks:
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        ts_idx = next((idx for idx, ln in enumerate(lines) if _TS_LINE_RE.search(ln)), None)
+        if ts_idx is None:
+            continue
+        m = _TS_LINE_RE.search(lines[ts_idx])
+        assert m is not None
+        cue_start = _parse_ts_seconds(m.group("start"))
+        cue_end = max(cue_start + 0.02, _parse_ts_seconds(m.group("end")))
+        body_lines = [ln for ln in lines[ts_idx + 1 :] if _norm_caption_line(ln)]
+        if not body_lines:
+            continue
+
+        norm_lines = [_norm_caption_line(ln) for ln in body_lines]
+        if prev_tail_lines and (cue_start - prev_cue_end) <= 0.6:
+            if norm_lines == prev_tail_lines or (len(norm_lines) == 1 and norm_lines[0] == prev_tail_lines[-1]):
+                prev_cue_end = max(prev_cue_end, cue_end)
+                continue
+            if len(norm_lines) >= 2 and norm_lines[0] == prev_tail_lines[-1]:
+                body_lines = body_lines[1:]
+                norm_lines = norm_lines[1:]
+        prev_tail_lines = norm_lines
+        prev_cue_end = cue_end
+
+        body_raw = " ".join(body_lines).strip()
+        if not body_raw:
+            continue
+
+        inline_matches = list(_VTT_INLINE_TS_RE.finditer(body_raw))
+        if inline_matches:
+            saw_inline_word_ts = True
+            segments: list[tuple[float, str]] = []
+            lead_txt = _TAG_STRIP_RE.sub("", body_raw[: inline_matches[0].start()]).strip()
+            if lead_txt:
+                segments.append((cue_start, lead_txt))
+            for i, im in enumerate(inline_matches):
+                seg_start = _parse_ts_seconds(im.group(1))
+                next_pos = inline_matches[i + 1].start() if i + 1 < len(inline_matches) else len(body_raw)
+                seg_txt = _TAG_STRIP_RE.sub("", body_raw[im.end() : next_pos]).strip()
+                if seg_txt:
+                    segments.append((seg_start, seg_txt))
+            if segments:
+                clause_onsets.append(round(segments[0][0], 4))
+            for i, (seg_start, seg_txt) in enumerate(segments):
+                seg_end = segments[i + 1][0] if i + 1 < len(segments) else cue_end
+                seg_end = max(seg_start + 0.02, seg_end)
+                tokens = seg_txt.split()
+                if not tokens:
+                    continue
+                total_chars = sum(max(len(t), 1) for t in tokens)
+                cursor = seg_start
+                for tok in tokens:
+                    dur = (seg_end - seg_start) * (max(len(tok), 1) / total_chars)
+                    words.append({"text": tok, "start": round(cursor, 4), "end": round(cursor + dur, 4)})
+                    cursor += dur
+            continue
+
+        clean_body = _TAG_STRIP_RE.sub("", body_raw).strip()
+        tokens = clean_body.split()
+        if not tokens:
+            continue
+        clause_onsets.append(round(cue_start, 4))
+        total_chars = sum(max(len(t), 1) for t in tokens)
+        cursor = cue_start
+        for tok in tokens:
+            dur = (cue_end - cue_start) * (max(len(tok), 1) / total_chars)
+            words.append({"text": tok, "start": round(cursor, 4), "end": round(cursor + dur, 4)})
+            cursor += dur
+
+    return {
+        "words": normalize_word_timestamps(words),
+        "clause_onsets_s": clause_onsets,
+        "timing_granularity": "word" if saw_inline_word_ts else "cue",
+    }
+
+
+def parse_subtitle_file(path: Path) -> tuple[list[dict], str]:
+    """Parse `.vtt`, `.srt`, or JSON transcript/captions into ordered `{text, start, end}` entries."""
+    parsed = parse_subtitle_with_cues(path)
+    return parsed["words"], parsed["timing_granularity"]
 
 
 def normalize_word_timestamps(payload: dict | list) -> list[dict]:

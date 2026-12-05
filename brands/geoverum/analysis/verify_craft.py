@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import subprocess
 import sys
@@ -376,32 +377,95 @@ def verify_trace(
     return findings
 
 
-def verify_preview_top_band(preview_dir: Path) -> list[dict]:
+_FRAME_NUM_RE = re.compile(r"(?:^|[_-])f(?:rame)?[_-]?(\d+)(?:\D|$)", re.IGNORECASE)
+_TIME_SEC_RE = re.compile(r"(\d+(?:\.\d+)?)s(?:\D|$)", re.IGNORECASE)
+
+
+def _wcag_rel_luma(rgb_0_255: np.ndarray) -> np.ndarray:
+    srgb = np.clip(rgb_0_255 / 255.0, 0.0, 1.0)
+    lin = np.where(srgb <= 0.03928, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * lin[..., 0] + 0.7152 * lin[..., 1] + 0.0722 * lin[..., 2]
+
+
+def compute_bbox_text_contrast(frame_rgb: np.ndarray, bbox: list[float]) -> float:
+    """Estimate WCAG luminance contrast ratio between glyph strokes and immediate local backing inside `bbox`.
+
+    Uses low-gradient interior pixels as the immediate backing surface (accurately capturing both
+    naked text over maps and dark ink over yellow highlighter ribbons) and 99.2/0.8 percentiles so
+    crisp glyphs remain detectable even inside wide/loose trace bounding boxes.
+    """
+    h, w, _ = frame_rgb.shape
+    x0 = max(0, min(w - 1, int(round(bbox[0]))))
+    y0 = max(0, min(h - 1, int(round(bbox[1]))))
+    x1 = max(x0 + 1, min(w, int(round(bbox[2]))))
+    y1 = max(y0 + 1, min(h, int(round(bbox[3]))))
+
+    inner = _wcag_rel_luma(frame_rgb[y0:y1, x0:x1])
+    if inner.shape[0] >= 3 and inner.shape[1] >= 3:
+        gx = np.abs(inner[1:-1, 2:] - inner[1:-1, :-2])
+        gy = np.abs(inner[2:, 1:-1] - inner[:-2, 1:-1])
+        grad = gx + gy
+        core = inner[1:-1, 1:-1]
+        flat_mask = grad <= float(np.median(grad)) + 1e-6
+        bg_l = float(np.median(core[flat_mask])) if np.any(flat_mask) else float(np.median(inner))
+    else:
+        bg_l = float(np.median(inner))
+
+    fg_hi = float(np.percentile(inner, 99.2))
+    fg_lo = float(np.percentile(inner, 0.8))
+    ratio_hi = (max(fg_hi, bg_l) + 0.05) / (min(fg_hi, bg_l) + 0.05)
+    ratio_lo = (max(fg_lo, bg_l) + 0.05) / (min(fg_lo, bg_l) + 0.05)
+    return round(max(ratio_hi, ratio_lo), 2)
+
+
+def _match_preview_frame_idx(filename: str, fps: int = 30) -> int | None:
+    m_sec = _TIME_SEC_RE.search(filename)
+    if m_sec:
+        return int(round(float(m_sec.group(1)) * fps))
+    m_f = _FRAME_NUM_RE.search(filename)
+    if m_f:
+        return int(m_f.group(1))
+    return None
+
+
+def _decode_preview_png_1080x1920(img: Path) -> np.ndarray:
+    raw = subprocess.check_output(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(img),
+            "-vf",
+            "scale=1080:1920",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ]
+    )
+    return np.frombuffer(raw, dtype=np.uint8).reshape((1920, 1080, 3)).astype(np.float32)
+
+
+def verify_preview_frames(
+    preview_dir: Path,
+    records: list[dict] | None = None,
+    fps: int = 30,
+    min_contrast: float = 3.5,
+) -> list[dict]:
+    """Single-pass preview PNG verifier checking both top-band luma floor and local text contrast."""
     findings: list[dict] = []
+    by_frame = {int(r.get("frame", -1)): r for r in (records or [])}
     imgs = sorted(
         p
         for p in preview_dir.glob("*.png")
         if not any(tag in p.name for tag in ("strip", "safezone", "waveform", "onion"))
     )
     for img in imgs:
-        raw = subprocess.check_output(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-i",
-                str(img),
-                "-vf",
-                "crop=1080:268:0:0",
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "rgb24",
-                "-",
-            ]
-        )
-        arr = np.frombuffer(raw, dtype=np.uint8).reshape((268, 1080, 3)).astype(np.float32)
-        luma = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+        arr = _decode_preview_png_1080x1920(img)
+        top_band = arr[:268, :, :]
+        luma = 0.299 * top_band[:, :, 0] + 0.587 * top_band[:, :, 1] + 0.114 * top_band[:, :, 2]
         mean_l = float(luma.mean())
         if mean_l < 36.0:
             findings.append(
@@ -411,7 +475,58 @@ def verify_preview_top_band(preview_dir: Path) -> list[dict]:
                     "detail": f"{img.name} top 14% band mean luma={mean_l:.1f} (< 36.0) — dark void/cutoff detected.",
                 }
             )
+
+        if not by_frame:
+            continue
+        f_idx = _match_preview_frame_idx(img.name, fps=fps)
+        if f_idx is None:
+            continue
+        rec = next((by_frame[f_idx + d] for d in (0, -1, 1, -2, 2) if (f_idx + d) in by_frame), None)
+        if rec is None:
+            continue
+        labels = [
+            lbl
+            for lbl in rec.get("labels", [])
+            if not bool(lbl.get("background", False)) and str(lbl.get("plane", "")) != "map_background"
+        ]
+        for lbl in labels:
+            bbox = lbl.get("bbox")
+            if not isinstance(bbox, list) or len(bbox) != 4:
+                continue
+            ratio = compute_bbox_text_contrast(arr, [float(v) for v in bbox])
+            if ratio < min_contrast:
+                findings.append(
+                    {
+                        "rule": "local_text_contrast",
+                        "severity": "high",
+                        "frame": int(rec.get("frame", f_idx)),
+                        "beat": str(rec.get("beat", "")),
+                        "detail": f"{img.name} label '{lbl.get('id', 'unknown')}' contrast ratio={ratio:.2f} (< {min_contrast:.1f}).",
+                    }
+                )
     return findings
+
+
+def verify_preview_text_contrast(
+    records: list[dict],
+    preview_dir: Path,
+    fps: int = 30,
+    min_ratio: float = 3.5,
+) -> list[dict]:
+    """Check WCAG luminance contrast of traced non-background labels on matching 1080x1920 preview PNGs."""
+    return [
+        f
+        for f in verify_preview_frames(preview_dir, records=records, fps=fps, min_contrast=min_ratio)
+        if f["rule"] == "local_text_contrast"
+    ]
+
+
+def verify_preview_top_band(preview_dir: Path) -> list[dict]:
+    return [
+        f
+        for f in verify_preview_frames(preview_dir, records=None)
+        if f["rule"] == "top_band_no_dark_void"
+    ]
 
 
 def run_self_test() -> int:
@@ -561,7 +676,21 @@ def run_self_test() -> int:
     ]
     assert any(f["rule"] == "camera_always_moving" for f in verify_trace(static_trace))
 
-    print("SELF-TEST PASS: all 14 MoVer / Reels-RSI L2 token-driven rules verified on must-pass & must-fail suites.")
+    # 15. must-pass & must-fail: local_text_contrast
+    dark_bg = np.full((240, 320, 3), 24.0, dtype=np.float32)
+    dark_bg[100:116, 110:180] = 252.0
+    assert compute_bbox_text_contrast(dark_bg, [20.0, 20.0, 300.0, 220.0]) >= 10.0
+
+    hl_frame = np.full((240, 320, 3), 18.0, dtype=np.float32)
+    hl_frame[80:140, 60:260] = [235.0, 248.0, 50.0]
+    hl_frame[100:120, 100:220] = [38.0, 40.0, 32.0]
+    assert compute_bbox_text_contrast(hl_frame, [60.0, 80.0, 260.0, 140.0]) >= 10.0
+
+    pale_bg = np.full((240, 320, 3), [224.0, 215.0, 182.0], dtype=np.float32)
+    pale_bg[90:130, 80:240] = [240.0, 226.0, 194.0]
+    assert compute_bbox_text_contrast(pale_bg, [70.0, 80.0, 250.0, 140.0]) < 2.0
+
+    print("SELF-TEST PASS: all 15 MoVer / Reels-RSI L2 token-driven rules verified on must-pass & must-fail suites.")
     return 0
 
 
@@ -589,12 +718,18 @@ def main() -> int:
         band = spec_obj.get("uniqueness_signature", {}).get("subtitle_band", "default_71pct")
     cfg = load_craft_config(tokens_dir=args.tokens_dir, subtitle_band=band or "default_71pct")
 
+    spec_fps = int(
+        (spec_obj.get("fps") or spec_obj.get("canvas", {}).get("fps", 30))
+        if isinstance(spec_obj, dict)
+        else 30
+    )
     findings: list[dict] = []
+    records: list[dict] = []
     if args.trace:
         records = [json.loads(line) for line in args.trace.read_text(encoding="utf-8").splitlines() if line.strip()]
         findings.extend(verify_trace(records, config=cfg, spec=spec_obj))
     if args.preview_dir:
-        findings.extend(verify_preview_top_band(args.preview_dir))
+        findings.extend(verify_preview_frames(args.preview_dir, records=records or None, fps=spec_fps))
 
     if findings:
         print(json.dumps({"status": "FAIL", "findings": findings}, indent=2))

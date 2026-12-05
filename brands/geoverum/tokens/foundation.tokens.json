@@ -125,7 +125,7 @@
       "historical_serif": {
         "$type": "fontFamily",
         "$value": "PT Serif",
-        "$description": "Weight 400/700 classic editorial serif in #f0e2c2 strictly for historical chapter cards and vintage year stamps."
+        "$description": "Weight 400/700 classic editorial serif in crisp pure white (#ffffff) with #ffe680/cyan accents over darkened sculpted parchment (#506466 sea); never low-contrast #f0e2c2 over pale paper."
       },
       "subtitle_editorial": {
         "$type": "fontFamily",

@@ -34,6 +34,7 @@ def build_dag_plan(
     example_name: str | None = None,
     words_json: Path | None = None,
     mp4_path: Path | None = None,
+    preview_dir: Path | None = None,
     allow_no_audio: bool = False,
     tokens_dir: Path = BRAND_TOKENS_DIR,
 ) -> list[list[dict]]:
@@ -163,6 +164,25 @@ def build_dag_plan(
 
     # Stage 4: Static anti-slop lint || Spatio-temporal verify_craft || Ground-truth .mp4 gate (parallel)
     lint_target = (target_dir / "examples" / (example_name or "visual_audit")) if mode == "example" else target_dir
+    resolved_preview_dir = preview_dir
+    if resolved_preview_dir is None and mode == "episode":
+        default_prev = target_dir / "output" / "preview" / "frames"
+        if default_prev.is_dir():
+            resolved_preview_dir = default_prev
+
+    craft_cmd = [
+        sys.executable,
+        str(BRAND_ANALYSIS_DIR / "verify_craft.py"),
+        "--trace",
+        str(trace_path),
+        "--spec",
+        str(spec_path),
+        "--tokens-dir",
+        str(tokens_dir),
+    ]
+    if resolved_preview_dir is not None:
+        craft_cmd.extend(["--preview-dir", str(resolved_preview_dir)])
+
     stage4: list[dict] = [
         {
             "name": "lint_anti_slop",
@@ -179,16 +199,7 @@ def build_dag_plan(
         },
         {
             "name": "verify_craft",
-            "cmd": [
-                sys.executable,
-                str(BRAND_ANALYSIS_DIR / "verify_craft.py"),
-                "--trace",
-                str(trace_path),
-                "--spec",
-                str(spec_path),
-                "--tokens-dir",
-                str(tokens_dir),
-            ],
+            "cmd": craft_cmd,
             "env": {},
             "capture_json": str(craft_report),
             "expect_json": str(craft_report),
@@ -206,6 +217,8 @@ def build_dag_plan(
             "--json-out",
             str(gt_report),
         ]
+        if words_json is not None:
+            gt_cmd.extend(["--transcript", str(captions_path)])
         if allow_no_audio:
             gt_cmd.append("--allow-no-audio")
         stage4.append({
@@ -305,6 +318,7 @@ def run_pipeline(
     example_name: str | None = None,
     words_json: Path | None = None,
     mp4_path: Path | None = None,
+    preview_dir: Path | None = None,
     allow_no_audio: bool = False,
     dry_run: bool = False,
 ) -> dict:
@@ -330,6 +344,7 @@ def run_pipeline(
         example_name=example_name,
         words_json=words_json,
         mp4_path=mp4_path,
+        preview_dir=preview_dir,
         allow_no_audio=allow_no_audio,
     )
 
@@ -392,6 +407,7 @@ def main() -> int:
     parser.add_argument("--example-name", type=str, default=None)
     parser.add_argument("--words-json", type=Path, default=None)
     parser.add_argument("--mp4", type=Path, default=None)
+    parser.add_argument("--preview-dir", type=Path, default=None)
     parser.add_argument("--allow-no-audio", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -404,6 +420,7 @@ def main() -> int:
         example_name=args.example_name,
         words_json=args.words_json,
         mp4_path=args.mp4,
+        preview_dir=args.preview_dir,
         allow_no_audio=args.allow_no_audio,
         dry_run=args.dry_run,
     )

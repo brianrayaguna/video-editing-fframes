@@ -67,9 +67,10 @@ Depend on `fframes-geoverum-kit = { path = "../../brands/geoverum/kit", features
    ./target/release/<episode> audio analyze --waveform productions/<episode>/output/preview/audio_qc.png
    ./target/release/<episode> render -o productions/<episode>/output/<episode>-1080p-30fps-final.mp4
    ```
-4. **Craft Gate & Stream Verification (sandboxed):**
+4. **Craft Gate, MP4 Gate & Stream Verification (sandboxed):**
    ```bash
    python3 brands/geoverum/analysis/verify_craft.py --trace productions/<episode>/output/scene_trace.jsonl --spec productions/<episode>/docs/episode_spec.json --preview-dir productions/<episode>/output/preview/frames
+   python3 brands/geoverum/analysis/analyze_samples.py --gate-mp4 productions/<episode>/output/<episode>-1080p-30fps-final.mp4 --transcript productions/<episode>/media/captions/captions.json
    ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,nb_frames,duration,sample_rate,channels -show_entries format=size,duration,bit_rate productions/<episode>/output/<episode>-1080p-30fps-final.mp4
    ```
 

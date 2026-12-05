@@ -9,13 +9,19 @@
       "true_peak_ceiling_dbfs": { "$type": "number", "$value": -1.5, "$description": "Strict ceiling <= -1.5 dBFS (-1.0 dBFS hard max) for clean mobile playback" },
       "sfx_transient_density_per_sec": { "$type": "number", "$value": 2.55, "$description": "Measured 2.21-2.88 hits/sec across 20-video corpus (median 2.55 hits/sec)" },
       "music_ducking": {
-        "lowmid_120_300hz_delta_db": { "$type": "number", "$value": -20.0, "$description": "Measured 20-sample ducking delta between pause music swells and active narration (P10-P90 -25.7 to -15.9 dB)" },
+        "lowmid_120_300hz_delta_db": { "$type": "number", "$value": -20.0, "$description": "Measured 20-sample raw-mix low-mid contrast between pause beds and active narration (P10-P90 -25.7 to -15.9 dB)" },
+        "stem_ducking_range_db": { "$type": "array", "$value": [-24.0, -4.0], "$description": "True isolated accompaniment stem ducking range (active minus pause dB, negative when ducked under speech)" },
         "attack_ms": { "$type": "number", "$value": 80 },
         "release_ms": { "$type": "number", "$value": 280 }
       },
       "av_sync": {
         "transition_prelap_frames": { "$type": "number", "$value": -3.5, "$description": "Measured cross-correlation peak lag: audio whoosh/transition leads visual velocity peak by 3-4 frames (-117ms)" },
         "impact_contact_lag_max_frames": { "$type": "number", "$value": 0, "$description": "Hard impacts land at 0 or -1 frame relative to contact frame" }
+      },
+      "stereo": {
+        "phase_correlation_hard_min": { "$type": "number", "$value": -0.2, "$description": "Hard floor preventing mono phase cancellation on mobile speakers" },
+        "phase_correlation_target_min": { "$type": "number", "$value": 0.2, "$description": "Target positive stereo correlation for clean voice + spatialized SFX" },
+        "balance_max_abs_db": { "$type": "number", "$value": 2.5, "$description": "Maximum median L/R loudness imbalance across full episode" }
       },
       "spectral_bands_hz": {
         "sub_impact": { "$type": "array", "$value": [20, 120] },
