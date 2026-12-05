@@ -248,5 +248,66 @@ class CriticLoopTests(unittest.TestCase):
         self.assertEqual(rep["iteration"], 3)
 
 
+class OrchestratorTests(unittest.TestCase):
+    def test_build_dag_plan_parallel_stages_and_trace_env_not_cli_flag(self) -> None:
+        import tempfile
+        from studio.pipeline import orchestrator
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            spec = tmp_path / "episode_spec.json"
+            words = tmp_path / "words.json"
+            mp4 = tmp_path / "draft.mp4"
+            out = tmp_path / "out"
+            plan = orchestrator.build_dag_plan(
+                target_dir=REPO_ROOT / "brands" / "geoverum" / "kit",
+                spec_path=spec,
+                out_dir=out,
+                mode="example",
+                example_name="visual_audit",
+                words_json=words,
+                mp4_path=mp4,
+                allow_no_audio=True,
+            )
+            self.assertEqual(len(plan), 5)
+            s1_names = {n["name"] for n in plan[0]}
+            self.assertEqual(s1_names, {"validate_spec", "voice_align"})
+            self.assertEqual([n["name"] for n in plan[1]], ["director_validate"])
+            self.assertEqual([n["name"] for n in plan[2]], ["render_trace_and_strip"])
+            # Stage 3 must pass FFRAMES_TRACE_OUT via env, NEVER --trace CLI flag
+            s3 = plan[2][0]
+            self.assertNotIn("--trace", s3["cmd"])
+            self.assertIn("FFRAMES_TRACE_OUT", s3["env"])
+            self.assertIn("GEOVERUM_AUDIT_TRACE", s3["env"])
+            s4_names = {n["name"] for n in plan[3]}
+            self.assertEqual(s4_names, {"lint_anti_slop", "verify_craft", "ground_truth_mp4"})
+            self.assertEqual([n["name"] for n in plan[4]], ["critic_loop"])
+
+    def test_orchestrator_dry_run_writes_pipeline_summary(self) -> None:
+        import json
+        import tempfile
+        from studio.pipeline import orchestrator
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            spec = tmp_path / "episode_spec.json"
+            spec.write_text("{}", encoding="utf-8")
+            out = tmp_path / "out"
+            summary = orchestrator.run_pipeline(
+                target_dir=REPO_ROOT / "brands" / "geoverum" / "kit",
+                spec_path=spec,
+                out_dir=out,
+                mode="example",
+                example_name="visual_audit",
+                dry_run=True,
+            )
+            self.assertEqual(summary["status"], "DRY_RUN")
+            summary_file = out / "pipeline_summary.json"
+            self.assertTrue(summary_file.exists())
+            loaded = json.loads(summary_file.read_text(encoding="utf-8"))
+            self.assertEqual(loaded["status"], "DRY_RUN")
+            self.assertEqual(len(loaded["stages"]), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

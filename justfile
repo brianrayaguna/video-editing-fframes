@@ -25,6 +25,7 @@ test *ARGS:
     cargo test -p fframes --features videotoolbox --lib {{ARGS}}
     cargo test -p fframes_test_utils --no-default-features {{ARGS}}
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
+    cargo test -p fframes-director {{ARGS}}
 
 [linux]
 test *ARGS:
@@ -32,6 +33,7 @@ test *ARGS:
     cargo test -p fframes --lib {{ARGS}}
     cargo test -p fframes_test_utils --no-default-features {{ARGS}}
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
+    cargo test -p fframes-director {{ARGS}}
 
 [windows]
 test *ARGS:
@@ -39,6 +41,26 @@ test *ARGS:
     cargo test -p fframes --lib {{ARGS}}
     cargo test -p fframes_test_utils --no-default-features {{ARGS}}
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
+    cargo test -p fframes-director {{ARGS}}
+
+validate-spec episode:
+    python3 brands/geoverum/analysis/validate_spec.py productions/{{episode}}/docs/episode_spec.json --siblings-dir productions --emit-ir productions/{{episode}}/output/director_ir.json
+
+director-validate ir_path:
+    cargo run --quiet -p fframes-director -- validate {{ir_path}}
+
+gate episode:
+    python3 brands/geoverum/analysis/lint_anti_slop.py productions/{{episode}}
+    python3 brands/geoverum/analysis/verify_craft.py --trace productions/{{episode}}/output/scene_trace.jsonl --spec productions/{{episode}}/docs/episode_spec.json
+
+studio-test:
+    cargo test -p fframes-director
+    cargo test -p fframes-geoverum-kit --lib
+    python3 brands/geoverum/analysis/validate_spec.py --self-test
+    python3 brands/geoverum/analysis/verify_craft.py --self-test
+    python3 brands/geoverum/analysis/lint_anti_slop.py --self-test
+    python3 brands/geoverum/analysis/analyze_samples.py --self-test
+    python3 -m unittest discover -s studio/pipeline/tests -p "test_*.py" -v
 
 preview episode *ARGS:
     cargo run --release --manifest-path productions/{{episode}}/Cargo.toml --target-dir target -- preview {{ARGS}}
