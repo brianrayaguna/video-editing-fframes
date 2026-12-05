@@ -23,7 +23,7 @@ check:
 test *ARGS:
     cargo test -p webvtt-parser {{ARGS}}
     cargo test -p fframes --features videotoolbox --lib {{ARGS}}
-    cargo test -p fframes_test_utils --no-default-features {{ARGS}}
+    cargo test -p fframes_test_utils --no-default-features --features fframes/videotoolbox {{ARGS}}
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
     cargo test -p fframes-director {{ARGS}}
 

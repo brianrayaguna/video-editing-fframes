@@ -1040,14 +1040,16 @@ fn main() -> std::process::ExitCode {
     let audit_assets = assets::load_audit_assets();
     let video = VisualAuditVideo::new(audit_assets);
 
-    if let Ok(trace_path) = std::env::var("GEOVERUM_AUDIT_TRACE") {
+    if let Ok(trace_path) = std::env::var("FFRAMES_TRACE_OUT")
+        .or_else(|_| std::env::var("GEOVERUM_AUDIT_TRACE"))
+    {
         let mut lines = String::with_capacity(TOTAL_FRAMES * 220);
         for f in 1..=TOTAL_FRAMES {
             lines.push_str(&video.trace_for_frame(f).to_json_line());
             lines.push('\n');
         }
         if let Err(err) = std::fs::write(&trace_path, lines) {
-            eprintln!("failed to write GEOVERUM_AUDIT_TRACE to {trace_path}: {err}");
+            eprintln!("failed to write frame trace to {trace_path}: {err}");
             return std::process::ExitCode::FAILURE;
         }
     }

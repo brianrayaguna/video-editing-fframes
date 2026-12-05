@@ -528,4 +528,24 @@ mod tests {
         assert_eq!(fonts::HISTORICAL_SERIF, g_typ["historical_serif"]["$value"].as_str().unwrap());
         assert_eq!(fonts::SUBTITLE_EDITORIAL, g_typ["subtitle_editorial"]["$value"].as_str().unwrap());
     }
+
+    #[test]
+    fn voice_align_captions_fixture_parses_strictly_with_fframes_subtitles() {
+        use fframes::media::Subtitles;
+        use std::path::Path;
+
+        let cap_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../studio/pipeline/tests/fixtures/visual_audit_captions.json");
+        let raw = std::fs::read_to_string(&cap_path)
+            .unwrap_or_else(|e| panic!("failed reading {}: {e}", cap_path.display()));
+        let track = Subtitles::parse(&raw).expect("voice_align captions.json must pass strict fframes::media::Subtitles::parse");
+        assert!(track.cues().len() >= 8);
+        let total_words: usize = track.cues().iter().map(|c| c.words.len()).sum();
+        assert_eq!(total_words, 31);
+
+        // Verify fframes rejects malformed captions.json with extra top-level `words` key
+        let mut bad_json: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        bad_json["words"] = serde_json::json!([]);
+        assert!(Subtitles::parse(&bad_json.to_string()).is_err());
+    }
 }

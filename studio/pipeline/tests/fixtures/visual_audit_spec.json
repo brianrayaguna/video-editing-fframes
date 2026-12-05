@@ -1,0 +1,183 @@
+{
+  "schema_version": "2.0",
+  "episode_id": "geoverum-ep000-visual-audit",
+  "title": "Geoverum 5-Act 30 FPS Visual Audit",
+  "brand": "geoverum",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "uniqueness_signature": {
+    "narrative_archetype": "hidden_system_invisible_rule",
+    "biome_grade": "temperate_daylight_europe",
+    "subtitle_band": "default_71pct",
+    "hero_type_mood": "neogrotesk_inter",
+    "signature_mechanics": [
+      "3d_airliner_pullout",
+      "tonal_infill",
+      "3d_globe",
+      "cross_section_cutaway"
+    ],
+    "human_scale_analogies": [
+      "945m Gibraltar trench vs 75m Channel Tunnel"
+    ],
+    "climax_payoff": "2D bathymetric depth cutaway comparison"
+  },
+  "psychology_architecture": {
+    "curiosity_gap_hook_0_4s": "Why do all Atlantic planes bend north across an invisible corridor?",
+    "open_loops": [
+      "Why do 14 km separate Europe and Africa with no bridge?",
+      "Why does a curved flat route become straight on a 3D globe?"
+    ],
+    "pattern_interrupt_target_s": 2.0,
+    "creative_operators": [
+      "projection_flip",
+      "dimensional_cutaway"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "act1_jet_stream_pullout",
+      "world": "satellite",
+      "start_s": 0.0,
+      "end_s": 2.0,
+      "value_shift": {
+        "story_value": "chaos_to_pattern",
+        "start_charge": "negative",
+        "end_charge": "positive",
+        "turning_point_s": 1.3,
+        "information_gap": "Single jet reveals curved Atlantic swarm"
+      },
+      "transition_out": "camera_swoosh"
+    },
+    {
+      "id": "act2_gibraltar_tonal_infill",
+      "world": "satellite",
+      "start_s": 2.0,
+      "end_s": 4.0,
+      "value_shift": {
+        "story_value": "apparent_simplicity",
+        "start_charge": "positive",
+        "end_charge": "negative",
+        "turning_point_s": 3.4,
+        "information_gap": "Only 14 km separate Spain and Morocco"
+      },
+      "transition_out": "camera_swoosh"
+    },
+    {
+      "id": "act3_morph_flythrough",
+      "world": "analytical_blueprint_grid",
+      "start_s": 4.0,
+      "end_s": 6.0,
+      "value_shift": {
+        "story_value": "certainty_to_doubt",
+        "start_charge": "positive",
+        "end_charge": "negative",
+        "turning_point_s": 4.8,
+        "information_gap": "SIMPLE morphs to SIMPLE? as obstacles fly past"
+      },
+      "transition_out": "continuity_wipe_9f_rtl"
+    },
+    {
+      "id": "act4_globe_geodesic",
+      "world": "globe_3d",
+      "start_s": 6.0,
+      "end_s": 8.0,
+      "value_shift": {
+        "story_value": "illusion_to_geometry",
+        "start_charge": "negative",
+        "end_charge": "positive",
+        "turning_point_s": 7.1,
+        "information_gap": "Curved map line becomes straight great circle on 3D Earth"
+      },
+      "transition_out": "hard_cut_dimension_shift"
+    },
+    {
+      "id": "act5_cutaway_comparison",
+      "world": "cross_section_2d_diagram",
+      "start_s": 8.0,
+      "end_s": 10.0,
+      "value_shift": {
+        "story_value": "mystery_to_proof",
+        "start_charge": "negative",
+        "end_charge": "positive",
+        "turning_point_s": 9.0,
+        "information_gap": "945m seafloor depth explains why no tunnel exists"
+      },
+      "transition_out": "none"
+    }
+  ],
+  "beats": [
+    {
+      "id": "b1_jet_pullout",
+      "scene_id": "act1_jet_stream_pullout",
+      "start_s": 0.0,
+      "end_s": 2.0,
+      "world": "satellite",
+      "camera_regime": "hold_micro_creep",
+      "pattern_interrupt_kind": "camera_swoosh",
+      "anticipation_lead_f": -3,
+      "audio_prelap_f": -3,
+      "focal_labels": ["Atlantic Ocean"],
+      "narration_keyword": "planes",
+      "transition_out": "camera_swoosh"
+    },
+    {
+      "id": "b2_gibraltar_infill",
+      "scene_id": "act2_gibraltar_tonal_infill",
+      "start_s": 2.0,
+      "end_s": 4.0,
+      "world": "satellite",
+      "camera_regime": "hold_micro_creep",
+      "pattern_interrupt_kind": "color_world_shift",
+      "anticipation_lead_f": -3,
+      "audio_prelap_f": -4,
+      "focal_labels": ["Spain", "Morocco"],
+      "narration_keyword": "14",
+      "transition_out": "camera_swoosh"
+    },
+    {
+      "id": "b3_morph_flythrough",
+      "scene_id": "act3_morph_flythrough",
+      "start_s": 4.0,
+      "end_s": 6.0,
+      "world": "analytical_blueprint_grid",
+      "camera_regime": "hold_micro_creep",
+      "pattern_interrupt_kind": "state_morph",
+      "anticipation_lead_f": -3,
+      "audio_prelap_f": -3,
+      "focal_labels": ["SIMPLE?"],
+      "narration_keyword": "simple",
+      "transition_out": "continuity_wipe_9f_rtl"
+    },
+    {
+      "id": "b4_globe_geodesic",
+      "scene_id": "act4_globe_geodesic",
+      "start_s": 6.0,
+      "end_s": 8.0,
+      "world": "globe_3d",
+      "camera_regime": "orbital",
+      "pattern_interrupt_kind": "color_world_shift",
+      "anticipation_lead_f": -3,
+      "audio_prelap_f": -4,
+      "focal_labels": ["Great Circle"],
+      "narration_keyword": "globe",
+      "transition_out": "hard_cut_dimension_shift"
+    },
+    {
+      "id": "b5_cutaway_depth",
+      "scene_id": "act5_cutaway_comparison",
+      "start_s": 8.0,
+      "end_s": 10.0,
+      "world": "cross_section_2d_diagram",
+      "camera_regime": "hold_micro_creep",
+      "pattern_interrupt_kind": "hard_cut",
+      "anticipation_lead_f": -3,
+      "audio_prelap_f": -3,
+      "focal_labels": ["945 M", "75 M"],
+      "narration_keyword": "945",
+      "transition_out": "none"
+    }
+  ]
+}

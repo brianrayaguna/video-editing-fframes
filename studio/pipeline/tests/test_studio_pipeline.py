@@ -308,6 +308,39 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(loaded["status"], "DRY_RUN")
             self.assertEqual(len(loaded["stages"]), 5)
 
+    def test_visual_audit_fixtures_roundtrip_spec_ir_and_captions(self) -> None:
+        import json
+        import subprocess
+        import tempfile
+        from studio.pipeline import voice_align
+
+        sys.path.insert(0, str(REPO_ROOT / "brands" / "geoverum" / "analysis"))
+        import validate_spec
+
+        fixtures = Path(__file__).resolve().parent / "fixtures"
+        spec = json.loads((fixtures / "visual_audit_spec.json").read_text(encoding="utf-8"))
+        self.assertEqual(validate_spec.validate_spec_dict(spec), [])
+        ir = validate_spec.spec_to_director_ir(spec)
+        with tempfile.NamedTemporaryFile(suffix=".json", mode="w", encoding="utf-8") as tf:
+            json.dump(ir, tf)
+            tf.flush()
+            proc = subprocess.run(
+                ["cargo", "run", "--quiet", "-p", "fframes-director", "--", "validate", tf.name],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            res = json.loads(proc.stdout)
+            self.assertEqual(res["status"], "PASS")
+            self.assertEqual(res["total_frames"], 300)
+
+        words = voice_align.normalize_word_timestamps(
+            json.loads((fixtures / "visual_audit_words.json").read_text(encoding="utf-8"))
+        )
+        expected_cap = json.loads((fixtures / "visual_audit_captions.json").read_text(encoding="utf-8"))
+        self.assertEqual(voice_align.build_fframes_captions_document(words), expected_cap)
+
 
 if __name__ == "__main__":
     unittest.main()
