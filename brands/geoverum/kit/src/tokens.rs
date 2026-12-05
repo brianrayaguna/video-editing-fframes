@@ -130,6 +130,8 @@ pub mod timing {
     pub const PATTERN_INTERRUPT_MEDIAN_S: f64 = 1.93;
     pub const SWOOSH_MEDIAN_FRAMES: f64 = 9.0;
     pub const HOLD_JERK_MAX_PX_F2: f64 = 0.05;
+    pub const LIVING_CAMERA_MIN_VEL_PX_F: f64 = 0.05;
+    pub const LIVING_CAMERA_MAX_STATIC_RUN_FRAMES: usize = 45;
 
     pub const CHAR_STAGGER_STEP_FRAMES: f64 = 1.1;
     pub const CHAR_SCALE_DUR_FRAMES: f64 = 4.0;

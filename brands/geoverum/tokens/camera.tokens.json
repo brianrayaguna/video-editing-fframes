@@ -48,7 +48,15 @@
       },
       "zoom_settle_creep": {
         "push_in_frames": { "$type": "number", "$value": 65 },
-        "creep_scale_per_sec": { "$type": "number", "$value": 0.06, "$description": "Camera never completely freezes during explanation; keeps subtle forward momentum" }
+        "creep_scale_per_sec": { "$type": "number", "$value": 0.06, "$description": "Camera never completely freezes during explanation; keeps continuous perceptible forward/orbital momentum" }
+      },
+      "living_camera": {
+        "always_moving": { "$type": "boolean", "$value": true, "$description": "3D map and 2D cutaway stages must remain continuously in motion via slow 3D zoom-in/out, gentle orbital sweep, or 2.5D parallax zoom" },
+        "min_active_velocity_px_per_f": { "$type": "number", "$value": 0.05, "$description": "Velocity floor below which a frame counts as dead-static" },
+        "max_static_run_frames": { "$type": "number", "$value": 45, "$description": "Hard ceiling (1.5s at 30 FPS) for consecutive dead-static frames before verify_craft fails camera_always_moving" },
+        "slow_zoom_pct_per_3s_beat": { "$type": "array", "$value": [4.0, 12.0], "$description": "Target slow logarithmic 3D distance glide per 3s beat so motion reads clearly without aggressive zoom-in" },
+        "orbital_azimuth_drift_deg_per_beat": { "$type": "array", "$value": [3.0, 10.0] },
+        "cutaway_2d_parallax_zoom_pct": { "$type": "number", "$value": 6.5, "$description": "Slow multi-plane Ken Burns zoom across 2D geological cross-sections" }
       }
     }
   }

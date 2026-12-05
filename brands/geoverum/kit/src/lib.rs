@@ -3,6 +3,7 @@
 //! Strictly isolated under `brands/geoverum/` and dependent only on the brand-neutral `fframes` engine.
 
 pub mod airliner3d;
+pub mod biome3d;
 pub mod camera;
 pub mod craft;
 pub mod drone3d;
@@ -350,7 +351,7 @@ mod tests {
             let p0 = super::globe3d::lonlat_to_sphere_xyz(0.0, 0.0, 4.0);
             assert!((p0.x - 4.0).abs() < 1e-4 && p0.y.abs() < 1e-4 && p0.z.abs() < 1e-4);
             let arc = super::globe3d::build_geodesic_arc_on_sphere(67.0, 25.0, 160.0, 56.0, 4.0, 0.08, 32, 1.0);
-            assert!(arc.len() == 33);
+            assert_eq!(arc.len(), 33);
             assert!((arc[0].length() - 4.08).abs() < 0.02);
         }
     }
@@ -503,6 +504,8 @@ mod tests {
         let g_typ = &foundation["geoverum"]["typography"];
 
         assert!((timing::HOLD_JERK_MAX_PX_F2 - g_cam["smoothness_jerk_limits"]["hold_median_max_px_per_f2"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+        assert!((timing::LIVING_CAMERA_MIN_VEL_PX_F - g_cam["living_camera"]["min_active_velocity_px_per_f"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+        assert_eq!(timing::LIVING_CAMERA_MAX_STATIC_RUN_FRAMES as u64, g_cam["living_camera"]["max_static_run_frames"]["$value"].as_u64().unwrap());
         assert!((timing::PATTERN_INTERRUPT_MEDIAN_S - g_cam["pattern_interrupt_cadence"]["median_interval_s"]["$value"].as_f64().unwrap()).abs() < 1e-9);
         assert!((timing::SWOOSH_MEDIAN_FRAMES - g_cam["swoosh"]["median_duration_frames"]["$value"].as_f64().unwrap()).abs() < 1e-9);
 
@@ -547,5 +550,89 @@ mod tests {
         let mut bad_json: serde_json::Value = serde_json::from_str(&raw).unwrap();
         bad_json["words"] = serde_json::json!([]);
         assert!(Subtitles::parse(&bad_json.to_string()).is_err());
+    }
+
+    #[test]
+    fn seam_locked_suffix_morph_living_camera_and_3d_pine_forest() {
+        use super::craft::{
+            clamped_callout_offset, estimate_display_text_width, render_state_color_morph_title,
+        };
+        use super::drone3d::{Drone3dRig, Drone3dWaypoint, LivingCameraDrift, PacingUrgency};
+        use super::glow::GlowPreset;
+
+        // 1. Proportional width accurately sizes wide uppercase Montserrat display strings
+        let w_massive = estimate_display_text_width("MASSIVE", 94.0);
+        assert!(w_massive > 440.0 && w_massive < 520.0, "unexpected wide uppercase width: {w_massive}");
+
+        // 2. Suffix morph locks `text_before` to text-anchor="end" and `suffix` to text-anchor="start"
+        let morph = format!(
+            "{}",
+            render_state_color_morph_title(
+                230.0, 166.0, 214.0, "MASSIVE", "MASSIVE?", 520.0, 440.0, -4.0, 94,
+                GlowPreset::Emerald, GlowPreset::Crimson
+            )
+        );
+        assert!(morph.contains("name: text-anchor, value: end"), "base must anchor end: {morph}");
+        assert!(morph.contains("name: text-anchor, value: start"), "suffix must anchor start: {morph}");
+        assert!(morph.contains("MASSIVE") && morph.contains('?'));
+
+        // 3. Safe-zone callout clamp keeps wide uppercase ribbons inside organic right rail
+        let (dx, dy) = clamped_callout_offset(880.0, 1020.0, "NORTHERN PLAINS", 36, 60.0, 0.0, false);
+        let cx = 880.0 + dx;
+        let ribbon_w = estimate_display_text_width("NORTHERN PLAINS", 36.0) + 52.0;
+        let half_w = ribbon_w * 0.5;
+        assert!(cx + half_w <= 888.0, "callout exceeded lower-right rail: {}", cx + half_w);
+        assert!(1020.0 + dy >= 269.0);
+
+        // 4. LivingCameraDrift keeps 3D eye always moving smoothly across calm holds
+        let living_rig = Drone3dRig::new(
+            vec![
+                Drone3dWaypoint {
+                    frame: 1.0,
+                    target: [0.0, 0.0, 0.0],
+                    distance: 46.0,
+                    azimuth_deg: -4.0,
+                    elevation_deg: 60.0,
+                    fov_deg: 44.0,
+                    roll_deg: -1.0,
+                    focus_blur: 0.0,
+                    urgency: PacingUrgency::Gliding,
+                },
+                Drone3dWaypoint {
+                    frame: 150.0,
+                    target: [0.0, 0.0, 0.0],
+                    distance: 42.0,
+                    azimuth_deg: 4.0,
+                    elevation_deg: 56.0,
+                    fov_deg: 44.0,
+                    roll_deg: 1.0,
+                    focus_blur: 0.0,
+                    urgency: PacingUrgency::Narrative,
+                },
+            ],
+            30.0,
+        )
+        .with_living_drift(LivingCameraDrift::documentary_gentle());
+        let baked = living_rig.precompute(150);
+        let min_eye_speed = (10..=145)
+            .map(|f| baked.pose(f).camera_speed_mps)
+            .fold(f32::INFINITY, f32::min);
+        assert!(min_eye_speed > 0.25, "living camera stalled: {min_eye_speed}");
+        assert!(baked.max_hold_jerk() <= 0.05, "hold jerk too high: {}", baked.max_hold_jerk());
+
+        // 5. Batched 3D boreal pine forest constructs valid trunk, canopy, and snow-cap geometry
+        #[cfg(feature = "three_d")]
+        {
+            use super::biome3d::{PineForest3dMeshes, PineTreePlacement};
+            let forest = PineForest3dMeshes::from_placements(&[
+                PineTreePlacement { x: -2.0, z: -1.0, scale: 1.0, rot_y: 0.2, snow_eligible: true },
+                PineTreePlacement { x: 1.5, z: 0.5, scale: 0.85, rot_y: 1.1, snow_eligible: false },
+            ]);
+            assert_eq!(forest.tree_count, 2);
+            assert!(forest.trunks.triangle_count() > 0);
+            assert!(forest.lower_canopy.triangle_count() > 0);
+            assert!(forest.upper_canopy.triangle_count() > 0);
+            assert!(forest.snow_caps.as_ref().expect("snow caps").triangle_count() > 0);
+        }
     }
 }

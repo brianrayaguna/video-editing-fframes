@@ -50,11 +50,16 @@ Maintain balance across **`sub_impact` (`20–120 Hz`)**, **`mid_whoosh` (`120�
 | **Archival Page Peel (`10f`) / Split-Screen** | Dry parchment turn / crisp panel snap | `high_tick_click` | Exact fold/slide onset (`0f`) |
 | **6f Lens-Flare Photo Cut / Radar Reveal** | Subtle camera shutter + air shimmer | `high_tick_click` | Peak at flash peak (`f+3`) |
 | **Organic Ink-Bleed / Tonal Fill (`13–20f`)** | Soft brush sweep / low filtered bloom | `mid_whoosh` | `0f` onset, smooth decay as contour closes |
-| **Province Cascade / Swarm Pop / Ticker** | Dry wood/mechanical ticks (pitch `0.95..1.08`) | `high_tick_click` | Trigger on `30–40%` of items (never every tick) |
-| **Highlighter Tape (`13f`) / Oval Lasso (`12f`)** | Dry felt-tip marker or pencil sketch | `high_tick_click` | Spans draw duration (`5–13f`) |
-| **3-State Color Morph (`SIMPLE → ?`) / Reject `×`** | Subtle tonal shift + dry muted thud | `sub_impact` + `high` | Lands exact frame `0` of state flip |
+| **Province Cascade / Swarm Pop / Icon Wave** | Soft tactile UI bubble pops (2 alternating variants, ascending `.rate(0.92..1.18)` + stereo pan matching screen X) | `high_tick_click` | Trigger on `30–40%` of dense items or `100%` of small 3–4 item sets (`0f` onset) |
+| **Number Ticker / Counter Roll (`0 → N`)** | Dry mechanical gear/counter roll spanning exact count duration + subtle confirmation chime/lock pop at final digit | `high_tick_click` | Start exact ticker `start_f`; land lock chime on final value frame (`0f`) |
+| **City Pins / Scale-Transplant Stamps / Crop Sprouts** | Clean rounded pop-click (`.rate(0.94 → 1.04 → 1.14)`) panned to map anchor (`±0.34`) | `high_tick_click` | Exact pop-in contact (`0f`) |
+| **3D Airliner Flight Arc** | Soft airy high-altitude jet passby (`fade_in 0.25s`, `fade_out 0.45s`) panned along flight corridor | `mid_whoosh` | Span core flight trajectory (`-10` to `-12 dB` below voice) |
+| **Highlighter Tape (`13f`) / Oval Lasso (`12f`)** | Dry felt-tip marker or pencil sketch + soft pop onset | `high_tick_click` | Spans draw duration (`5–13f`) |
+| **3-State Color Morph (`SIMPLE → ?`) / Reject `×`** | Crisp punctuation pop (`.rate(1.15)`) + dry click/muted thud | `sub_impact` + `high` | Lands exact frame `0` of suffix/state flip |
 | **Hero Z-Slam / 2D Cross-Section Depth Drop** | Layered impact (sub + `>300Hz` mid body) | `sub_impact` | Lands exact contact frame (`0f` or `-1f`) |
-| **Natural Phenomena (Ice Freeze, Flood, Sirens)** | Real Foley (*ice crackle*, *wind*, *brief chirp*) | Context Foley | High-pass `100 Hz`, `-22 LUFS`, never masks voice |
+| **Natural Phenomena (Ice Freeze, Flood, Sirens)** | Real Foley (*crystalline ice freeze timelapse*, *ice crackle*, *wind*) | Context Foley | High-pass `100–200 Hz`, measure peak dB before gain-staging so Foley never clips or masks voice |
+
+> **Peak-Measured SFX Gain-Staging Rule:** Always measure each downloaded SFX WAV's actual `max_volume` (`ffmpeg -af volumedetect`) before setting `.gain_db(...)`. Quiet tactile UI pops mastered around `-16 dBFS` need `-1.5` to `-3.5 dB` trim (NOT `-17 dB`, which buries them), whereas hot `-3 dBFS` mechanical rolls or sub hits need `-12` to `-16 dB` trim so every detail SFX reads crisply on phone speakers without clipping or competing with `-18.6 LUFS` narration.
 
 ---
 

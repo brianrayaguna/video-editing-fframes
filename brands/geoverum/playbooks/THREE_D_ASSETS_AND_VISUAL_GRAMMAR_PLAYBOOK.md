@@ -20,7 +20,7 @@ Do not force a single 3D orbiting map across all 60–90 seconds. Switch deliber
 
 ## 2. 3D Asset & Prop Craft Standards (`fframes::three_d`)
 
-1. **Purposeful Story Props Only:** Every 3D asset (`Airliner3dMeshes`, extruded country blocks, 3D clock towers, 3D lighthouse, 3D geoid distortion sphere, bridge piers, 3D pins) must directly embody a spoken verb or noun. Never scatter decorative 3D props in the background.
+1. **Purposeful Story Props & Lit 3D Biome Elements:** Every 3D asset (`Airliner3dMeshes`, `PineForest3dMeshes`, extruded country blocks, 3D clock towers, 3D lighthouse, 3D geoid distortion sphere, bridge piers, 3D pins) must directly embody a spoken verb, noun, or geographic biome (e.g. boreal pine forests / taiga across the Canadian Shield). Batch repeated terrain biome props into merged static `Arc<Geometry>` buffers (`PineForest3dMeshes::from_placements`, 2–3 draw calls total) casting soft shadows onto the terrain slab with optional snow-cap frosting. Never scatter flat 2D geometric clipart triangles over 3D satellite maps.
 2. **Consistent Top-Left Key Lighting & Grounded Shadows:**
    - Configure primary `Light::sun` from upper-left (`x < 0, y > 0, z > 0`) casting soft shadows onto the Mercator map plane (`Material::shadow_catcher` or textured terrain).
    - Floating objects (airliners, extruded blocks, pins) without grounded shadows look pasted-on; ensure `cast_shadow` is active for hero 3D props.

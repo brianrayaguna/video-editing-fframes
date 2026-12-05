@@ -100,6 +100,34 @@
       "lesson": "Deliver a meaningful visual pattern interrupt every ~1.93s (P10-P90 1.35-2.61s; ~20.5/min) primarily via color-world shifts, camera swooshes, and state morphs rather than frantic hard cuts, while stacking 2-3 Zeigarnik open curiosity loops from hook to payoff.",
       "compiled_rule": null,
       "kit_primitive": "brands/geoverum/playbooks/PSYCHOLOGY_CREATIVITY_AND_VIRALITY_PLAYBOOK.md"
+    },
+    {
+      "id": "L015_camera_always_moving_living_motion",
+      "scope_tags": ["camera", "zoom", "drone3d", "cutaway"],
+      "lesson": "Never leave a 3D map or 2D cutaway dead-static (camera_vel_px < 0.05 for >= 45 consecutive frames). Combine continuous slow 3D zoom-in/zoom-out (4-12% distance glide per 3s beat), gentle orbital azimuth/elevation motion via LivingCameraDrift::documentary_gentle(), and subtle 1.00x -> 1.07x parallax zoom on 2D cross-section cutaways while keeping hold-regime jerk <= 0.05 px/f^2.",
+      "compiled_rule": "camera_always_moving",
+      "kit_primitive": "fframes_geoverum_kit::drone3d::LivingCameraDrift"
+    },
+    {
+      "id": "L016_seam_locked_suffix_morph_and_proportional_widths",
+      "scope_tags": ["typography", "kerning", "morph", "callout"],
+      "lesson": "Never position appended morph suffixes (e.g. SIMPLE -> SIMPLE?, MASSIVE -> MASSIVE?) or size highlighter ribbons using narrow fixed char-width multipliers (0.58x fails on wide uppercase Montserrat glyphs and overlaps punctuation). Anchor prefix with text-anchor='end' and suffix with text-anchor='start' at a shared seam, pivot suffix overshoot pop on its left edge, and estimate display widths proportionally via estimate_display_text_width.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::craft::render_state_color_morph_title"
+    },
+    {
+      "id": "L017_3d_pbr_biome_props_over_clipart",
+      "scope_tags": ["3d_props", "biome", "forest", "anti_slop"],
+      "lesson": "Depict regional forests and biomes (such as Canada's boreal pine forest / taiga) on 3D relief maps using batched, shadow-casting PBR 3D procedural conifer meshes (PineForest3dMeshes, 2-3 draw calls total, with optional winter snow-cap frosting) rather than flat 2D vector triangle clipart curtains.",
+      "compiled_rule": "NO_GEOMETRIC_CLIPART_CURTAINS",
+      "kit_primitive": "fframes_geoverum_kit::biome3d::PineForest3dMeshes"
+    },
+    {
+      "id": "L018_detail_counter_and_pitch_escalated_popup_sfx",
+      "scope_tags": ["audio", "sfx", "counter", "popup", "av_sync"],
+      "lesson": "Never recycle one generic click for all UI/map animations. Pair dedicated mechanical counter-roll + confirmation-chime SFX to animated numeric tickers, pitch-escalated alternating soft pops (.rate 0.90..1.22, stereo-panned to screen X) to 2D figure waves, city pins, scale stamps, and suffix morphs, and measure each WAV's true max_volume via volumedetect before setting gain_db so soft pops stay clearly audible without clipping.",
+      "compiled_rule": null,
+      "kit_primitive": "brands/geoverum/playbooks/AUDIO_AND_PACING_PLAYBOOK.md"
     }
   ]
 }

@@ -8,7 +8,7 @@ Calibrated from full 30 FPS telemetry across the 20-video Geoverum reference cor
 
 Across the 20-video corpus (`60–103s` per episode), hard cuts remain deliberate (median `5.0–8.5` cuts; range `0–26`). Geography and visual world shifts perform the narrative work of cuts while camera inertia keeps the viewer spatially oriented:
 
-- **~63.4% Calm Hold / Micro-Creep (`< 1.0 px/frame`):** Median camera speed **`0.55 px/frame`** (`P10–P90: 0.27–1.25 px/f`). Slow continuous push-in (`+0.04–0.08 scale/sec`) keeps the canvas breathing while viewers read labels, counters, and territory reveals.
+- **~63.4% Calm Living Creep (`0.25–1.5 px/frame`):** Median camera speed **`0.55 px/frame`** (`P10–P90: 0.27–1.25 px/f`). Even during reading holds, the camera **must never freeze dead-static**: combine continuous slow 3D zoom-in/zoom-out (`4–12%` distance glide per 3s beat), gentle orbital azimuth/elevation sweep (`3–10°`), and subtle `1.00× → 1.07×` multi-plane parallax zoom on 2D cutaways. Hard craft rule: **`camera_always_moving`** forbids `>= 45` consecutive frames (`1.5s`) below `0.05 px/f`.
 - **~21.4% Slow Cinematic Drift (`1.0–6.0 px/frame`):** Smooth pans along coastlines, mountain ranges, borders, or moving airliners/ships.
 - **~17.6% Fast Geographic Swooshes (`>= 6.0 px/frame`):** Punchy inter-regional flights and logarithmic optical zooms (corpus median swoosh duration **`9.0 frames / 300ms`**, `P10–P90: 3–35f`, long trans-continental sweeps `45f`; `P90` velocity `9.83 px/f`, extreme dives `18.2 px/f`).
 
@@ -27,7 +27,7 @@ Never drive multi-waypoint camera tours with piecewise `smootherstep01` segments
 1. **C1 Fritsch-Carlson Monotonic Cubic Hermite Splines (`eval_spline`):** Interpolate `target[x, y, z]`, `ln(distance)`, `azimuth_deg`, `elevation_deg`, `fov_deg`, `roll_deg`, and `focus_blur` with Fritsch-Carlson tangents so velocity flows continuously through multi-beat tours with zero overshoot on plateaus.
 2. **Smooth Spring Stiffness Blending:** Blend `PacingUrgency` angular frequency `omega` (`Contemplative 2.6` ↔ `Gliding 3.4` ↔ `Narrative 4.2` ↔ `Urgent 6.4` ↔ `WhipCut 9.5`) smoothly across segment transitions so spring response never snaps.
 3. **Logarithmic Zoom (`exp(lerp(ln(d0), ln(d1)))`):** Optical zoom feels uniform in perceptual scale at every altitude. Disable mid-flight vertical arch bumps on pure zoom dives/pull-outs (`zoom_ratio > 0.35`).
-4. **Precomputed O(1) Lookup (`BakedCameraPath`):** Bake the entire camera trajectory once via `Drone3dRig::precompute(total_frames)` inside `OnceLock` and read `path.pose(frame_1idx)` in `O(1)` inside `render_frame`.
+4. **Precomputed O(1) Lookup (`BakedCameraPath`) + Living Drift (`LivingCameraDrift`):** Bake the entire camera trajectory once via `Drone3dRig::new(...).with_living_drift(LivingCameraDrift::documentary_gentle()).precompute(total_frames)` inside `OnceLock` and read `path.pose(frame_1idx)` in `O(1)` inside `render_frame`. Quadrature-phased living drift guarantees strictly non-zero smooth 3D velocity on every frame while maintaining hold-regime jerk `<= 0.05 px/f²`. Track actual 3D camera motion via `pose.camera_speed_mps` (covering zoom, orbit, tilt, and pan — not just ground target pan).
 5. **Directional Motion Blur Threshold:** Enable shutter blur (`shutter_angle_deg: 180°`) only during high-speed whip-swoops where screen speed exceeds `12 px/frame`, keeping reading holds razor-sharp.
 
 ---

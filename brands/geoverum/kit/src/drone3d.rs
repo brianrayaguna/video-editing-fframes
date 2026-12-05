@@ -100,6 +100,8 @@ pub struct Drone3dPose {
     pub focus_blur: f32,
     /// Instantaneous horizontal/3D ground tracking speed (meters/sec), useful for syncing whoosh SFX.
     pub speed_mps: f32,
+    /// Instantaneous 3D eye-position speed (meters/sec), capturing zoom, orbit, tilt, and pan.
+    pub camera_speed_mps: f32,
     /// Directional shutter blur hint (pixels at 1080p) active only during fast whip-swoops (`0.0` on holds).
     pub shutter_blur_px: f32,
 }
@@ -275,6 +277,7 @@ impl BakedCameraPath {
                 focus_distance: 8.0,
                 focus_blur: 0.0,
                 speed_mps: 0.0,
+                camera_speed_mps: 0.0,
                 shutter_blur_px: 0.0,
             };
         }
@@ -307,6 +310,35 @@ impl BakedCameraPath {
     }
 }
 
+/// Continuous C-infinity harmonic living-camera motion layered smoothly onto `Drone3dRig` so
+/// 3D map cameras never freeze to a dead static frame while preserving `hold_jerk <= 0.05 px/f^2`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LivingCameraDrift {
+    /// Subtle logarithmic zoom breathing amplitude (e.g. `0.018` = +/-1.8% slow zoom breath).
+    pub zoom_amp_ratio: f64,
+    /// Continuous horizontal orbital azimuth sweep amplitude in degrees (quadrature-phased vs zoom).
+    pub az_amp_deg: f64,
+    /// Continuous vertical elevation tilt breathing amplitude in degrees.
+    pub el_amp_deg: f64,
+    /// Gentle aerial roll drift amplitude in degrees.
+    pub roll_amp_deg: f64,
+    /// Base harmonic cycle period in seconds (`9.0..14.0s` for calm documentary flight).
+    pub period_s: f64,
+}
+
+impl LivingCameraDrift {
+    /// Documentary living-camera default: always gracefully alive on every frame without dizziness.
+    pub const fn documentary_gentle() -> Self {
+        Self {
+            zoom_amp_ratio: 0.020,
+            az_amp_deg: 2.4,
+            el_amp_deg: 1.5,
+            roll_amp_deg: 0.9,
+            period_s: 11.0,
+        }
+    }
+}
+
 /// Deterministic, pure 3D Drone Camera Rig with C1 Fritsch-Carlson spline guide, smooth
 /// spring-damper inertia, auto-bank roll, dynamic focal length (FOV), and O(1) path baking.
 #[derive(Debug, Clone)]
@@ -315,6 +347,8 @@ pub struct Drone3dRig {
     pub fps: f64,
     /// Degrees of automatic banking roll per unit lateral acceleration (clamped safely to `±8°`).
     pub auto_bank_gain: f64,
+    /// Optional continuous C-infinity living camera drift so no reading beat ever stalls static.
+    pub living_drift: Option<LivingCameraDrift>,
 }
 
 impl Drone3dRig {
@@ -323,7 +357,14 @@ impl Drone3dRig {
             waypoints,
             fps: fps.max(1.0),
             auto_bank_gain: 0.45,
+            living_drift: None,
         }
+    }
+
+    /// Enable continuous C-infinity living camera drift (slow zoom breath + gentle 3D orbit/tilt).
+    pub fn with_living_drift(mut self, drift: LivingCameraDrift) -> Self {
+        self.living_drift = Some(drift);
+        self
     }
 
     /// Bake all frames `1..=total_frames` in a single linear pass for `O(1)` lookup inside `render_frame`.
@@ -359,8 +400,20 @@ impl Drone3dRig {
         let mut v_blur = 0.0;
 
         let mut poses = Vec::with_capacity(count);
+        let mut prev_pos: Option<[f64; 3]> = None;
         for step in 1..=count {
-            let (guide, arch_bump, omega, fov_boost) = curves.sample(&self.waypoints, step as f64);
+            let (mut guide, arch_bump, omega, fov_boost) = curves.sample(&self.waypoints, step as f64);
+
+            // Quadrature-phased harmonic drift ensures strictly non-zero smooth 3D velocity at all times
+            if let Some(d) = self.living_drift {
+                let t_s = (step - 1) as f64 * dt;
+                let w = std::f64::consts::TAU / d.period_s.max(2.0);
+                let zoom_mul = (d.zoom_amp_ratio * (w * t_s).cos()).exp();
+                guide.distance = (guide.distance * zoom_mul).max(0.2);
+                guide.azimuth_deg += d.az_amp_deg * (w * t_s).sin();
+                guide.elevation_deg = (guide.elevation_deg + d.el_amp_deg * (w * 0.73 * t_s + 0.6).sin()).clamp(8.0, 86.0);
+                guide.roll_deg += d.roll_amp_deg * (w * 0.59 * t_s + 1.1).cos();
+            }
 
             (tx, vtx) = spring_damp_step(tx, vtx, guide.target[0], omega, dt);
             (ty, vty) = spring_damp_step(ty, vty, guide.target[1], omega, dt);
@@ -391,6 +444,13 @@ impl Drone3dRig {
             let py = ty + el_r.sin() * dist;
             let pz = tz + az_r.cos() * el_r.cos() * dist;
             let speed_mps = (vtx * vtx + vty * vty + vtz * vtz).sqrt();
+            let camera_speed_mps = prev_pos.map_or(speed_mps, |p0| {
+                let dx = px - p0[0];
+                let dy = py - p0[1];
+                let dz = pz - p0[2];
+                (dx * dx + dy * dy + dz * dz).sqrt() * self.fps
+            });
+            prev_pos = Some([px, py, pz]);
             let shutter_blur_px = if speed_mps > 3.0 {
                 ((speed_mps - 3.0) * 1.4).min(16.0)
             } else {
@@ -405,6 +465,7 @@ impl Drone3dRig {
                 focus_distance: dist as f32,
                 focus_blur: blur.max(0.0) as f32,
                 speed_mps: speed_mps as f32,
+                camera_speed_mps: camera_speed_mps as f32,
                 shutter_blur_px: shutter_blur_px as f32,
             });
         }

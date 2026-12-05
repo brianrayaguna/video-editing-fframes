@@ -44,7 +44,7 @@ Empirical OCR scale measurements across the 20-video corpus establish clear visu
 1. **Tonal-In-Fill Country Labels:** Darker saturated ink of the polygon fill hue (`#b83b0a` on `#e8962e`, `#1842b8` on `#8cc4f0`) with zero white stroke.
 2. **Water Labels (`Pacific Ocean`, `Strait of Gibraltar`):** Icy-white (`#e4fcff`) + dark-teal drop shadow (`#043242` @ `0.70`), zero black stroke, line-height `0.92`.
 3. **Mountain Ridge Labels (`Rocky Mountains`, `Andes`):** `#ffffff` + thin warm-dark hairline rim (`<= 2.0px`, `#2e2108`) + warm ridge shadow (`#1e1504` @ `0.78`), aligned along ridge tangent underneath clouds.
-4. **Native HarfBuzz Kerning Invariant:** Never truncate centered text (`text-anchor="middle"`) with `reveal_prefix` (causes per-frame horizontal jitter) and never split multi-word titles (`> 5` chars) into manual per-character advances. Reveal intact `<text>` via sliding `<clipPath>` horizontal/vertical wipes or masked slide-ups.
+4. **Native HarfBuzz Kerning & Seam-Locked Suffix Morph Invariant:** Never truncate centered text (`text-anchor="middle"`) with `reveal_prefix` (causes per-frame horizontal jitter), never split multi-word titles (`> 5` chars) into manual per-character advances, and never position morph suffixes (`SIMPLE → SIMPLE?`, `MASSIVE → MASSIVE?`) with narrow fixed character-width multipliers. Always reveal intact `<text>` via sliding `<clipPath>` wipes, estimate display widths proportionally (`estimate_display_text_width`), and lock suffix morphs at a shared seam (`text-anchor="end"` on prefix + `text-anchor="start"` on suffix scaling from its left edge via `render_state_color_morph_title`) so glyphs and punctuation can never collide.
 
 ---
 

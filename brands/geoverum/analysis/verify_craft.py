@@ -49,6 +49,7 @@ def load_craft_config(
 
     cam = camera["geoverum"]["camera"]
     pi_bounds = cam["pattern_interrupt_cadence"]["p10_p90_interval_s"]["$value"]
+    living = cam.get("living_camera", {})
 
     return {
         "safe_left": _parse_px(org["left_px"]["$value"]),
@@ -61,6 +62,8 @@ def load_craft_config(
         "subtitle_band_y": sub_band,
         "hold_jerk_max": float(cam["smoothness_jerk_limits"]["hold_median_max_px_per_f2"]["$value"]),
         "hold_vel_max": 3.5,
+        "min_active_vel": float(living.get("min_active_velocity_px_per_f", {}).get("$value", 0.05)),
+        "max_static_run_frames": int(living.get("max_static_run_frames", {}).get("$value", 45)),
         "max_focal_labels_per_beat": int(mot["typography_hierarchy"]["max_focal_labels_per_beat"]["$value"]),
         "max_total_labels_per_frame": 6,
         "pi_p10_s": float(pi_bounds[0]),
@@ -318,6 +321,40 @@ def verify_trace(
                 "beat": worst_v[1],
                 "detail": f"Median hold_micro_creep velocity is {med_v:.2f} px/f (> {cfg['hold_vel_max']:.1f} px/f).",
             })
+    min_active_vel = float(cfg.get("min_active_vel", 0.05))
+    max_static_run = int(cfg.get("max_static_run_frames", 45))
+    cur_static_run = 0
+    cur_static_start = 0
+    cur_static_beat = ""
+    worst_static: tuple[int, str, int] | None = None
+    prev_sf: int | None = None
+    for rec in sorted_records:
+        f = int(rec.get("frame", 0))
+        vel = float(rec.get("camera_vel_px", 0.0))
+        bid = str(rec.get("beat", ""))
+        if vel < min_active_vel and (prev_sf is None or f == prev_sf + 1):
+            if cur_static_run == 0:
+                cur_static_start = f
+                cur_static_beat = bid
+            cur_static_run += 1
+        elif vel < min_active_vel:
+            cur_static_run = 1
+            cur_static_start = f
+            cur_static_beat = bid
+        else:
+            cur_static_run = 0
+        if cur_static_run >= max_static_run:
+            if worst_static is None or cur_static_run > worst_static[2]:
+                worst_static = (cur_static_start, cur_static_beat, cur_static_run)
+        prev_sf = f
+    if worst_static is not None:
+        findings.append({
+            "rule": "camera_always_moving",
+            "severity": "high",
+            "frame": worst_static[0],
+            "beat": worst_static[1],
+            "detail": f"Dead-static camera run of {worst_static[2]} consecutive frames (< {min_active_vel:.2f} px/f, max allowed {max_static_run - 1}) starting at frame {worst_static[0]}.",
+        })
     if safe_zone_issues:
         ex = safe_zone_issues[0]
         findings.append({
@@ -517,7 +554,14 @@ def run_self_test() -> int:
     ]
     assert not any(f["rule"] == "camera_smooth_jerk_hold" for f in verify_trace(cut_hold_trace)), verify_trace(cut_hold_trace)
 
-    print("SELF-TEST PASS: all 13 MoVer / Reels-RSI L2 token-driven rules verified on must-pass & must-fail suites.")
+    # 14. must-fail: dead-static camera run (>= 45 consecutive frames < 0.05 px/f)
+    static_trace = [
+        {**good_trace[0], "frame": 100 + i, "camera_vel_px": 0.0, "labels": []}
+        for i in range(50)
+    ]
+    assert any(f["rule"] == "camera_always_moving" for f in verify_trace(static_trace))
+
+    print("SELF-TEST PASS: all 14 MoVer / Reels-RSI L2 token-driven rules verified on must-pass & must-fail suites.")
     return 0
 
 

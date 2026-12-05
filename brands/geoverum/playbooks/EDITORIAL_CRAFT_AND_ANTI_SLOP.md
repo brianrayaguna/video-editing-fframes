@@ -33,7 +33,7 @@ Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editoria
 
 ### D. Tactile Grounding & 5-Modality Discipline (`craft-floor`)
 - Root maps in real 10m vector masks, biome-accurate satellite grades, historical parchment, 3D orbital globes, or clean 2D side-profile cross-sections when depth/altitude is the causal story.
-- Purposeful contextual metaphors (*magnifying glass*, *chili pepper pun*, *tractors plowing prairie roots*, *3D airliner*, *lighthouse*) elevate storytelling; flat generic geometric clipart standing in for forests or clouds breaks realism and remains banned.
+- Purposeful contextual metaphors (*magnifying glass*, *chili pepper pun*, *tractors plowing prairie roots*, *3D airliner*, *lighthouse*, *lit PBR 3D boreal pine forests via `PineForest3dMeshes`*) elevate storytelling; flat 2D vector clipart curtains pasted over photorealistic satellite maps remain banned.
 
 ### E. Smooth C1 Camera & Motivated Motion (`emil-design-eng`)
 - Precompute C1 Fritsch-Carlson camera rigs via `Drone3dRig::precompute` (`BakedCameraPath`) so hold-regime jerk stays `<= 0.05 px/f²`.
@@ -46,7 +46,7 @@ Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editoria
 1. **NEVER wrap geographic labels, coordinates, or callouts in dark rounded pill boxes with colored borders** (`<rect rx=... fill="#07131a" stroke=...> + <text>`).
 2. **NEVER add persistent fake sci-fi telemetry HUD bars, altitude/pitch readouts, glowing status dots, or top hairline dividers** (e.g. `• GEOVERUM   ALT 1021 KM · 46.0° N`).
 3. **NEVER draw generic SaaS/dashboard metric widgets** (rows of tiny rounded progress/density squares, sparklines, progress rings, or eyebrow kickers above headings).
-4. **NEVER place flat geometric clipart silhouettes over photorealistic satellite maps** (e.g. sharp vector triangle pine-tree curtains).
+4. **NEVER place flat 2D geometric clipart curtains over photorealistic satellite maps** (e.g. flat SVG triangle pine-tree strips). When depicting forests or biomes on a 3D map, use lit shadow-casting PBR 3D procedural props (`PineForest3dMeshes`), or clean editorial 2D trees strictly inside 2D cross-section cutaways.
 5. **NEVER use `IBM Plex Mono` as decorative UI/label chrome.**
 6. **NEVER apply thick dark cartoon outlines (`stroke-width >= 6px`) on typography (`NO_CARTOON_TEXT_OUTLINE`).** Use tonal-in-fill labels, double soft tinted drop shadows, or 3-octave Deep Glow instead.
 7. **NEVER use `reveal_prefix` with `text-anchor="middle"`** (causes frame-to-frame horizontal center jitter). Always use sliding `<clipPath>` horizontal wipes on intact `<text>` nodes (`render_map_integrated_label` / `render_screen_hero`).

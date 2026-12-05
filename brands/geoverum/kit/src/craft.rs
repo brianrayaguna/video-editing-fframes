@@ -12,7 +12,7 @@ use crate::{
     camera::{clamp01, ease_in_expo, ease_in_out_cubic, ease_out_cubic},
     drone3d::{Drone3dRig, Drone3dWaypoint, PacingUrgency},
     glow::GlowPreset,
-    tokens::{HEIGHT, WIDTH, colors, fonts, timing},
+    tokens::{HEIGHT, WIDTH, colors, fonts, safe_zone, timing},
     typography::{eval_scale_collapse_exit, render_z_slam_title_with_exit},
 };
 use fframes::{Svgr, svgr};
@@ -457,6 +457,57 @@ fn eval_reverse_z_slam_exit(f: f64, start_f: f64) -> (f64, f64) {
     (scale, alpha)
 }
 
+/// Estimate proportional display text width in pixels for `Montserrat` / `Inter` ExtraBold-Black.
+///
+/// Accounts for wide geometric uppercase glyphs (`M`, `W`, `R`, `A`, `K`, `S`, `O`) rather than
+/// assuming narrow condensed advances so callout ribbons, bounding boxes, and suffix-morph seams
+/// never clip or collide.
+pub fn estimate_display_text_width(text: &str, font_size: f64) -> f64 {
+    let mut sum = 0.0;
+    for ch in text.chars() {
+        let adv = match ch {
+            ' ' => 0.30,
+            'I' | 'i' | 'l' | '!' | '|' | '.' | ',' | ':' | ';' | '\'' => 0.34,
+            'J' | 'f' | 'j' | 'r' | 't' | '-' | '·' => 0.46,
+            'M' | 'W' => 0.96,
+            'Q' | 'O' | 'G' | 'D' | 'H' | 'N' | 'U' | 'A' | 'R' | 'K' | 'V' | 'X' | 'Y' => 0.76,
+            'B' | 'C' | 'E' | 'F' | 'L' | 'P' | 'S' | 'T' | 'Z' => 0.69,
+            'm' | 'w' => 0.86,
+            '?' | '%' | '×' | '<' | '>' | '=' => 0.64,
+            '0'..='9' => 0.66,
+            _ => 0.58,
+        };
+        sum += adv * font_size;
+    }
+    sum
+}
+
+/// Compute safe-zone-clamped callout offset `(leader_dx, leader_dy)` from a 3D map anchor
+/// `(anchor_x, anchor_y)` so the full ribbon and optional sublabel stay strictly inside
+/// Geoverum's asymmetric cross-platform 9:16 organic safe bounds (`safe_zone`).
+pub fn clamped_callout_offset(
+    anchor_x: f64,
+    anchor_y: f64,
+    title: &str,
+    font_size: usize,
+    pref_dx: f64,
+    pref_dy: f64,
+    has_sub: bool,
+) -> (f64, f64) {
+    let est_w = (estimate_display_text_width(title, font_size as f64) + 52.0).max(132.0);
+    let est_h = font_size as f64 * 1.44;
+    let half_w = est_w * 0.5;
+    let half_h = est_h * 0.5;
+    let sub_extra = if has_sub { 48.0 } else { 0.0 };
+
+    let min_cy = safe_zone::ORGANIC_TOP + half_h + 10.0;
+    let max_cy = (timing::SUBTITLE_CALIBRATED_Y - 64.0) - half_h - sub_extra;
+    let cy = (anchor_y + pref_dy).clamp(min_cy, max_cy.max(min_cy));
+    let bottom_y = cy + half_h + sub_extra;
+    let cx = safe_zone::clamp_centered_x(anchor_x + pref_dx, bottom_y, half_w + 8.0, false);
+    (cx - anchor_x, cy - anchor_y)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn render_anchored_callout<'a>(
     f: f64,
@@ -495,7 +546,7 @@ pub fn render_anchored_callout<'a>(
         return (Svgr::empty(), None);
     }
 
-    let est_w = (title.chars().count() as f64 * font_size as f64 * 0.60 + 44.0).max(120.0);
+    let est_w = (estimate_display_text_width(title, font_size as f64) + 52.0).max(132.0);
     let est_h = font_size as f64 * 1.44;
 
     let (svg, trace) = match style {
@@ -1211,19 +1262,26 @@ pub fn render_state_color_morph_title<'a>(
         } else {
             1.24 - 0.24 * ease_out_cubic((suffix_t - 0.55) / 0.45)
         };
-        let suffix_w = suffix.chars().count() as f64 * font_size as f64 * 0.54;
-        let base_w = text_before.chars().count() as f64 * font_size as f64 * 0.58;
-        let shift_x = -0.5 * suffix_w * ease_out_cubic(suffix_t);
-        let sx = shift_x + base_w * 0.5 + suffix_w * 0.52;
+
+        // Seam-locked layout: `text_before` ends exactly at `seam_x` (`text-anchor="end"`) and
+        // `suffix` starts at `seam_x + gap` (`text-anchor="start"`), scaling around its left edge
+        // so proportional font metrics and 1.24x overshoot pop can NEVER overlap the final glyph.
+        let est_base_w = estimate_display_text_width(text_before, font_size as f64);
+        let est_suffix_w = estimate_display_text_width(suffix, font_size as f64);
+        let gap = font_size as f64 * 0.045;
+        let suffix_span = est_suffix_w + gap;
+        let slide_p = ease_out_cubic(suffix_t);
+        let seam_x = est_base_w * 0.5 - 0.5 * suffix_span * slide_p;
+        let suffix_x = seam_x + gap;
         let sy_mid = -(font_size as f64) * 0.34;
 
         let suffix_node = if suffix_sc > 0.02 {
             svgr!(
-                <g transform={format!("translate({sx:.2}, {sy_mid:.2}) scale({suffix_sc:.4}) translate(0, {:.2})", -sy_mid)}>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cw.clone()} opacity="0.68" text-anchor="middle" filter="url(#geo-glow-wide-fast)">{suffix}</text>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cm.clone()} opacity="0.90" text-anchor="middle" filter="url(#geo-glow-mid-fast)">{suffix}</text>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={ct.clone()} opacity="0.95" text-anchor="middle" filter="url(#geo-glow-tight)">{suffix}</text>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill="#ffffff" text-anchor="middle">{suffix}</text>
+                <g transform={format!("translate({suffix_x:.2}, {sy_mid:.2}) scale({suffix_sc:.4}) translate(0, {:.2})", -sy_mid)}>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cw.clone()} opacity="0.68" text-anchor="start" filter="url(#geo-glow-wide-fast)">{suffix}</text>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cm.clone()} opacity="0.90" text-anchor="start" filter="url(#geo-glow-mid-fast)">{suffix}</text>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={ct.clone()} opacity="0.95" text-anchor="start" filter="url(#geo-glow-tight)">{suffix}</text>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill="#ffffff" text-anchor="start">{suffix}</text>
                 </g>
             )
         } else {
@@ -1232,11 +1290,11 @@ pub fn render_state_color_morph_title<'a>(
 
         return svgr!(
             <g opacity={format!("{in_p:.4}")} transform={format!("translate({cx:.2}, {:.2}) rotate({rot_deg:.2}) scale({punch_scale:.4})", cy + slide_dy)}>
-                <g transform={format!("translate({shift_x:.2}, 0)")}>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cw} opacity="0.68" text-anchor="middle" filter="url(#geo-glow-wide-fast)">{text_before}</text>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cm} opacity="0.90" text-anchor="middle" filter="url(#geo-glow-mid-fast)">{text_before}</text>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={ct} opacity="0.95" text-anchor="middle" filter="url(#geo-glow-tight)">{text_before}</text>
-                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill="#ffffff" text-anchor="middle">{text_before}</text>
+                <g transform={format!("translate({seam_x:.2}, 0)")}>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cw} opacity="0.68" text-anchor="end" filter="url(#geo-glow-wide-fast)">{text_before}</text>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={cm} opacity="0.90" text-anchor="end" filter="url(#geo-glow-mid-fast)">{text_before}</text>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill={ct} opacity="0.95" text-anchor="end" filter="url(#geo-glow-tight)">{text_before}</text>
+                    <text x="0" y="0" font-family={fonts::DISPLAY_HEAVY} font-size={font_size} font-weight={fonts::DISPLAY_HEAVY_WEIGHT} fill="#ffffff" text-anchor="end">{text_before}</text>
                 </g>
                 {suffix_node}
             </g>
