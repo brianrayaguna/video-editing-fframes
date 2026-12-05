@@ -37,7 +37,7 @@ Walk beat-by-beat through the script (`1.5–2.5s` per visual beat):
 2. Assign **Color World & Semantic Pair** (13 visual worlds: daylight satellite, Abyss Spotlight `#040d14`, cobalt blueprint `#0858a8`, 6-region choropleth, sculpted parchment + Fog-of-War, framed espresso storybook, 35mm film gate, NOAA thermal / scorched inferno, blood-crimson landlocked slam, or molten conflict frontline).
 3. Assign **Typography Plane & Treatment**:
    - `MapSurface3D` / `TonalInFill` for country/ridge/ocean names (`4–6f` white activation flash before regional color settle)
-   - `AnchoredCallout` (`HighlighterTape` `13f`, `rx=0` color-matched region tape, `BentLeader45` `5f`, or `Caveat` handwritten annotations)
+   - `AnchoredCallout` (`HighlighterTape` `13f`, `rx=0` color-matched region tape, `BentLeader45` `5f`, or `Instrument Serif` italic annotations)
    - `ScreenHero` (`ZSlam`, `DualGlow`, `StateColorMorph`, `RubberStamp7f`, `StrikethroughSwap`, `CharPop`) for monumental stats (`2.0×–4.34×` subtitle height)
    - Era-matched archival chapters (`#ffffff` + `#ffe680` over darkened sculpted parchment, or `>=10:1` `#4a321f` espresso serif on framed `#efe1c6` storybook pages, or 35mm film gate for 19th–20th c. crises).
 4. Retrieve matching 6-frame visual exemplars from the 34-exemplar bank via `python3 brands/geoverum/exemplars/retrieve_exemplars.py <keywords>`.

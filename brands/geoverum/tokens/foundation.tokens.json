@@ -211,8 +211,8 @@
       },
       "annotation_handwritten": {
         "$type": "fontFamily",
-        "$value": "Caveat",
-        "$description": "Weight 600-700 handwritten annotation script for organic curved island labels, character name tags, curved arrows, and constellation surname nodes (Tristan da Cunha, Dingo Fence)."
+        "$value": "Instrument Serif",
+        "$description": "Weight 400 italic expressive annotation script for organic curved island labels, character name tags, curved arrows, and constellation surname nodes."
       },
       "telemetry_mono": {
         "$type": "fontFamily",

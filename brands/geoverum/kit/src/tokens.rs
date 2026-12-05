@@ -30,9 +30,9 @@ pub mod fonts {
     pub const SUBTITLE_EDITORIAL_WEIGHT: u16 = 500;
     pub const SUBTITLE_EDITORIAL_SIZE: usize = 46;
 
-    /// Handwritten annotation script for organic island labels, character tags, and constellation nodes.
-    pub const ANNOTATION_HANDWRITTEN: &str = "Caveat";
-    pub const ANNOTATION_HANDWRITTEN_WEIGHT: u16 = 700;
+    /// Expressive italic annotation script for organic island labels, character tags, and constellation nodes.
+    pub const ANNOTATION_HANDWRITTEN: &str = "Instrument Serif";
+    pub const ANNOTATION_HANDWRITTEN_WEIGHT: u16 = 400;
 
     pub const TELEMETRY_MONO: &str = "IBM Plex Mono";
     pub const TELEMETRY_MONO_WEIGHT: u16 = 600;

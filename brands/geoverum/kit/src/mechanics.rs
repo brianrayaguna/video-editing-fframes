@@ -179,7 +179,7 @@ pub fn render_35mm_film_strip_transition<'a>(
     }
 
     let divider_y_top = (360.0 + scroll_y).rem_euclid(HEIGHT as f64);
-    let label_alpha = clamp01((roll_p - 0.55) / 0.35) * frame_alpha;
+    let label_alpha = clamp01((roll_p - 0.25) / 0.30) * frame_alpha;
 
     svgr!(
         <g
@@ -460,7 +460,7 @@ pub fn render_radial_chord_network<'a>(
             let ye = y0 + (y1 - y0) * p;
             chord_nodes.push(svgr!(
                 <g opacity={format!("{:.4}", 0.72 * p)}>
-                    <line x1={format!("{x0:.2}")} y1={format!("{y0:.2}")} x2={format!("{xe:.2}")} y2={format!("{ye:.2}")} stroke="#ffffff" stroke-width="5.0" opacity="0.26" filter="url(#geo-glow-tight)" />
+                    <line x1={format!("{x0:.2}")} y1={format!("{y0:.2}")} x2={format!("{xe:.2}")} y2={format!("{ye:.2}")} stroke="#ffffff" stroke-width="5.0" opacity="0.24" filter="url(#geo-line-glow-mid)" />
                     <line x1={format!("{x0:.2}")} y1={format!("{y0:.2}")} x2={format!("{xe:.2}")} y2={format!("{ye:.2}")} stroke="#ffffff" stroke-width="1.8" opacity="0.92" />
                 </g>
             ));
@@ -478,8 +478,8 @@ pub fn render_radial_chord_network<'a>(
         let half_w = (lbl.chars().count() as f64 * 11.5).max(34.0);
         label_nodes.push(svgr!(
             <g opacity={format!("{p:.4}")} transform={format!("translate({x:.2}, {y:.2}) scale({:.4})", 0.72 + 0.28 * p)}>
-                <text x="0" y="0" font-family={fonts::ANNOTATION_HANDWRITTEN} font-size="40" font-weight={fonts::ANNOTATION_HANDWRITTEN_WEIGHT} fill="#000000" opacity="0.65" text-anchor="middle" filter="url(#geo-text-shadow)">{lbl}</text>
-                <text x="0" y="-2" font-family={fonts::ANNOTATION_HANDWRITTEN} font-size="40" font-weight={fonts::ANNOTATION_HANDWRITTEN_WEIGHT} fill={colors::TEXT_HERO} text-anchor="middle">{lbl}</text>
+                <text x="0" y="0" font-family={fonts::ANNOTATION_HANDWRITTEN} font-size="44" font-style="italic" font-weight={fonts::ANNOTATION_HANDWRITTEN_WEIGHT} fill="#000000" opacity="0.65" text-anchor="middle" filter="url(#geo-text-shadow)">{lbl}</text>
+                <text x="0" y="-2" font-family={fonts::ANNOTATION_HANDWRITTEN} font-size="44" font-style="italic" font-weight={fonts::ANNOTATION_HANDWRITTEN_WEIGHT} fill={colors::TEXT_HERO} text-anchor="middle">{lbl}</text>
                 <line x1={format!("{:.2}", -half_w)} y1="10" x2={format!("{half_w:.2}")} y2="10" stroke="#ffffff" stroke-width="2.0" opacity="0.82" />
             </g>
         ));
@@ -529,7 +529,7 @@ pub fn render_dual_glow_hero_title<'a>(
     let fs = font_size as f64;
     let pref_w = estimate_display_text_width(prefix, fs);
     let base_w = estimate_display_text_width(base, fs);
-    let gap = fs * 0.28;
+    let gap = fs * 0.48;
     let total_w = pref_w + gap + base_w;
 
     // Smoothly shift `base` rightward as `prefix` slides in so the pair stays centered on `cx`
@@ -833,7 +833,8 @@ pub fn render_animated_leaderboard<'a>(
     let panel_h = header_h + rows.len() as f64 * row_h + 26.0;
     let bar_max_w = panel_w - 310.0;
 
-    let mut row_nodes = Vec::with_capacity(rows.len());
+    let mut base_rows = Vec::with_capacity(rows.len());
+    let mut hi_rows = Vec::with_capacity(2);
     for row in rows {
         let cur_rank = row.start_rank as f64 + (row.end_rank as f64 - row.start_rank as f64) * climb_p;
         let ry = top_y + header_h + cur_rank * row_h;
@@ -850,9 +851,25 @@ pub fn render_animated_leaderboard<'a>(
             colors::TEXT_HERO
         };
         let bar_op = if row.highlighted { "0.96" } else { "0.52" };
+        let row_bg = if row.highlighted {
+            svgr!(
+                <rect
+                    x={format!("{:.2}", panel_x + 12.0)}
+                    y={format!("{:.2}", ry + 4.0)}
+                    width={format!("{:.2}", panel_w - 24.0)}
+                    height={format!("{:.2}", row_h - 8.0)}
+                    rx="0"
+                    fill="#0d3a62"
+                    opacity="0.95"
+                />
+            )
+        } else {
+            Svgr::empty()
+        };
 
-        row_nodes.push(svgr!(
+        let node = svgr!(
             <g>
+                {row_bg}
                 <text
                     x={format!("{:.2}", panel_x + 26.0)}
                     y={format!("{:.2}", ry + 38.0)}
@@ -880,7 +897,12 @@ pub fn render_animated_leaderboard<'a>(
                     text-anchor="end"
                 >{row.value_label}</text>
             </g>
-        ));
+        );
+        if row.highlighted {
+            hi_rows.push(node);
+        } else {
+            base_rows.push(node);
+        }
     }
 
     svgr!(
@@ -912,7 +934,8 @@ pub fn render_animated_leaderboard<'a>(
                 stroke-width="1.2"
                 opacity="0.22"
             />
-            {row_nodes}
+            {base_rows}
+            {hi_rows}
         </g>
     )
 }

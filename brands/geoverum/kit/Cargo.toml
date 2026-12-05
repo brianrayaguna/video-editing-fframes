@@ -45,5 +45,10 @@ name = "visual_audit"
 path = "examples/visual_audit/main.rs"
 required-features = ["showcase", "three_d"]
 
+[[example]]
+name = "mechanics_showcase"
+path = "examples/mechanics_showcase/main.rs"
+required-features = ["showcase"]
+
 [lints]
 workspace = true
