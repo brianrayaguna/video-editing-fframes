@@ -1,6 +1,6 @@
 //! Typed Choreography DSL & Anti-Slop Craft Primitives for Geoverum (`fframes-geoverum-kit`).
 //!
-//! Encodes Geoverum's 30 FPS corpus craft directly in Rust's type system so episodes cannot fall
+//! Encodes Geoverum's 30 FPS studio craft directly in Rust's type system so episodes cannot fall
 //! back to lazy opacity fades, clamped/skating map labels, or continuously floaty cameras:
 //! - Three explicit text planes (`MapSurface3D`, `AnchoredCallout`, `ScreenHero`)
 //! - Mandatory kinetic entrances & motivated exits (no `OpacityFadeOnly`)

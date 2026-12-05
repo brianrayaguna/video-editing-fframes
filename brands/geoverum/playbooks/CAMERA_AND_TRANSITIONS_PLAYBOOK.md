@@ -1,22 +1,22 @@
 # Geoverum Camera, Smooth Kinematics & Transitions Playbook
 
-Calibrated from full 30 FPS telemetry across the 20-video Geoverum reference corpus (**43,744 frames**) and 1:1 Skia Metal rendering benchmarks.
+Authoritative camera kinematics, true-3D drone physics, optical morphs, and transition standards for Geoverum `1080×1920 @ 30 FPS` productions.
 
 ---
 
 ## 1. Single-Take Cartographic Flight & Smoothness Regimes
 
-Across the 20-video corpus (`60–103s` per episode), hard cuts remain deliberate (median `5.0–8.5` cuts; range `0–26`). Geography and visual world shifts perform the narrative work of cuts while camera inertia keeps the viewer spatially oriented:
+Keep hard cuts deliberate (target `5–6` cuts per 60–98s episode; `0–1` in pure single-take stories, higher only in sitcom/archival hybrids). Geography, optical rack-focus wipes, and visual world shifts perform the narrative work of cuts while camera inertia keeps the viewer spatially oriented:
 
-- **~63.4% Calm Living Creep (`0.25–1.5 px/frame`):** Median camera speed **`0.55 px/frame`** (`P10–P90: 0.27–1.25 px/f`). Even during reading holds, the camera **must never freeze dead-static**: combine continuous slow 3D zoom-in/zoom-out (`4–12%` distance glide per 3s beat), gentle orbital azimuth/elevation sweep (`3–10°`), and subtle `1.00× → 1.07×` multi-plane parallax zoom on 2D cutaways. Hard craft rule: **`camera_always_moving`** forbids `>= 45` consecutive frames (`1.5s`) below `0.05 px/f`.
-- **~21.4% Slow Cinematic Drift (`1.0–6.0 px/frame`):** Smooth pans along coastlines, mountain ranges, borders, or moving airliners/ships.
-- **~17.6% Fast Geographic Swooshes (`>= 6.0 px/frame`):** Punchy inter-regional flights and logarithmic optical zooms (corpus median swoosh duration **`9.0 frames / 300ms`**, `P10–P90: 3–35f`, long trans-continental sweeps `45f`; `P90` velocity `9.83 px/f`, extreme dives `18.2 px/f`).
+- **~56.7% Calm Living Creep (`0.25–1.5 px/frame`):** Target median camera speed **`0.58 px/frame`** (`0.29–1.09 px/f`). Even during reading holds, the camera **must never freeze dead-static**: combine continuous slow 3D zoom-in/zoom-out (`4–12%` distance glide per 3s beat), gentle orbital azimuth/elevation sweep (`3–10°`), and subtle `1.00× → 1.07×` multi-plane parallax zoom on 2D cutaways. Hard craft rule: **`camera_always_moving`** forbids `>= 45` consecutive frames (`1.5s`) below `0.05 px/f`.
+- **~22.7% Slow Cinematic Drift (`1.0–6.0 px/frame`):** Smooth pans along coastlines, mountain ranges, borders, or moving airliners/ships.
+- **~20.6% Fast Geographic Swooshes (`>= 6.0 px/frame`):** Punchy inter-regional flights and logarithmic optical zooms (target `~25` swooshes/episode, `P90` velocity `10.7 px/f`, core swoosh duration `9.0f / 300ms`).
 
 ### Smoothness & Jerk Ceiling (Zero Robotic Start-Stop)
-Measured second-order finite-difference acceleration (`jerk = |a[t] - a[t-1]|`) across all 20 reference videos establishes strict smoothness invariants:
-- **Hold-Regime Jerk:** Median **`0.03 px/f²`** (`P10–P90: 0.019–0.031 px/f²`). Hard craft ceiling: **`<= 0.05 px/f²`** (verified by `verify_craft.py` rule `camera_smooth_jerk_hold`).
-- **Overall Jerk:** Median `0.055 px/f²`; **Swoosh-Regime Jerk:** Median `0.43 px/f²` (`P10–P90: 0.22–1.03 px/f²`).
-- **Swoosh Symmetry (`peak_norm_t`):** Median **`0.471`** — smooth symmetric C1 bell velocity profile rather than jarring snap-starts.
+Second-order finite-difference acceleration (`jerk = |a[t] - a[t-1]|`) enforces strict smoothness invariants:
+- **Hold-Regime Jerk:** Target **`<= 0.030 px/f²`** (`0.020–0.040 px/f²`). Hard craft ceiling: **`<= 0.05 px/f²`** (verified by `verify_craft.py` rule `camera_smooth_jerk_hold`).
+- **Overall Jerk:** Target `0.055 px/f²`; **Swoosh-Regime Jerk:** Target `0.43 px/f²` (`0.22–1.03 px/f²`).
+- **Swoosh Symmetry (`peak_norm_t`):** Target **`0.48`** — smooth symmetric C1 bell velocity profile rather than jarring snap-starts.
 
 ---
 
@@ -46,28 +46,34 @@ Never drive multi-waypoint camera tours with piecewise `smootherstep01` segments
 
 ## 4. Transition & Cut Decision Matrix
 
-Every transition must carry causal narrative meaning and respect the corpus **`1.93s` median pattern-interrupt cadence** (`1.35–2.61s` core range; `~20.5/min`), where **color-world shifts (`14.5/video`)** and **camera swooshes (`22.5/video`)** outnumber hard cuts (`5.0/video`):
+Every transition must carry causal narrative meaning and sustain a **`1.935s` pattern-interrupt cadence** (`1.40–2.49s` target range; `~21.3/min`; first hook interrupt around **`0.53s`**), where **camera swooshes (`~25/episode`)** and **color-world shifts (`~14/episode`)** vastly outnumber hard cuts (`~5–6/episode`):
 
 | Narrative Situation | Chosen Transition / Cut | Timing (30 FPS) | When NOT to Use |
 | --- | --- | --- | --- |
 | **Traveling along the same map / ocean** | **C1 Whip-Swoop (`Drone3dRig`)** | `9–16f` punchy (`45f` ocean) | Switching to an unrelated continent with no spatial continuity |
-| **Same location, different historical era or data world** | **9f White-Bar Continuity Wipe (`18px` bar, `R↔L`)** | `9f` (`300ms`, peak `u ≈ 0.72`) | Camera location changed (breaks spatial lock) |
+| **Same location, different historical era or data world** | **9–12f White-Bar Continuity Wipe (`18–26px` bar, `R↔L`)** | `9–12f` (`300–400ms`, peak `u ≈ 0.72`) | Camera location changed (breaks spatial lock) |
+| **Updating entire continental state with zero hard cuts** | **Foreground Prop / Emblem Rack-Focus Shallow-DoF Wipe** | `12f` in (`30px` bokeh) / `11f` out | When underlying map must stay crisp simultaneously |
+| **Switching 3D oblique sea → 2D bathymetric cutaway** | **3D-Horizon-Pitch Morph + Radial Water Whip-Zoom Exit** | `17f` pitch morph / `15f` radial exit | Horizontal-only border comparisons |
+| **Opening a 15th–18th c. colonial/legend chapter** | **Radial Fractal Ink-Bleed + 3D Lit Book Page Curl** | `13–37f` ink bleed / `16f` page curl | 20th-century disasters or live modern data |
+| **Jumping into a 19th–20th c. archival tragedy/crisis** | **Vertical 35mm Sprocket Film-Strip Roll + Gate Dive** | `24–26f` reel roll + `14f` gate dive | 15th-century exploration stories |
+| **Bridging multi-century map eras softly** | **Soft Feathered Dark Shadow-Curtain Sweep** | `10–12f` curved dark shadow sweep | Instant impact verdicts |
+| **Macro continent → real aerial ground detail** | **Convex Magnifying-Glass Portal Dive / Pinch-to-Zoom Hand** | `12f` lens portal / `38f` pinch gesture | Non-physical abstract boundaries |
 | **Leaving a historical archival map back to modern satellite** | **Full-Bleed Archival Page Swipe (`1080×1920`)** | `10f` peel-in / `6–10f` swipe-off | Never shrink into a floating paper card over the map |
-| **Comparing 2–3 states simultaneously at hook** | **-7.5° Diagonal Split-Screen** | `10f` in / `12f` collapse out | Dense mid-video geographic tours (>3 entities crowd 9:16) |
-| **Switching dimension (3D Map ↔ 2D Depth Cross-Section / Radar / Micro-Scene)** | **Hard Cut or 8f Radial Iris Ink-Blot Wipe** | `0f` cut or `8f` iris wipe | Gradual crossfades (causes muddy ghosting) |
+| **Comparing 2–3 states simultaneously at hook** | **-7.5° Diagonal or 50/50 Vertical Split-Screen** | `10f` in / `10–12f` collapse out | Dense mid-video geographic tours (>3 entities crowd 9:16) |
+| **Delivering a disqualifying lock / comedic pivot** | **1f Padlock Crimson World Slam / 1f VHS Glitch Freeze (`||`)** | `1f` snap synced `0f` to lock/scratch | Gradual explanatory beats |
 | **Exposing flat-map distortion as a straight spherical line** | **2D Mercator → 3D Globe Fold** | `24f` (`800ms`) | Local city/town stories |
 | **Rejecting false assumptions while diving forward** | **15f Camera Fly-Through Icon Exit** | `15f` (`1.0x → 6.5x`) | Static reading holds |
-| **Map climax → real-world aerial drone photograph** | **6f Specular Lens-Flare Flash Cut** | `6f` (`200ms`, peak `f+3`) | Arbitrary B-roll without spatial alignment |
+| **Map climax → real-world aerial drone photograph** | **6f Specular Lens-Flare Flash Cut / 16:9 Mirrored-Blur Cut** | `6f` (`200ms`) or hard reality cut | Arbitrary B-roll without geographic grounding |
 
 ---
 
 ## 5. Signature Territory Block & Environmental Mechanics
 
-Select **2–3 signature mechanics per episode** (minimum 4 distinct visual mechanics across beats, avoiding 60s of uniform orbiting map):
+Select **2–4 signature mechanics per episode** (minimum 4 distinct visual mechanics across beats, avoiding 60s of uniform orbiting map):
 
-1. **Organic Fractal / Ink-Bleed Expansion (`20f` reveal; `13f` merge):** Turbulent radial spread (`#geo-organic-edge`) carrying a crisp `2.5–3.2px` white coastline rim and grounded bottom-right drop shadow.
-2. **Organic Flag-Masked Cutout + 6f Material Morph (`15f` in; `6f` morph):** Flag fills inside country geometry, then morphs smoothly into solid semantic hue.
-3. **Staggered Multi-Province Cascade (`1.7f/province`):** Rapid geographic wave illuminating administrative sub-units (`#2b6fbe → #6999cd`) with `1.5px` `#d8e84a` internal borders.
-4. **Hand-Drawn Oval Lasso (`12f` draw / `12f` retract):** White or golden glowing ellipse (`stroke-dashoffset`) circling a corridor or anomaly.
-5. **2D Cross-Section Strata & Comparison Divider:** Clean side-profile bathymetric trench, soil root zone, or altitude clearance chart with a vertical golden comparison bar.
-6. **Environmental State Morphs:** Winter sea-ice crystallization (`20f`), flood recession (`-48°` blue hatch), red/blue police siren strobe (`10f/color`), and storm/dust cloud sweeps.
+1. **Organic Fractal / Cellular Ink-Bleed Expansion (`13–20f` reveal; `75f` cellular creep):** Turbulent radial spread (`#geo-organic-edge`) carrying crisp rims, `4–6f` white activation flashes before regional choropleth settle, or Perlin-noise settlement islands creeping past straight treaty meridians (*Brazil*).
+2. **Volumetric Fog-of-War Discovery Canopy (`30f` radial burst):** Dark-slate clouds (`#2f3c4c`) dynamically eroded along explorer ship paths before bursting open to unveil newly discovered continents (*Brazil*).
+3. **High-Impact Rupture & Frontline VFX:** `20f` horizontal pitch-black tectonic chasm + extruded 3D prism shards, 4-octave incandescent molten-fire frontline seams (*Virginia*), `4f` crimson-to-electric-blue barrier fusion snaps (*Dingo Fence*), and `1f` padlock blood-crimson isolation slams (*Caspian Sea*).
+4. **360° Hatched Radar Sweep & Continent Scale Transplant (`38f` sweep + `65f` slide):** Clockwise radius arm painting a 45°-hatched emptiness disc with a transplanted reference continent sliding inside (*Tristan da Cunha*).
+5. **Tactile Map Interactions & Synchro Clusters:** Opposing human hands deforming dashed border splines (*Saint Martin*), `36f` synchronized multi-clock rollback vs red-padlocked frozen provinces under snow (*Time Zones*), `40f` radial constellation chord webs (*Tristan*), and river salt-cube conveyors (*Caspian Sea*).
+6. **Environmental State Morphs:** Winter sea-ice crystallization (`20f`), storm rain + 1f lightning flash, NOAA SST thermal plumes, rising 3D atmospheric heat arrows -> `33f` scorched bronze inferno burn-in (*El Niño*), flood recession (`-48°` blue hatch), and police siren strobes.

@@ -1,6 +1,6 @@
 # Geoverum Storytelling, Copywriting & Creative Mindset Playbook
 
-Distilled from verbatim OCR script analysis and full 30 FPS choreography across the **20-video Geoverum corpus (43,744 frames)**.
+Narrative architecture, spoken-rhythm copywriting, caption choreography, and 6-axis episode differentiation standards for Geoverum productions.
 
 > **Core Mission:** Every Geoverum episode must feel unmistakably from the same high-craft cartographic studio **while never feeling like a copy-pasted template**. Pair this playbook with [PSYCHOLOGY_CREATIVITY_AND_VIRALITY_PLAYBOOK.md](PSYCHOLOGY_CREATIVITY_AND_VIRALITY_PLAYBOOK.md) and [AI_END_TO_END_CONCEPT_PIPELINE_PLAYBOOK.md](AI_END_TO_END_CONCEPT_PIPELINE_PLAYBOOK.md).
 
@@ -23,24 +23,25 @@ Geoverum never treats geography as a dry encyclopedia entry. Every episode begin
 
 ---
 
-## 2. Five Narrative Archetypes (Rotate — Never Repeat One Formula)
+## 2. Six Narrative Archetypes (Rotate — Never Repeat One Formula)
 
 | Archetype | Hook Strategy (`0–5s`) | Structural Spine | Reference Examples |
 | --- | --- | --- | --- |
-| **A. False Equivalence / Name Untangler** | Expose a universal naming/category myth (*"not this chili — this Chile"* / *"Most people think..."*) | Macro definition → Sub-unit breakdown → Hero spotlight → Historical/etymological origin twist | *Holland vs Netherlands*, *UAE/Dubai/Abu Dhabi*, *Why Chile Is So Long* |
-| **B. Scale Paradox & Projection Twist** | Break distance/height intuition (*"actually just 2 miles apart"* / *"closest to space? Simple... or maybe not"*) | False intuitive guess → Reframe geometry (3D globe / geoid bulge / polar flip) → Human/physical proof → Mind-bending payoff | *Closest to Space*, *Longest Swim*, *Diomede Islands* |
-| **C. Cartographic Mystery Detective** | Zoom into an anomaly (*"why do planes avoid this zone?"* / *"why does the line zigzag?"*) | Visual mystery hook → 3 numbered causal pillars (`Firstly / Secondly / Finally`) or historical chapter dive → Engineering/historical resolution | *No-Fly Over Tibet*, *Why No Bridge Europe–Africa*, *Märket Island* |
-| **D. Hidden System / Invisible Rule** | Reveal order inside apparent chaos (*"why planes follow this narrow path"* / *"invisible line no animal crosses"*) | Single hero moving object → Exponential pull-out revealing swarm/corridor → Physical engine (`Jet Stream` / `deep sea trench`) → Coordination payoff | *Atlantic Jet Stream*, *Wallace Line*, *Why Time Zones Look Strange* |
-| **E. Human vs Nature Crisis & Megaproject** | Open on a bold physical intervention (*"giant wall from Canada to Texas — not concrete or steel, trees"*) | Geographic baseline → Human disruption (`plowing prairie grass`) → Crisis climax (`Black Blizzards`) → Engineered geographic solution | *Great Plains Shelterbelt*, *Population of the USA* |
+| **A. False Equivalence / Name Untangler** | Expose a universal naming/category myth (*"not a sea, but a lake"* / *"48 countries — what's the difference?"*) | 4-Objection Stack or Macro taxonomy → Disqualifying rule / mnemonic breakdown → Etymological/geological origin → Complete synthesis or bookend loop | *Holland vs Netherlands*, *UAE*, *Chile*, *Asia's Regions*, *Caspian Sea* |
+| **B. Scale Paradox & Projection Twist** | Break distance/height/time intuition (*"actually just 2 miles apart"* / *"Canada & USA time zones shattered on Nov 1"*) | Baseline normality or false intuitive guess → Twin opposite paradoxes (`Calgary–Destin` vs `Vancouver–Seattle`) → Causal mechanism proof → Mind-bending payoff | *Closest to Space*, *Longest Swim*, *Diomede*, *Time Zones Canada–USA* |
+| **C. Cartographic Mystery Detective** | Zoom into an anomaly (*"France & Netherlands share a land border"* / *"Brazil started with this line in mid-Atlantic"* / *"why did Virginia split?"*) | Visual anomaly hook → Historical era chapter dive (parchment / 35mm film) → Human/economic causal driver → Modern map resolution | *No-Fly Tibet*, *Gibraltar*, *Märket*, *Brazil Borders*, *Saint Martin*, *Virginia Split* |
+| **D. Hidden System / Invisible Rule** | Turn invisible forces into a concrete object (*"imagine a giant natural fan stopped working"*) | Surreal object analogy → Mechanism seesaw (Trade winds / Jet Stream / Trench) → Historical shock proof (`1876` famine) → Present/future escalation (`NASA Worldview → 2027`) | *Atlantic Jet Stream*, *Wallace Line*, *Time Zones*, *Super El Niño* |
+| **E. Human vs Nature Crisis & Megaproject** | Open on a bold physical intervention or schema gag (*180° upside-down Australia* + magnifying-glass fence discovery) | Geographic starting point + species/threat blueprint profile → Human disruption (`sheep` / `plowing`) → Escalating losses → Engineered barrier payoff | *Great Plains Shelterbelt*, *Population of the USA*, *Australia's Dingo Fence* |
+| **F. Satirical Micro-History / Boom-to-Bust** | Open with surreal human absurdity (15s 2D presidential sitcom cold-open or real hand pinch-to-zoom into 235-person rock) | Disbelief pivot (`1f` VHS pause / Napoleon twist) → Rapid rise or isolation mechanics → Mid-video comic skit or reality drone check → Discoverable visual stinger ending | *Nauru Island*, *Tristan da Cunha* |
 
 ---
 
-## 3. Copywriting Craft & Spoken Rhythm (20-Video Calibrated)
+## 3. Copywriting Craft & Spoken Rhythm
 
-Measured directly from Apple Vision OCR across the 20-video corpus (`60–103s`, **`175–217 WPM`**, median **`192.5 WPM`**):
+Target **`60–103s`** runtime at **`180–215 WPM`** (standard **`195 WPM`**, `~90%` active speech with crisp **`0.5s`** breathing gaps):
 
 ### A. Phrase Chunking Law
-- Slice narration into **`2–5 word` rhythmic caption phrases** (corpus median **`3.0 words`**, **`1.0s`** dwell time).
+- Slice narration into **`2–5 word` rhythmic caption phrases** (target **`3.0 words`**, **`1.0s`** dwell time).
 - Break strictly at **natural spoken clause boundaries**; never leave orphaned prepositions.
 - **Zero trailing periods** on captions; preserve `?` and `...` strictly for suspense or ironic pivots.
 - Interleave short **1–3 word punch-clauses** (*"Simple... or maybe not"*, *"Just kidding"*, *"Look"*, *"But that's wrong"*, *"It worked"*) between explanatory lines to snap attention.
@@ -51,22 +52,22 @@ Never let exposition run flat for more than 12 seconds without opening or paying
 - **Causal Escalation:** `"There are three main reasons..."`, `"Firstly... Secondly... Finally..."`, `"So how did..."`, `"And how did this..."`
 - **Visual Direction Cues:** `"Look"`, `"Let's take a look"`, `"And if we look at a flight radar..."`, `"To put it in perspective..."`
 
-### C. Closing Line Rule (Zero Generic CTA)
-Geoverum videos **never** end with *"Like and subscribe for more!"*. Lock the final frame onto the sharpest conceptual payoff or visual exclamation point:
-- *"making Ecuador the closest country to space"* (3D globe comparing Everest vs Chimborazo)
-- *"on a globe we can clearly see a perfectly straight line — about 20,000 miles"* (flat route folding onto 3D sphere)
-- *"western cities like Kashgar are still dark at 10 AM"* (night-split over western China)
-- *"making the project economically unfeasible"* (`Economically Unfeasible` crimson/white lock)
+### C. Closing Line & Visual Stinger Rule (Zero Generic CTA)
+Geoverum videos **never** end with *"Like and subscribe for more!"*. Lock the final 3–5 seconds onto a conceptual exclamation mark, exact visual bookend, or discoverable visual stinger that drives comments and rewatches:
+- **Conceptual / Bookend Proof:** *"on a globe we can clearly see a perfectly straight line — about 20,000 miles"* (3D sphere); *"geographically, it's a giant lake"* (exact opening Eurasia framing + yellow `LAKE` pop, *Caspian*); *"So, now you know"* (full 6-region continental pullback, *Asia*).
+- **Discoverable Visual Stinger:** *"No questions asked"* while a `13f` 3D hinged Nauru passport opens revealing `Background check: SKIPPED` on a slow readability push-in (*Nauru*); *"So let's just not give them any dragons"* punctuated by a roaring overhead 3D dragon flyover (*Tristan da Cunha*).
 
 ---
 
 ## 4. Caption-to-Visual Choreography
 
 1. **Anticipatory Visual Lead (`-2 to -4 frames`):** Trigger key map highlights, sweeps, and camera dives `2–4 frames` ahead of the spoken keyword so the eye arrives right as the ear hears the noun.
-2. **Literal Visual Embodiment:** Every physical verb in narration triggers a literal graphic action (*`"stretching at the equator"`* → horizontal arrows stretch 3D Earth; *`"blocking out the sun"`* → dust wall engulfs screen; *`"trees"`* → crimson barrier morphs into glowing emerald forest).
-3. **Dual Caption Safe-Band Discipline:**
-   - **Default Band (`Y = 71.47%` / `~1372px`):** Verified across 9/10 new videos (`71.29%–71.72%`).
-   - **Alt-Low Band (`Y = 76.7%–80.75%` / `1470–1550px`):** Use only when wide horizontal timelines or full-height vertical stacks occupy the lower-mid frame (*Time Zones*, *Diomede*).
+2. **Literal Visual Embodiment:** Every physical verb in narration triggers a literal graphic action (*`"stretching at the equator"`* → arrows stretch 3D Earth; *`"literally split the country"`* → 20f black chasm rips USA with 3D shards; *`"the water here is salty"`* → glass salt shaker shakes crystals over sea; *`"turned their clocks back"`* → 11 clocks wind counter-clockwise under falling snow).
+3. **Dual Caption Safe-Band & Skit Suppression Discipline:**
+   - **Default Band (`Y = 71.44%` / `~1372px`):** Standard lower-third position across all cartographic and cutaway worlds.
+   - **Alt-Low Band (`Y = 76.7%–80.75%` / `1470–1550px`):** Use only when wide horizontal timelines or full-height vertical stacks occupy the lower-mid frame (*Diomede*).
+   - **Diegetic Skit Suppression:** Hide bottom narrator subtitles completely whenever 2D character skit dialogue captions (with overhead pointer stems) take over (*Tristan*, *Nauru*).
+   - **Polar Ice Guard:** Protect white subtitles against bright white Antarctica whenever wide global framings drop the South Pole into the bottom 25%.
 
 ---
 

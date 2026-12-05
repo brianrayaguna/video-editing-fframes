@@ -6,7 +6,7 @@
 
 ## 1. Documentary Editing & Design Principles
 
-Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editorial cartographic journalism, `impeccable`, and `emil-design-eng`:
+Core documentary editing and visual restraint standards for Geoverum productions:
 
 ### A. Visual Restraint & Single-Focus Hierarchy (`distill`)
 - **One visual argument per beat.** Every graphic on screen must illustrate the current spoken sentence. If the viewer understands the beat without a widget, delete the widget.
@@ -14,7 +14,7 @@ Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editoria
 - **Progressive disclosure & focal cap.** Reveal geography and text sequentially ahead of the narrator's voice (`-2` to `-4f` lead), keeping **at most 3 focal callouts** active per beat (`<= 6` total background labels).
 
 ### B. Color Discipline — "The Highlighter Rule" (`colorize`)
-- **Muted base (`80–85%` of frame):** Keep the Satellite World grounded (median luma `~85.6`, sat `~0.56`, cool ocean shadows) so geography recedes cleanly.
+- **Muted base (`80–85%` of frame):** Keep the Satellite World grounded (target luma `~89.7`, sat `~0.574`, cool ocean shadows) so geography recedes cleanly; for micro-islands (`<50 km²`), isolate via `#040d14` Abyss Spotlight.
 - **One semantic accent hue (or opposing semantic pair) per beat:** Never scatter rainbow accents across one shot.
   - Warm Orange (`#e8962e`) vs Cool Cyan (`#8cc4f0`) → opposing territories across straits or borders
   - Cobalt / Ice-Cyan (`#2b6fbe` / `#6999cd` / `#baebfd`) → primary nation, multi-province breakdown, sub-province isolation
@@ -26,9 +26,9 @@ Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editoria
 - **Typography separates by scale (`2.7×` hero-to-sub median), weight, and light — NEVER by bloated SaaS cards, HUD pills, or cartoon black outlines.**
   - **Territory Labels:** Use dark tonal-in-fill ink (`#b83b0a` / `#1842b8`) only on bright opaque matte fills; over semi-transparent polygons on realistic shaded satellite terrain, use bold pure white (`#ffffff`, `Montserrat Black`) with soft tinted drop shadow so labels remain legible.
   - **Naked Neo-Grotesque Titles (`Inter 18pt` / `Montserrat` `800`/`900`):** Fused to the map via soft tinted drop shadow or normal-composited 3-octave Deep Glow.
-  - **Historical Era Chapters:** Pure white (`#ffffff`) + bright gold (`#ffe680`) / cyan editorial typography over deepened sculpted parchment (`sea ~#506466`); zero washed-out cream text, zero horizontal decorative rules beneath headings, and zero dark blur smudge ovals behind titles.
-  - **Editorial Highlighter Tape:** Sharp `0px`-corner (`rx=0`, zero stroke) `#ebf832` ribbon with `#262820` `Inter 18pt` text wiping open over `13 frames`.
-  - **Editorial Subtitles:** `Roboto` Medium (`500`, `48px`, `Y = 71.47%` default or `80.75%` alt-low), 3–4 frame fade-in, 0-frame hard cut-out, zero pill box.
+  - **Historical Era Chapters:** Pure white (`#ffffff`) + bright gold (`#ffe680`) / cyan editorial typography over deepened sculpted parchment (`sea ~#587878`); or framed antique cream storybook covers (`#efe1c6`) paired strictly with `>= 10:1` dark espresso serif ink (`#4a321f`). Zero washed-out cream text over pale paper, zero decorative divider rules under modern map titles, and zero dark blur smudge ovals behind titles.
+  - **Editorial Highlighter Tape & Choropleth Tags:** Sharp `0px`-corner (`rx=0`, zero stroke) `#ebf832` ribbon (`13f` wipe) or solid color-matched region tape (`#080808` matte charcoal for landforms). Compact borderless dark-translucent map-pin chips (`#1a1d1f @ 82%`, `rx=8`, zero neon border) are permitted strictly when 6+ simultaneous city/clock labels sit over colorful choropleths (*Time Zones*).
+  - **Editorial Subtitles:** `Roboto` Medium (`500`, `46–48px`, `Y = 71.44%` default or `80.75%` alt-low), 3–4 frame fade-in, 0-frame hard cut-out, zero pill box. Suppress bottom narrator subtitles during 2D character comedy skits with overhead captions; guard against white Antarctica ice entering the `Y = 1372px` subtitle band.
 - **Monospace is NOT a costume.** Never use `IBM Plex Mono` for decorative labels, headers, or fake coordinates.
 
 ### D. Tactile Grounding & 5-Modality Discipline (`craft-floor`)
@@ -53,6 +53,7 @@ Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editoria
 8. **NEVER evaluate `Drone3dRig::evaluate` per frame inside `render_frame`** (causes `O(N²)` scaling). Always precompute `BakedCameraPath` once via `OnceLock` and query `pose(frame_1idx)` in `O(1)`.
 9. **NEVER paste small floating rectangular paper cards over maps.** Use full-bleed `1080×1920` `render_full_bleed_archival_page_swipe` for archival cutaways.
 10. **NEVER place oversized dark blur smudge ovals (`<ellipse fill="#18120c" ... filter="url(#geo-glow-wide)">`) or horizontal decorative divider rules behind/beneath titles (`NO_DARK_SMUDGE_BACKING`, `NO_TITLE_DIVIDER_LINES`).** Ground the underlying map grade deeper so naked crisp typography pops cleanly on its own.
+11. **NEVER ship unverified on-map spelling mismatches, crowded micro-state label collisions, or unguarded white-on-white polar subtitles (`L028`).** Cross-check every on-map proper noun against the spoken script, stagger dense micro-state clusters (e.g. Levant/Gulf), and protect `Y = 1372px` subtitles whenever white Antarctica fills the bottom frame band.
 
 ---
 

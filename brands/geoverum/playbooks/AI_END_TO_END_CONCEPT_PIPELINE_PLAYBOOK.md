@@ -1,6 +1,6 @@
 # Geoverum End-to-End AI Concept-to-Render Production Pipeline
 
-Deterministic **7-stage workflow** for generating an original, studio-grade Geoverum episode from a raw topic prompt—translating empirical 20-video telemetry into repeatable execution.
+Deterministic **7-stage workflow** for generating an original, studio-grade Geoverum episode from a raw topic prompt—translating Geoverum's visual, motion, camera, and audio standards into repeatable execution.
 
 ---
 
@@ -18,8 +18,8 @@ Write the episode specification conforming to `brands/geoverum/schemas/episode_s
 2. Fill `psychology_architecture`:
    - `curiosity_gap_hook_0_4s`: exact visual + verbal contradiction in frames `1–120`.
    - `open_loops`: 2–3 nested questions spanning Act I → Act II → Climax.
-   - `pattern_interrupt_target_s`: `~1.93s` (`1.35–2.61s`) via color-world shifts, camera swooshes, and modality switches.
-   - `creative_operators`: choose 2–3 from `literal_visual_pun`, `scale_transplant`, `dimensional_cutaway`, `projection_flip`, `humanized_micro_scene`.
+   - `pattern_interrupt_target_s`: `~1.935s` (`1.40–2.49s`, first hook hit `~0.53s`) via color-world shifts, camera swooshes, optical DoF wipes, and modality switches.
+   - `creative_operators`: choose 2–3 from `literal_visual_pun`, `scale_transplant`, `dimensional_cutaway`, `projection_flip`, `humanized_micro_scene`, `surreal_tactile_object_on_map`, `kinetic_verdict_stinger`.
 
 ---
 
@@ -33,14 +33,14 @@ Write the episode specification conforming to `brands/geoverum/schemas/episode_s
 
 ## Stage 4 — Modality Assignment & Color/Typography Storyboard
 Walk beat-by-beat through the script (`1.5–2.5s` per visual beat):
-1. Assign **Visual Modality** from `THREE_D_ASSETS_AND_VISUAL_GRAMMAR_PLAYBOOK.md` (3D Satellite Map, 3D Globe, 3D Oblique Mountain, 2D Cross-Section Cutaway, or Live Radar/Micro-Scene).
-2. Assign **Color World & Semantic Pair** (warm `#e8962e` vs cool `#8cc4f0`, crimson `#ff0822` vs emerald `#1ec91e`, or dark/historical parchment contrast).
+1. Assign **Visual Modality** from `THREE_D_ASSETS_AND_VISUAL_GRAMMAR_PLAYBOOK.md` (3D Satellite Map / Abyss Spotlight, 3D Globe, 3D Oblique Mountain, 2D Cross-Section Cutaway via `17f` horizon pitch, Cobalt Blueprint Fact-Sheet / Ranking Plane, Authentic Scientific UI / Reality Letterbox, or Tactile Prop / 2D Sitcom Diorama).
+2. Assign **Color World & Semantic Pair** (13 visual worlds: daylight satellite, Abyss Spotlight `#040d14`, cobalt blueprint `#0858a8`, 6-region choropleth, sculpted parchment + Fog-of-War, framed espresso storybook, 35mm film gate, NOAA thermal / scorched inferno, blood-crimson landlocked slam, or molten conflict frontline).
 3. Assign **Typography Plane & Treatment**:
-   - `MapSurface3D` / `TonalInFill` for country/ridge/ocean names
-   - `AnchoredCallout` (`HighlighterTape` `13f` or `BentLeader45` `5f`) for cities/pins
-   - `ScreenHero` (`ZSlam`, `StateColorMorph`, `CharPop`) for monumental stats (`2.7×–4.34×` subtitle height)
-   - High-contrast archival chapters (`#ffffff` `Montserrat Black` + `#ffe680` / cyan accent, or crisp white `PT Serif`) over darkened sculpted parchment with zero decorative horizontal rules and zero dark blur smudge ovals behind titles.
-4. Retrieve matching 6-frame visual exemplars via `python3 brands/geoverum/exemplars/retrieve_exemplars.py <keywords>`.
+   - `MapSurface3D` / `TonalInFill` for country/ridge/ocean names (`4–6f` white activation flash before regional color settle)
+   - `AnchoredCallout` (`HighlighterTape` `13f`, `rx=0` color-matched region tape, `BentLeader45` `5f`, or `Caveat` handwritten annotations)
+   - `ScreenHero` (`ZSlam`, `DualGlow`, `StateColorMorph`, `RubberStamp7f`, `StrikethroughSwap`, `CharPop`) for monumental stats (`2.0×–4.34×` subtitle height)
+   - Era-matched archival chapters (`#ffffff` + `#ffe680` over darkened sculpted parchment, or `>=10:1` `#4a321f` espresso serif on framed `#efe1c6` storybook pages, or 35mm film gate for 19th–20th c. crises).
+4. Retrieve matching 6-frame visual exemplars from the 34-exemplar bank via `python3 brands/geoverum/exemplars/retrieve_exemplars.py <keywords>`.
 
 ---
 

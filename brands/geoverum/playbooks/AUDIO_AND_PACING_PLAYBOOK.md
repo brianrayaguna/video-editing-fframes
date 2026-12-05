@@ -1,6 +1,6 @@
 # Geoverum Audio, Music, SFX & AV-Sync Playbook
 
-Calibrated from 30 Hz spectral FFT & EBU R128 telemetry across the 20-video Geoverum corpus (**43,744 frames**): median integrated loudness **`-18.6 LUFS`** (new-10 median `-18.8 LUFS`), median LRA **`3.4 LU`**, True Peak ceiling **`<= -1.5 dBFS`**, transient density **`2.55 hits/sec`**, `120–300 Hz` music ducking delta **`-20.0 dB`**, and empirical AV-sync transition pre-lap **`-3.5 frames` (`-117 ms`)**.
+Audio loudness, ducking, AV-sync pre-lap, diegetic world foley, and 3-class SFX mixing standards for Geoverum productions: broadcast-safe gate target **`-18.6 LUFS`** (or **`-14.5 LUFS`** / `1.9 LU` LRA for hot social-platform delivery), True Peak ceiling **`<= -1.5 dBFS`**, transient density **`2.65 hits/sec`**, `120–300 Hz` music ducking delta **`-20.0 dB`**, stereo dialogue correlation **`~0.99`**, and AV-sync transition pre-lap **`-3.5 to -4.0 frames` (`-117 to -133 ms`)**.
 
 ---
 
@@ -15,14 +15,14 @@ Calibrated from 30 Hz spectral FFT & EBU R128 telemetry across the 20-video Geov
 | **Transitions (Whoosh)** | Whip-pans, 9f white wipes, page-peels, fly-throughs | **`-18` to `-21 LUFS`** | Follow flight dir (`±0.25`) | **Pre-lap `3–4 frames` (`-117ms`)** ahead of visual velocity peak so sound pulls the eye. |
 | **Hero Impacts (Max 2–3/video)** | Hook Z-Slam, paradox reversal, massive 3D landing | **`-15` to `-17 LUFS`** | `0.0` | Layer sub weight (`40–100 Hz`) + **mid punch (`300–900 Hz`)** so phone speakers reproduce impact. |
 
-**Master Output Targets:** Integrated **`-18.8` to `-18.2 LUFS`**, LRA **`2.8–4.0 LU`**, True Peak **`<= -1.5 dBFS`** (hard cap `-1.0 dBFS`).
+**Master Output Targets:** Broadcast-safe gate **`-18.8` to `-18.2 LUFS`**, LRA **`2.0–4.0 LU`** (or **`-14.5 LUFS` / `1.8–2.2 LU` LRA** when mastering specifically for hot YouTube Shorts/Reels parity), with strict True Peak **`<= -1.5 dBFS`** (hard cap `-1.0 dBFS` — never allow `+0.1..+0.5 dBFS` inter-sample overs).
 
 ---
 
-## 2. Empirical Audio-Visual Sync Law (`-3.5 Frames` Pre-Lap)
+## 2. Audio-Visual Sync Law (`-3.5 Frames` Pre-Lap)
 
-Cross-correlation of 30 Hz audio transient vectors against 30 FPS visual motion/cut spikes across the reference corpus proves a consistent perceptual law:
-- **Transitions & Swooshes Lead by `3–4 Frames` (`-100` to `-133 ms`):** Start the whoosh/swipe ramp `3–4` frames before the peak visual frame (`av_sync_best_lag_frames` median `-3.5f`). Hearing the air rush *just* before the camera whips makes motion feel effortless and inevitable.
+Maintain strict perceptual timing between audio transients and visual motion peaks:
+- **Transitions & Swooshes Lead by `3–4 Frames` (`-100` to `-133 ms`):** Start the whoosh/swipe ramp `3–4` frames before the peak visual frame (`av_sync_best_lag_frames ≈ -3.5..-4f`). Hearing the air rush *just* before the camera whips makes motion feel effortless and inevitable.
 - **Hard Impacts Land on Contact (`0` to `-1 Frame`):** Z-Slam landings, pin drops, and `×` rejection stamps hit exact frame `0` (never trailing by `> 2 frames`).
 
 ---
@@ -56,8 +56,9 @@ Maintain balance across **`sub_impact` (`20–120 Hz`)**, **`mid_whoosh` (`120�
 | **3D Airliner Flight Arc** | Soft airy high-altitude jet passby (`fade_in 0.25s`, `fade_out 0.45s`) panned along flight corridor | `mid_whoosh` | Span core flight trajectory (`-10` to `-12 dB` below voice) |
 | **Highlighter Tape (`13f`) / Oval Lasso (`12f`)** | Dry felt-tip marker or pencil sketch + soft pop onset | `high_tick_click` | Spans draw duration (`5–13f`) |
 | **3-State Color Morph (`SIMPLE → ?`) / Reject `×`** | Crisp punctuation pop (`.rate(1.15)`) + dry click/muted thud | `sub_impact` + `high` | Lands exact frame `0` of suffix/state flip |
-| **Hero Z-Slam / 2D Cross-Section Depth Drop** | Layered impact (sub + `>300Hz` mid body) | `sub_impact` | Lands exact contact frame (`0f` or `-1f`) |
-| **Natural Phenomena (Ice Freeze, Flood, Sirens)** | Real Foley (*crystalline ice freeze timelapse*, *ice crackle*, *wind*) | Context Foley | High-pass `100–200 Hz`, measure peak dB before gain-staging so Foley never clips or masks voice |
+| **Hero Z-Slam / 2D Cross-Section Depth Drop / Padlock Slam** | Layered impact (sub + `>300Hz` mid body; metallic clank on padlock/iron ball + brief music drop-out) | `sub_impact` | Lands exact contact frame (`0f` or `-1f`) |
+| **35mm Film Gate / Book Curl / Rubber Stamp / Solari Flap** | Authentic mechanical foley (projector clatter, crisp page flip, heavy ink-stamp thud, split-flap clatter, record-scratch on `1f` VHS freeze) | `high_tick_click` + `sub` | Exact physical contact frame (`0f`) |
+| **Diegetic World Foley & Physical Metaphor Props** | Sculpt beat-specific sound worlds: graphite pencil scratch (*Brazil*), fountain-pen nib ASMR (*Saint Martin*), electric fan whir + crack (*El Niño*), treadmill hum + sheep baas (*Dingo*), kitchen salt-shaker rattle + underwater muffle + beach surf (*Caspian*), roaring dragon flyover (*Tristan*) | Context Foley | High-pass `100–200 Hz`, measure peak dB before gain-staging so Foley never clips or masks `-17 LUFS` voice |
 
 > **Peak-Measured SFX Gain-Staging Rule:** Always measure each downloaded SFX WAV's actual `max_volume` (`ffmpeg -af volumedetect`) before setting `.gain_db(...)`. Quiet tactile UI pops mastered around `-16 dBFS` need `-1.5` to `-3.5 dB` trim (NOT `-17 dB`, which buries them), whereas hot `-3 dBFS` mechanical rolls or sub hits need `-12` to `-16 dB` trim so every detail SFX reads crisply on phone speakers without clipping or competing with `-18.6 LUFS` narration.
 

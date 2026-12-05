@@ -1,18 +1,28 @@
 {
   "$schema": "../schemas/sample_analysis.schema.json",
   "brand": "geoverum",
-  "version": "2.0.0",
-  "description": "Multimodal 6-frame motion-strip exemplar bank calibrated across the 20-video (43,744-frame) 30 FPS Geoverum corpus.",
+  "description": "Multimodal 6-frame motion-strip exemplar bank for Geoverum 1080x1920 @ 30 FPS cartographic storytelling.",
   "exemplars": [
     {
       "id": "diagonal_split_hook",
       "title": "Diagonal 3-Way Split-Screen Comparison Hook",
       "source_sample": "the_difference_between_uae_dubai_TIP_4hrzLTk",
       "source_file": "The Difference Between UAE, Dubai & Abu Dhabi 🇦🇪 What Are the Emirates 🤯 [TIP_4hrzLTk].mp4",
-      "frames_30fps": [146, 152, 158, 164, 170, 176],
+      "frames_30fps": [
+        146,
+        152,
+        158,
+        164,
+        170,
+        176
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/diagonal_split_hook.jpg",
       "cinema_axes": {
-        "narrative_intent": ["contradiction_hook", "spatial_comparison", "multi_entity_intro"],
+        "narrative_intent": [
+          "contradiction_hook",
+          "spatial_comparison",
+          "multi_entity_intro"
+        ],
         "camera_regime": "hold_micro_creep_then_reunite",
         "text_plane": "screen_hero",
         "entrance_exit_grammar": "tilted_bar_slide_10f_in_12f_collapse_out",
@@ -37,10 +47,21 @@
       "title": "9-Frame 18px White-Bar Dual-World Continuity Wipe",
       "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
       "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
-      "frames_30fps": [720, 722, 724, 726, 728, 730],
+      "frames_30fps": [
+        720,
+        722,
+        724,
+        726,
+        728,
+        730
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/continuity_wipe_9f.jpg",
       "cinema_axes": {
-        "narrative_intent": ["temporal_shift", "world_mode_switch", "modern_to_historical"],
+        "narrative_intent": [
+          "temporal_shift",
+          "world_mode_switch",
+          "modern_to_historical"
+        ],
         "camera_regime": "locked_shared_camera_continuity",
         "text_plane": "screen_subtitle_persists_above_wipe",
         "entrance_exit_grammar": "asymmetric_late_peaking_9f_white_bar",
@@ -63,10 +84,21 @@
       "title": "13-Frame Editorial Yellow Highlighter Tape Callout",
       "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
       "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
-      "frames_30fps": [284, 289, 294, 300, 310, 322],
+      "frames_30fps": [
+        284,
+        289,
+        294,
+        300,
+        310,
+        322
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/highlighter_tape_wipe.jpg",
       "cinema_axes": {
-        "narrative_intent": ["city_identification", "subregion_callout", "key_term_highlight"],
+        "narrative_intent": [
+          "city_identification",
+          "subregion_callout",
+          "key_term_highlight"
+        ],
         "camera_regime": "calm_micro_creep",
         "text_plane": "anchored_callout",
         "entrance_exit_grammar": "left_to_right_13f_tape_wipe_5f_collapse_exit",
@@ -91,10 +123,21 @@
       "title": "Full-Bleed 1080x1920 Archival Page Swipe-Off Cutaway",
       "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
       "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
-      "frames_30fps": [584, 590, 596, 604, 613, 619],
+      "frames_30fps": [
+        584,
+        590,
+        596,
+        604,
+        613,
+        619
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/archival_page_peel.jpg",
       "cinema_axes": {
-        "narrative_intent": ["historical_decree", "treaty_or_law_citation", "archival_evidence"],
+        "narrative_intent": [
+          "historical_decree",
+          "treaty_or_law_citation",
+          "archival_evidence"
+        ],
         "camera_regime": "full_bleed_archival_world_swipe_to_satellite",
         "text_plane": "screen_hero",
         "entrance_exit_grammar": "full_bleed_1080x1920_diagonal_swipe_off_10f",
@@ -117,10 +160,21 @@
       "title": "Hero Z-Slam Entrance & 8-Frame Reverse Z-Slam Exit",
       "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
       "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
-      "frames_30fps": [1906, 1914, 1922, 1927, 1930, 1933],
+      "frames_30fps": [
+        1906,
+        1914,
+        1922,
+        1927,
+        1930,
+        1933
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/z_slam_and_reverse_exit.jpg",
       "cinema_axes": {
-        "narrative_intent": ["era_landmark", "climax_year_stamp", "chapter_headline"],
+        "narrative_intent": [
+          "era_landmark",
+          "climax_year_stamp",
+          "chapter_headline"
+        ],
         "camera_regime": "slow_drift_or_orbital_settle",
         "text_plane": "screen_hero",
         "entrance_exit_grammar": "12f_or_23f_4.5x_to_1x_slam_8f_reverse_exit",
@@ -143,10 +197,21 @@
       "title": "Staggered Province Cascade with Crisp White Coastline Rim",
       "source_sample": "the_difference_between_holland_and_yIZtQa92Bj4",
       "source_file": "The Difference Between Holland and the Netherlands 🇳🇱 Who Are the Dutch？ 🤯 [yIZtQa92Bj4].mp4",
-      "frames_30fps": [162, 174, 186, 198, 210, 224],
+      "frames_30fps": [
+        162,
+        174,
+        186,
+        198,
+        210,
+        224
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/province_cascade_and_rim.jpg",
       "cinema_axes": {
-        "narrative_intent": ["administrative_breakdown", "regional_split", "territory_reassignment"],
+        "narrative_intent": [
+          "administrative_breakdown",
+          "regional_split",
+          "territory_reassignment"
+        ],
         "camera_regime": "calm_micro_creep",
         "text_plane": "map_surface_3d",
         "entrance_exit_grammar": "1.7f_staggered_province_wave",
@@ -169,10 +234,21 @@
       "title": "Map-Space Perspective Text Riding Camera Roll & Pan-Off",
       "source_sample": "unique_u_s_towns_completely_c1q6jnTsxn8",
       "source_file": "Unique U.S. 🇺🇸 Towns Completely Surrounded by Canada 🇨🇦 [c1q6jnTsxn8].mp4",
-      "frames_30fps": [95, 115, 135, 155, 175, 195],
+      "frames_30fps": [
+        95,
+        115,
+        135,
+        155,
+        175,
+        195
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/map_text_pan_off_and_roll.jpg",
       "cinema_axes": {
-        "narrative_intent": ["geographic_corridor", "border_or_meridian_label", "spatial_tour"],
+        "narrative_intent": [
+          "geographic_corridor",
+          "border_or_meridian_label",
+          "spatial_tour"
+        ],
         "camera_regime": "progressive_roll_and_optical_pullout",
         "text_plane": "map_surface_3d",
         "entrance_exit_grammar": "char_pop_in_natural_camera_pan_off_out",
@@ -195,10 +271,21 @@
       "title": "Per-Character Scale-Pop Stagger & Expansion",
       "source_sample": "the_difference_between_uae_dubai_TIP_4hrzLTk",
       "source_file": "The Difference Between UAE, Dubai & Abu Dhabi 🇦🇪 What Are the Emirates 🤯 [TIP_4hrzLTk].mp4",
-      "frames_30fps": [248, 256, 264, 272, 280, 288],
+      "frames_30fps": [
+        248,
+        256,
+        264,
+        272,
+        280,
+        288
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/acronym_expand_and_char_pop.jpg",
       "cinema_axes": {
-        "narrative_intent": ["acronym_definition", "zone_code_reveal", "punchy_term_intro"],
+        "narrative_intent": [
+          "acronym_definition",
+          "zone_code_reveal",
+          "punchy_term_intro"
+        ],
         "camera_regime": "calm_micro_creep",
         "text_plane": "screen_hero",
         "entrance_exit_grammar": "per_char_4f_pop_1.1f_stagger",
@@ -221,10 +308,21 @@
       "title": "Single Hero Subject to Mass-Fleet Logarithmic Pull-Out Hook",
       "source_sample": "why_planes_follow_this_invisible_tnpjwJ3hcfY",
       "source_file": "Why Planes Follow This Invisible Path Across the Atlantic ✈️ Jet Stream Highway 🌍 [tnpjwJ3hcfY].mp4",
-      "frames_30fps": [12, 18, 24, 34, 70, 108],
+      "frames_30fps": [
+        12,
+        18,
+        24,
+        34,
+        70,
+        108
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/jet_stream_pullout_hook.jpg",
       "cinema_axes": {
-        "narrative_intent": ["macro_pattern_reveal", "swarm_trajectory", "opening_zoom_hook"],
+        "narrative_intent": [
+          "macro_pattern_reveal",
+          "swarm_trajectory",
+          "opening_zoom_hook"
+        ],
         "camera_regime": "continuous_logarithmic_pullout",
         "text_plane": "map_surface_3d",
         "entrance_exit_grammar": "hero_prop_enters_pullout_oval_lasso_12f",
@@ -247,10 +345,21 @@
       "title": "Tonal-In-Fill Country Labels & Organic Ink-Bleed Territory Spread",
       "source_sample": "why_no_bridge_between_europe_yMplWGXdA3Q",
       "source_file": "Why NO Bridge Between Europe and Africa  🌉 The Strait of Gibraltar 🌊 [yMplWGXdA3Q].mp4",
-      "frames_30fps": [132, 138, 144, 156, 206, 218],
+      "frames_30fps": [
+        132,
+        138,
+        144,
+        156,
+        206,
+        218
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/tonal_infill_organic_spread.jpg",
       "cinema_axes": {
-        "narrative_intent": ["opposing_nations", "strait_or_border_confrontation", "geographic_pairing"],
+        "narrative_intent": [
+          "opposing_nations",
+          "strait_or_border_confrontation",
+          "geographic_pairing"
+        ],
         "camera_regime": "slow_cinematic_drift_with_roll",
         "text_plane": "map_surface_3d",
         "entrance_exit_grammar": "organic_ink_bleed_20f_tonal_label_inside_polygon",
@@ -273,10 +382,21 @@
       "title": "15-Frame Camera Fly-Through Icon Exit & State Color Morph",
       "source_sample": "why_usa_built_a_giant_v-LJaB8y438",
       "source_file": "Why USA Built a Giant Wall from Canada to Texas 😱🇺🇸 Great Plains Shelterbelt 🌳 [v-LJaB8y438].mp4",
-      "frames_30fps": [196, 202, 206, 209, 215, 240],
+      "frames_30fps": [
+        196,
+        202,
+        206,
+        209,
+        215,
+        240
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/camera_flythrough_icon_exit.jpg",
       "cinema_axes": {
-        "narrative_intent": ["misconception_rejection", "negation_pivot", "solution_reveal"],
+        "narrative_intent": [
+          "misconception_rejection",
+          "negation_pivot",
+          "solution_reveal"
+        ],
         "camera_regime": "push_in_dive_through_foreground",
         "text_plane": "screen_hero",
         "entrance_exit_grammar": "15f_exponential_scale_past_lens_to_6.5x",
@@ -299,10 +419,21 @@
       "title": "2D Mercator Distortion to True 3D Globe Climax Payoff",
       "source_sample": "what_s_the_longest_distance_6yqQ2N7Yy1Q",
       "source_file": "What’s the Longest Distance to Swim Without Touching Land？🌍 This Route Crosses the Entire Planet!😱 [6yqQ2N7Yy1Q].mp4",
-      "frames_30fps": [1590, 1620, 1650, 1680, 1710, 1770],
+      "frames_30fps": [
+        1590,
+        1620,
+        1650,
+        1680,
+        1710,
+        1770
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/flat_map_to_3d_globe_payoff.jpg",
       "cinema_axes": {
-        "narrative_intent": ["projection_truth_reveal", "climax_payoff", "great_circle_proof"],
+        "narrative_intent": [
+          "projection_truth_reveal",
+          "climax_payoff",
+          "great_circle_proof"
+        ],
         "camera_regime": "orbital_globe_reveal",
         "text_plane": "screen_hero",
         "entrance_exit_grammar": "flat_to_globe_24f_fold_plus_hero_stat_slam",
@@ -325,10 +456,21 @@
       "title": "2D Side-Profile Bathymetric / Altitude Cross-Section Cutaway",
       "source_sample": "why_no_bridge_between_europe_yMplWGXdA3Q",
       "source_file": "Why NO Bridge Between Europe and Africa  🌉 The Strait of Gibraltar 🌊 [yMplWGXdA3Q].mp4",
-      "frames_30fps": [840, 930, 1050, 1170, 1260, 1320],
+      "frames_30fps": [
+        840,
+        930,
+        1050,
+        1170,
+        1260,
+        1320
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/cross_section_cutaway_diagram.jpg",
       "cinema_axes": {
-        "narrative_intent": ["depth_mechanism", "vertical_scale_comparison", "geological_cause"],
+        "narrative_intent": [
+          "depth_mechanism",
+          "vertical_scale_comparison",
+          "geological_cause"
+        ],
         "camera_regime": "2d_vertical_pan_and_split_bar",
         "text_plane": "screen_hero",
         "entrance_exit_grammar": "vertical_pan_plus_gold_divider_split_compare",
@@ -351,10 +493,21 @@
       "title": "Earth-Plane Tilted Headline & 3-State Semantic Color Morph",
       "source_sample": "which_country_is_closest_to_XpYfmHoPEAs",
       "source_file": "Which Country Is Closest to Space？ 🚀 Can Everest Answer 🌋 [XpYfmHoPEAs].mp4",
-      "frames_30fps": [60, 90, 124, 136, 152, 176],
+      "frames_30fps": [
+        60,
+        90,
+        124,
+        136,
+        152,
+        176
+      ],
       "strip_path": "brands/geoverum/exemplars/strips/semantic_color_morph_title.jpg",
       "cinema_axes": {
-        "narrative_intent": ["false_simplicity_twist", "thesis_subversion", "mood_shift"],
+        "narrative_intent": [
+          "false_simplicity_twist",
+          "thesis_subversion",
+          "mood_shift"
+        ],
         "camera_regime": "smooth_globe_drift_with_roll",
         "text_plane": "map_surface_3d",
         "entrance_exit_grammar": "12f_earth_plane_slide_10f_green_yellow_crimson_morph",
@@ -371,6 +524,728 @@
         "Pair color morph with 4f pop of trailing question mark (?) and simultaneous background vignette darkening"
       ],
       "kit_primitive": "fframes_geoverum_kit::craft::render_state_color_morph_title"
+    },
+    {
+      "id": "fog_of_war_discovery_reveal",
+      "title": "Volumetric Fog-of-War Corridor Carve & Radial Continent Unveil",
+      "source_sample": "how_brazil_got_its_borders__t8ujQL3xnY",
+      "source_file": "How Brazil Got Its Borders 🇧🇷🤯 Spain vs Portugal 🇪🇸🇵🇹 [_t8ujQL3xnY].mp4",
+      "frames_30fps": [
+        825,
+        855,
+        885,
+        895,
+        905,
+        915
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/fog_of_war_discovery_reveal.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "age_of_discovery",
+          "unknown_world_reveal",
+          "historical_expedition"
+        ],
+        "camera_regime": "tracking_pan_to_radial_unveil",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "vessel_carves_fog_corridor_30f_radial_burst",
+        "block_mechanic": "volumetric_slate_clouds_over_sculpted_parchment"
+      },
+      "when_to_use": [
+        "Illustrating historical exploration, unknown territories, or European/ancient geographic ignorance before discovery",
+        "Revealing a landmass dramatically as an explorer vessel arrives"
+      ],
+      "when_not_to_use": [
+        "Modern geopolitical explainers where global geography is already known"
+      ],
+      "creative_variants": [
+        "Pair dark-slate fog (#2f3c4c) over sculpted parchment (#587878/#a89878) with glowing dashed maritime trail"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_fog_of_war_mask"
+    },
+    {
+      "id": "cellular_ink_border_creep",
+      "title": "Noise-Threshold Cellular Ink Border Creep Beyond Treaty Meridian",
+      "source_sample": "how_brazil_got_its_borders__t8ujQL3xnY",
+      "source_file": "How Brazil Got Its Borders 🇧🇷🤯 Spain vs Portugal 🇪🇸🇵🇹 [_t8ujQL3xnY].mp4",
+      "frames_30fps": [
+        2010,
+        2022,
+        2035,
+        2048,
+        2060,
+        2085
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/cellular_ink_border_creep.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "gradual_colonization",
+          "border_drift",
+          "treaty_expansion"
+        ],
+        "camera_regime": "calm_micro_creep",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "75f_fractal_noise_settlement_islands_coalescing",
+        "block_mechanic": "ink_outlined_cellular_blobs_crossing_straight_meridian"
+      },
+      "when_to_use": [
+        "Depicting multi-century settlement creep, frontier erosion, or organic expansion past an artificial straight border"
+      ],
+      "when_not_to_use": [
+        "Instant diplomatic annexations or single-year military invasions"
+      ],
+      "creative_variants": [
+        "Precede with tiny white settler silhouettes landing before organic settlement pockets bloom westward"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::map_layers::eval_organic_spread_radius"
+    },
+    {
+      "id": "book_page_curl_era_jump",
+      "title": "16-Frame 3D Lit Book Page Curl from Storybook Cover to Historical Atlas",
+      "source_sample": "how_can_france_border_the_Mi543mIs5Ks",
+      "source_file": "How Can France Border the Netherlands？ 🇫🇷🇳🇱 Saint Martin 🤯 [Mi543mIs5Ks].mp4",
+      "frames_30fps": [
+        593,
+        600,
+        606,
+        615,
+        630,
+        642
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/book_page_curl_era_jump.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "folklore_chapter_open",
+          "historical_legend",
+          "century_flashback"
+        ],
+        "camera_regime": "locked_page_turn_to_roll_zoom",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "16f_cylindrical_page_curl_25f_grade_morph_to_teal_atlas",
+        "block_mechanic": "high_contrast_espresso_ink_on_cream_storybook_page"
+      },
+      "when_to_use": [
+        "Opening a historical legend, colonial folklore chapter, or 15th-18th century backstory",
+        "Pairing pale cream parchment (#efe1c6) strictly with >=10:1 dark espresso serif ink (#4a321f) and double-ruled sepia border"
+      ],
+      "when_not_to_use": [
+        "Modern scientific or 20th-century crisis stories (use 35mm film gate instead)"
+      ],
+      "creative_variants": [
+        "Precede the book page with a 37f 2-stage radial fractal ink-bleed morph from dark ocean into cream parchment"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_full_bleed_archival_page_swipe"
+    },
+    {
+      "id": "photographic_hands_border_tug",
+      "title": "Real Photographic Hands Physically Nudging Dashed Map Border Spline",
+      "source_sample": "how_can_france_border_the_Mi543mIs5Ks",
+      "source_file": "How Can France Border the Netherlands？ 🇫🇷🇳🇱 Saint Martin 🤯 [Mi543mIs5Ks].mp4",
+      "frames_30fps": [
+        2150,
+        2190,
+        2225,
+        2265,
+        2310,
+        2365
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/photographic_hands_border_tug.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "border_dispute",
+          "negotiation_tug_of_war",
+          "tactile_metaphor"
+        ],
+        "camera_regime": "calm_aerial_hold_then_pullout",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "hands_enter_15f_discrete_vertex_shoves_solid_yellow_lock",
+        "block_mechanic": "photographic_hands_with_grounded_shadows_deforming_vector_spline"
+      },
+      "when_to_use": [
+        "Dramatizing centuries of petty territorial bickering or contested micro-borders without dry text summaries"
+      ],
+      "when_not_to_use": [
+        "Large-scale armed conflicts or wartime frontlines (use molten fire seam instead)"
+      ],
+      "creative_variants": [
+        "Resolve the dispute by sweeping a crisp solid yellow treaty line over the bent dashed border"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft"
+    },
+    {
+      "id": "radar_radius_and_continent_transplant",
+      "title": "360-Degree Hatched Radar Radius Sweep & Continent Scale Transplant",
+      "source_sample": "why_people_settled_the_most_4UXbd7uvICo",
+      "source_file": "Why People Settled the Most Remote Island 🏝️🤯 Tristan da Cunha [4UXbd7uvICo].mp4",
+      "frames_30fps": [
+        285,
+        330,
+        360,
+        395,
+        435,
+        450
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/radar_radius_and_continent_transplant.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "isolation_proof",
+          "area_scale_transplant",
+          "distance_shock"
+        ],
+        "camera_regime": "high_altitude_pullout_and_hold",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "60f_distance_vector_38f_360_radar_sweep_65f_continent_slide",
+        "block_mechanic": "45deg_hatched_radar_disc_dwarfing_transplanted_europe"
+      },
+      "when_to_use": [
+        "Making vast emptiness, maritime exclusion zones, or giant territorial radii instantly visceral by dropping a familiar continent inside"
+      ],
+      "when_not_to_use": [
+        "Linear point-to-point routes where a 50/50 split comparison is clearer"
+      ],
+      "creative_variants": [
+        "Pair with a live rolling distance readout along the cyan radius arm before sweeping the hatched circle"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_radar_radius_sweep"
+    },
+    {
+      "id": "radial_surname_chord_network",
+      "title": "Radial Constellation Labels & Glowing Starlight Chord Network",
+      "source_sample": "why_people_settled_the_most_4UXbd7uvICo",
+      "source_file": "Why People Settled the Most Remote Island 🏝️🤯 Tristan da Cunha [4UXbd7uvICo].mp4",
+      "frames_30fps": [
+        2310,
+        2340,
+        2370,
+        2395,
+        2408,
+        2425
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/radial_surname_chord_network.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "interconnection_graph",
+          "genealogy_or_trade_web",
+          "climax_data_reveal"
+        ],
+        "camera_regime": "abyss_spotlight_hold_with_slow_pullout",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "40f_radial_node_pop_40f_staggered_starlight_chords",
+        "block_mechanic": "handwritten_underlined_nodes_linked_by_additive_white_chords"
+      },
+      "when_to_use": [
+        "Visualizing tightly interconnected small-group networks (surnames, trade pacts, alliances, micro-island ties) over a dark spotlighted map"
+      ],
+      "when_not_to_use": [
+        "More than 9 nodes (chords turn into unreadable white clutter)"
+      ],
+      "creative_variants": [
+        "Center a bold yellow percentage counter inside the island silhouette as the hub of the chord web"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_radial_chord_network"
+    },
+    {
+      "id": "rubber_stamp_slam_7f",
+      "title": "7-Frame Distressed Ink Rubber Stamp Z-Slam Over Abyss Spotlight",
+      "source_sample": "how_a_tiny_island_got_jW0QR07SykY",
+      "source_file": "How a Tiny Island Got Richer Than the USA 🇺🇸🤯 🇳🇷Nauru Island [jW0QR07SykY].mp4",
+      "frames_30fps": [
+        1020,
+        1022,
+        1024,
+        1026,
+        1029,
+        1046
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/rubber_stamp_slam_7f.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "status_verdict",
+          "economic_boom_or_bust",
+          "punchy_policy_summary"
+        ],
+        "camera_regime": "abyss_spotlight_locked_with_impact_shake",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "7f_2.6x_to_1x_motion_blurred_stamp_slam_4f_impact_shake",
+        "block_mechanic": "grunge_distressed_crimson_ink_stamp_over_micro_island"
+      },
+      "when_to_use": [
+        "Delivering a one-word verdict (FREE, BROKE, BANNED, DENIED) with instant visceral punctuation"
+      ],
+      "when_not_to_use": [
+        "Multi-word sentences or neutral explanatory labels"
+      ],
+      "creative_variants": [
+        "Precede a downfall stamp (BROKE) with a 13f tracking-out evaporation of the era year (2000s)"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_rubber_stamp_slam"
+    },
+    {
+      "id": "passport_3d_hinge_flip",
+      "title": "13-Frame 3D Hinged Document/Passport Flip Visual Stinger Ending",
+      "source_sample": "how_a_tiny_island_got_jW0QR07SykY",
+      "source_file": "How a Tiny Island Got Richer Than the USA 🇺🇸🤯 🇳🇷Nauru Island [jW0QR07SykY].mp4",
+      "frames_30fps": [
+        2475,
+        2485,
+        2488,
+        2492,
+        2500,
+        2520
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/passport_3d_hinge_flip.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "visual_easter_egg_payoff",
+          "document_reveal",
+          "satirical_ending"
+        ],
+        "camera_regime": "slow_push_in_readability_hold",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "13f_3d_cover_hinge_open_76f_slow_push_in_read_hold",
+        "block_mechanic": "perspective_hinged_book_spread_over_abyss_spotlight"
+      },
+      "when_to_use": [
+        "Ending an episode with a discoverable visual punchline inside a passport, treaty, dossier, or ID card that drives rewatches"
+      ],
+      "when_not_to_use": [
+        "Dense legal paragraphs unreadable at mobile phone scale"
+      ],
+      "creative_variants": [
+        "Hold a 1.0x -> 1.35x slow push-in after opening so viewers effortlessly read 3-4 crisp fields"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft"
+    },
+    {
+      "id": "blueprint_3d_continent_ranking",
+      "title": "2.5D Tilted Nautical Blueprint Landmass Ranking Plane",
+      "source_sample": "the_difference_between_asia_s_fkAESEp1ZiA",
+      "source_file": "The Difference Between Asia’s Regions 🤯🌏 Middle East, South & Central Asia [fkAESEp1ZiA].mp4",
+      "frames_30fps": [
+        342,
+        352,
+        375,
+        420,
+        480,
+        492
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/blueprint_3d_continent_ranking.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "scale_ranking",
+          "continental_comparison",
+          "quantitative_anchor"
+        ],
+        "camera_regime": "16f_world_morph_plus_5deg_tilted_blueprint_glide",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "16f_blueprint_unfold_17f_continuous_zoom_return",
+        "block_mechanic": "tilted_cobalt_grid_with_cyan_halo_landmass_cutouts"
+      },
+      "when_to_use": [
+        "Ranking 5-7 geographic entities by area or scale while keeping landmass shapes visually recognizable"
+      ],
+      "when_not_to_use": [
+        "Simple 2-entity comparisons (use 50/50 split-screen instead)"
+      ],
+      "creative_variants": [
+        "Combine floating satellite silhouettes with yellow rank titles (#f7eb24) and a top summary percentage badge (33%)"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_blueprint_fact_sheet_backdrop"
+    },
+    {
+      "id": "un_emblem_dof_rack_focus",
+      "title": "Vertical-Blur Institutional Emblem Launch & Map Gaussian Rack-Focus",
+      "source_sample": "the_difference_between_asia_s_fkAESEp1ZiA",
+      "source_file": "The Difference Between Asia’s Regions 🤯🌏 Middle East, South & Central Asia [fkAESEp1ZiA].mp4",
+      "frames_30fps": [
+        1891,
+        1895,
+        1902,
+        1925,
+        1936,
+        1955
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/un_emblem_dof_rack_focus.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "institutional_authority",
+          "classification_rule",
+          "foreground_callout"
+        ],
+        "camera_regime": "locked_map_with_shallow_dof_bokeh",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "8f_vertical_blur_launch_12f_map_bokeh_10f_rotational_exit",
+        "block_mechanic": "crisp_foreground_emblem_separating_via_optical_depth_of_field"
+      },
+      "when_to_use": [
+        "Introducing an international body, law, or classification authority (UN, EU, NATO, NASA) over a busy colorful choropleth without adding UI cards"
+      ],
+      "when_not_to_use": [
+        "When the underlying map borders must stay sharp for simultaneous geographic reading"
+      ],
+      "creative_variants": [
+        "Pair with a directional white curved arrow right as the emblem whips off-frame and the map snaps sharp"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft"
+    },
+    {
+      "id": "magnifying_glass_portal_dive",
+      "title": "Convex Magnifying-Glass Misdirect & 12-Frame Portal Dive to Real Satellite",
+      "source_sample": "the_world_s_longest_fence_iZS0b9U9UPs",
+      "source_file": "The World’s Longest Fence 🤯🇦🇺 Australia’s Dingo Fence 🐕 [iZS0b9U9UPs].mp4",
+      "frames_30fps": [
+        125,
+        226,
+        238,
+        241,
+        245,
+        252
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/magnifying_glass_portal_dive.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "micro_detail_discovery",
+          "comedic_misdirect",
+          "macro_to_micro_portal"
+        ],
+        "camera_regime": "tactile_lens_pan_into_12f_explosive_portal_zoom",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "7f_hand_enter_12f_portal_dive_12f_prop_unfold",
+        "block_mechanic": "hand_held_convex_lens_bridging_map_to_real_nadir_imagery"
+      },
+      "when_to_use": [
+        "Zooming from continental scale into a real-world ground feature (fence, border wall, road, trench) with a playful discovery hook"
+      ],
+      "when_not_to_use": [
+        "Abstract non-physical boundaries invisible from aerial imagery"
+      ],
+      "creative_variants": [
+        "Include one 1.5s false-target comedy gag inside the lens before locking onto the real geographic mystery"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft"
+    },
+    {
+      "id": "ink_bleed_to_blueprint_factsheet",
+      "title": "13-Frame Organic Ink-Bleed Takeover into Die-Cut Sticker Blueprint Fact-Sheet",
+      "source_sample": "the_world_s_longest_fence_iZS0b9U9UPs",
+      "source_file": "The World’s Longest Fence 🤯🇦🇺 Australia’s Dingo Fence 🐕 [iZS0b9U9UPs].mp4",
+      "frames_30fps": [
+        682,
+        684,
+        686,
+        689,
+        692,
+        765
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/ink_bleed_to_blueprint_factsheet.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "species_or_object_profile",
+          "world_takeover_transition",
+          "scale_comparison"
+        ],
+        "camera_regime": "locked_subject_anchor_morph",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "13f_radial_ink_bleed_from_silhouette_to_cobalt_grid",
+        "block_mechanic": "cobalt_blueprint_grid_with_7px_white_die_cut_photo_stickers"
+      },
+      "when_to_use": [
+        "Profiling a biological species, vehicle, or physical unit mid-episode without a jarring hard cut"
+      ],
+      "when_not_to_use": [
+        "Pure political border timelines where spatial map context cannot pause"
+      ],
+      "creative_variants": [
+        "Follow the static size lineup with a kinetic human-scale test (e.g. animal sprinting on a treadmill with a live km/h speedometer)"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_blueprint_fact_sheet_backdrop"
+    },
+    {
+      "id": "celluloid_35mm_film_strip_transition",
+      "title": "Vertical 35mm Celluloid Film-Strip Roll & Gate Dive into Archival Crisis",
+      "source_sample": "what_is_el_ni_o_J_sNJjrN4J4",
+      "source_file": "What Is El Niño & Why Is It So Powerful 🌡️🤯 Super El Niño 🌊 [J_sNJjrN4J4].mp4",
+      "frames_30fps": [
+        1614,
+        1618,
+        1624,
+        1634,
+        1645,
+        1780
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/celluloid_35mm_film_strip_transition.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "19th_20th_century_crisis",
+          "historical_disaster_flashback",
+          "tonal_gravity_shift"
+        ],
+        "camera_regime": "vertical_reel_roll_into_gate_dive",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "24f_sprocket_reel_roll_14f_gate_dive_persistent_vertical_scratch",
+        "block_mechanic": "35mm_sprocket_borders_optical_halation_dark_crimson_radar"
+      },
+      "when_to_use": [
+        "Jumping into 19th- or 20th-century archival tragedies, famines, wars, or historic milestones where parchment feels too antique"
+      ],
+      "when_not_to_use": [
+        "15th-17th century Age of Exploration stories (use sculpted parchment + book curl instead)"
+      ],
+      "creative_variants": [
+        "Retain a faint vertical celluloid hairline scratch and desaturated slate-crimson grade during the archival chapter"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_35mm_film_strip_transition"
+    },
+    {
+      "id": "rising_heat_arrows_to_inferno_climax",
+      "title": "Rising 3D Atmospheric Heat Arrows to Solar Dome & Scorched Inferno Climax",
+      "source_sample": "what_is_el_ni_o_J_sNJjrN4J4",
+      "source_file": "What Is El Niño & Why Is It So Powerful 🌡️🤯 Super El Niño 🌊 [J_sNJjrN4J4].mp4",
+      "frames_30fps": [
+        2125,
+        2155,
+        2185,
+        2235,
+        2255,
+        2275
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/rising_heat_arrows_to_inferno_climax.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "climate_escalation",
+          "future_warning_climax",
+          "atmospheric_mechanism"
+        ],
+        "camera_regime": "pan_to_world_anchored_year_climax",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "70f_rising_arrows_40f_solar_dome_33f_inferno_burn_in",
+        "block_mechanic": "tapering_3d_heat_arrows_molten_bronze_lut_solar_flare_embers"
+      },
+      "when_to_use": [
+        "Visualizing atmospheric heat transfer, climate tipping points, or high-stakes near-future forecasts"
+      ],
+      "when_not_to_use": [
+        "Lighthearted trivia or cool maritime stories"
+      ],
+      "creative_variants": [
+        "Guard lower-third white subtitles with a subtle dark bottom-edge gradient whenever white Antarctica enters the bottom 25%"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft"
+    },
+    {
+      "id": "clock_dof_rack_focus_wipe",
+      "title": "12-Frame Foreground Physical Prop Rack-Focus Shallow-DoF Occlusion Wipe",
+      "source_sample": "why_time_zones_got_so_v2SCcxmWckI",
+      "source_file": "Why Time Zones Got So Weird 🇨🇦🇺🇸 Canada vs USA 🕒 [v2SCcxmWckI].mp4",
+      "frames_30fps": [
+        390,
+        394,
+        398,
+        404,
+        468,
+        474
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/clock_dof_rack_focus_wipe.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "temporal_turning_point",
+          "zero_cut_map_state_swap",
+          "date_or_clock_trigger"
+        ],
+        "camera_regime": "single_take_optical_rack_focus",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "12f_prop_rise_and_30px_bokeh_rack_11f_drop_out",
+        "block_mechanic": "photo_real_foreground_clock_occluding_map_update"
+      },
+      "when_to_use": [
+        "Masking a global map state transition (policy date, DST switch, law enactment) inside a zero-hard-cut single-take camera"
+      ],
+      "when_not_to_use": [
+        "When the viewer needs to watch the map morph continuously underneath without occlusion"
+      ],
+      "creative_variants": [
+        "Follow prop exit immediately with a 20f directional color-wave shift across the newly sharp map"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_diegetic_watch_dial"
+    },
+    {
+      "id": "padlock_vs_rollback_clocks",
+      "title": "Synchronized Multi-Clock Rollback vs Red-Padlocked Frozen Provinces Under Snow",
+      "source_sample": "why_time_zones_got_so_v2SCcxmWckI",
+      "source_file": "Why Time Zones Got So Weird 🇨🇦🇺🇸 Canada vs USA 🕒 [v2SCcxmWckI].mp4",
+      "frames_30fps": [
+        1625,
+        1726,
+        1795,
+        1812,
+        1825,
+        1868
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/padlock_vs_rollback_clocks.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "policy_divergence",
+          "causal_mechanism_proof",
+          "synchronized_state_split"
+        ],
+        "camera_regime": "calm_continental_hold",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "15f_padlock_slam_36f_11_clock_counterclockwise_sweep",
+        "block_mechanic": "parallel_animated_dials_contrasted_with_locked_regions_and_snow"
+      },
+      "when_to_use": [
+        "Explaining how half of a continent followed a rule change while neighboring jurisdictions opted out"
+      ],
+      "when_not_to_use": [
+        "Micro-scale single-city comparisons"
+      ],
+      "creative_variants": [
+        "Add subtle diagonal falling snow particles to cue wintertime visually without an extra text badge"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_diegetic_watch_dial"
+    },
+    {
+      "id": "continent_shatter_rift_split",
+      "title": "3D Extruded Polygon Shatter & Tectonic Black Chasm Country Split",
+      "source_sample": "why_virginia_split_into_two_mFkqE5kq3I8",
+      "source_file": "Why Virginia Split Into Two States 🇺🇸🤯 Union vs Confederacy [mFkqE5kq3I8].mp4",
+      "frames_30fps": [
+        826,
+        830,
+        838,
+        846,
+        856,
+        868
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/continent_shatter_rift_split.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "national_rupture",
+          "civil_war_secession",
+          "ideological_split"
+        ],
+        "camera_regime": "single_take_locked_impact",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "7f_tracking_blowout_20f_tectonic_rift_and_3d_shards",
+        "block_mechanic": "extruded_tumbling_polygon_shards_over_pitch_black_chasm"
+      },
+      "when_to_use": [
+        "Viscerally dramatizing a nation tearing in two (civil war, partition, secession) inside a continuous single-take map"
+      ],
+      "when_not_to_use": [
+        "Peaceful administrative boundary adjustments"
+      ],
+      "creative_variants": [
+        "Close the chasm directly into opposing semantic colors (royal blue vs crimson red)"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft"
+    },
+    {
+      "id": "molten_fire_frontline_split",
+      "title": "4-Octave Incandescent Molten-Fire Frontline & Mountain Ridge Seam Split",
+      "source_sample": "why_virginia_split_into_two_mFkqE5kq3I8",
+      "source_file": "Why Virginia Split Into Two States 🇺🇸🤯 Union vs Confederacy [mFkqE5kq3I8].mp4",
+      "frames_30fps": [
+        1820,
+        1835,
+        1880,
+        1890,
+        1898,
+        1908
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/molten_fire_frontline_split.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "active_frontline",
+          "wartime_secession",
+          "physical_fault_line"
+        ],
+        "camera_regime": "wide_frontline_to_tight_ridge_push",
+        "text_plane": "map_surface_3d",
+        "entrance_exit_grammar": "55f_frontline_ignition_33f_interior_ridge_burn",
+        "block_mechanic": "white_yellow_orange_crimson_incandescent_border_shader"
+      },
+      "when_to_use": [
+        "Showing an active military frontline or a region violently breaking away along a mountain/geographical seam during wartime"
+      ],
+      "when_not_to_use": [
+        "Cold diplomatic borders or peaceful trade corridors"
+      ],
+      "creative_variants": [
+        "Follow the ridge burn with a soft white radial spotlight morphing the new breakaway territory into warm amber-gold"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_molten_frontline_seam"
+    },
+    {
+      "id": "horizon_to_bathymetry_burj",
+      "title": "17-Frame 3D-Horizon-Pitch to 2D Bathymetric Cutaway & Burj Khalifa Transplant",
+      "source_sample": "why_the_caspian_sea_is_xGmyqt_Ild0",
+      "source_file": "Why the Caspian Sea is Not a Sea 🌊🤯 World's Largest Lake [xGmyqt_Ild0].mp4",
+      "frames_30fps": [
+        495,
+        501,
+        505,
+        512,
+        535,
+        605
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/horizon_to_bathymetry_burj.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "depth_shock",
+          "3d_to_2d_seamless_transition",
+          "landmark_scale_transplant"
+        ],
+        "camera_regime": "17f_3d_pitch_down_to_2d_side_profile",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "17f_horizon_morph_40f_depth_plumb_19f_landmark_spring_rise",
+        "block_mechanic": "4_step_bathymetry_strata_and_submerged_white_burj_khalifa"
+      },
+      "when_to_use": [
+        "Transitioning seamlessly from a 3D oblique sea/map into a 2D depth cutaway without a harsh cut, anchored by an unmistakable architectural silhouette"
+      ],
+      "when_not_to_use": [
+        "Horizontal surface-area comparisons where depth plays no causal role"
+      ],
+      "creative_variants": [
+        "Exit back to top-down satellite via a 15f radial water whip-zoom blur"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft::render_cross_section_frame"
+    },
+    {
+      "id": "padlock_crimson_slam",
+      "title": "1-Frame Padlock Shackle Snap into Blood-Crimson Landlocked Isolation World",
+      "source_sample": "why_the_caspian_sea_is_xGmyqt_Ild0",
+      "source_file": "Why the Caspian Sea is Not a Sea 🌊🤯 World's Largest Lake [xGmyqt_Ild0].mp4",
+      "frames_30fps": [
+        1268,
+        1272,
+        1274,
+        1280,
+        1355,
+        1420
+      ],
+      "strip_path": "brands/geoverum/exemplars/strips/padlock_crimson_slam.jpg",
+      "cinema_axes": {
+        "narrative_intent": [
+          "disqualifying_rule_verdict",
+          "landlocked_trap",
+          "high_impact_pivot"
+        ],
+        "camera_regime": "locked_impact_then_re_open_loop",
+        "text_plane": "screen_hero",
+        "entrance_exit_grammar": "4f_shackle_snap_1f_blood_crimson_slam_6f_neon_rim_ignite",
+        "block_mechanic": "blood_crimson_landmass_isolation_golden_padlock_red_shoreline_bloom"
+      },
+      "when_to_use": [
+        "Delivering a decisive disqualifying geographic verdict (landlocked, blockaded, cut off) synced 0f to a metallic lock slam + music drop-out"
+      ],
+      "when_not_to_use": [
+        "Gradual transitions or nuanced multi-factor explanations"
+      ],
+      "creative_variants": [
+        "Follow immediately with 4 bouncing white '?' marks around an icon badge to open the next curiosity loop"
+      ],
+      "kit_primitive": "fframes_geoverum_kit::craft"
     }
   ]
 }

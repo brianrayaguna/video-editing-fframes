@@ -1,7 +1,7 @@
 //! Documentary satellite raster color grading and tangent-space relief normal generation.
 //!
 //! Transforms pastel Natural Earth Natural Color rasters into Geoverum's deep bathymetric
-//! ocean teal-navy and sunlit olive/desert terrain look calibrated across the 20-video corpus.
+//! ocean teal-navy and sunlit olive/desert terrain look.
 
 #[inline]
 fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {

@@ -3,11 +3,11 @@
   "geoverum": {
     "color": {
       "color_grading_photometry": {
-        "luma_mean_target": { "$type": "number", "$value": 85.6, "$description": "20-video median mean luma (P10-P90 70.6-116.8 on 0-255 scale)" },
-        "luma_std_contrast_target": { "$type": "number", "$value": 39.5, "$description": "Balanced global contrast without clipping shadows or highlights" },
-        "sat_mean_target": { "$type": "number", "$value": 0.56, "$description": "20-video median HSV saturation 0.558 (P10-P90 0.505-0.690)" },
+        "luma_mean_target": { "$type": "number", "$value": 89.7, "$description": "Target mean frame luminance (range 71.0-117.6 on 0-255 scale)" },
+        "luma_std_contrast_target": { "$type": "number", "$value": 39.9, "$description": "Balanced global contrast without clipping shadows or highlights" },
+        "sat_mean_target": { "$type": "number", "$value": 0.574, "$description": "Target HSV saturation (range 0.43-0.67)" },
         "vignette_falloff_daylight_pct": { "$type": "number", "$value": 10.0 },
-        "vignette_falloff_median_pct": { "$type": "number", "$value": 14.3, "$description": "20-video median corner-to-center vignette falloff" },
+        "vignette_falloff_median_pct": { "$type": "number", "$value": 16.5, "$description": "Standard corner-to-center vignette falloff" },
         "vignette_falloff_dramatic_pct": { "$type": "number", "$value": 28.0 },
         "split_tone_shadow_cool_bias_b_minus_r": { "$type": "number", "$value": 32, "$description": "Cool bathymetric teal-navy shadow bias keeps bright warm/yellow highlights popping cleanly" }
       },
@@ -26,15 +26,86 @@
       },
       "world_cross_section_2d": {
         "sky_clean": { "$type": "color", "$value": "#f4f8fa", "$description": "Clean high-key editorial backdrop for 2D bathymetric/altitude cross-sections" },
+        "sky_periwinkle": { "$type": "color", "$value": "#adc8f2", "$description": "Soft atmospheric sky above stepped 4-layer bathymetric trench cutaways" },
         "sea_shallow": { "$type": "color", "$value": "#2a7ca8" },
+        "sea_strata_4step": { "$type": "array", "$value": ["#3b82b6", "#2c6791", "#215172", "#183e58"], "$description": "4-step bathymetric depth contour bands (Caspian Sea cutaway)" },
         "sea_abyssal": { "$type": "color", "$value": "#14344d" },
+        "canyon_rock_ochre": { "$type": "color", "$value": "#96825e", "$description": "Stippled ochre-taupe canyon walls with fine dark geological fracture lines" },
         "bedrock_dark": { "$type": "color", "$value": "#1a2026" },
         "soil_top": { "$type": "color", "$value": "#6b4423" },
         "soil_sub": { "$type": "color", "$value": "#4a2c12" },
         "split_bar_gold": { "$type": "color", "$value": "#ffd23f" }
       },
+      "world_abyss_spotlight": {
+        "ocean_void": { "$type": "color", "$value": "#040d14", "$description": "Near-black abyssal ocean isolating micro-islands (<50 km2) inside a feathered daylight spotlight" },
+        "ocean_deep": { "$type": "color", "$value": "#081828" },
+        "spotlight_feather_px": { "$type": "dimension", "$value": "90px" },
+        "neon_money_green": { "$type": "color", "$value": "#6eff5e", "$description": "High-contrast neon wealth counter glow over abyss spotlight" },
+        "rubber_stamp_crimson": { "$type": "color", "$value": "#e60808", "$description": "Distressed grunge ink rubber-stamp verdict (FREE / BROKE)" },
+        "leaderboard_bg_navy": { "$type": "color", "$value": "#082848" },
+        "leaderboard_highlight_yellow": { "$type": "color", "$value": "#f2ee22" }
+      },
+      "world_fact_sheet_blueprint": {
+        "grid_bg_primary": { "$type": "color", "$value": "#0858a8", "$description": "Cobalt technical blueprint grid for species/object fact-sheets and continent rankings" },
+        "grid_bg_highlight": { "$type": "color", "$value": "#2b6b94" },
+        "grid_bg_corner": { "$type": "color", "$value": "#084888" },
+        "grid_pitch_px": { "$type": "dimension", "$value": "108px" },
+        "sticker_border_color": { "$type": "color", "$value": "#ffffff" },
+        "sticker_border_width_px": { "$type": "dimension", "$value": "7px" },
+        "cutout_halo_cyan": { "$type": "color", "$value": "#20b8f0" },
+        "rank_title_yellow": { "$type": "color", "$value": "#f7eb24" },
+        "tabletop_drafting_bg": { "$type": "color", "$value": "#1c4a7e", "$description": "Drafting-grid desk visible behind zoomed-out tabletop satellite map boards" }
+      },
+      "world_archival_35mm_film": {
+        "sprocket_rail_black": { "$type": "color", "$value": "#08080a", "$description": "35mm celluloid film-gate sprocket rails for 19th/20th-century historical crises" },
+        "projector_tint_indigo": { "$type": "color", "$value": "#241b35" },
+        "halation_magenta": { "$type": "color", "$value": "#c96ba8" },
+        "edge_code_amber": { "$type": "color", "$value": "#e08844" },
+        "crisis_dark_sea": { "$type": "color", "$value": "#1e2220" },
+        "crisis_crimson_glow": { "$type": "color", "$value": "#ff1414" }
+      },
+      "world_thermal_climate": {
+        "ocean_upwelling_cold_cyan": { "$type": "color", "$value": "#1ca8e8" },
+        "ocean_warm_plume_coral": { "$type": "color", "$value": "#e87464" },
+        "heat_arrow_orange": { "$type": "color", "$value": "#f06834" },
+        "noaa_sst_ramp": { "$type": "array", "$value": ["#7cf2b0", "#fff066", "#ff8810", "#e6001a", "#98004c"], "$description": "Coastline-masked scientific sea-surface temperature anomaly spectrum" },
+        "inferno_land_bronze": { "$type": "color", "$value": "#d87220" },
+        "inferno_land_gold": { "$type": "color", "$value": "#ffdf70" },
+        "inferno_ocean_ash": { "$type": "color", "$value": "#252e28" },
+        "inferno_solar_flare": { "$type": "color", "$value": "#ffe6b8" },
+        "inferno_ember": { "$type": "color", "$value": "#ff5a20" },
+        "starfield_emerald_center": { "$type": "color", "$value": "#083834", "$description": "Luminous emerald-teal space void preserving non-black luma floor during cartoon Earth cutaways" }
+      },
+      "world_conflict_and_isolation": {
+        "landlocked_crimson_land": { "$type": "color", "$value": "#5b0c0d", "$description": "1-frame blood-crimson landmass isolation slam paired with golden padlock" },
+        "landlocked_rim_bloom": { "$type": "color", "$value": "#ff2424" },
+        "union_blue": { "$type": "color", "$value": "#1644de" },
+        "confederacy_red": { "$type": "color", "$value": "#ba2424" },
+        "spotlight_amber": { "$type": "color", "$value": "#f59b14" },
+        "molten_seam_core": { "$type": "color", "$value": "#ffffff" },
+        "molten_seam_inner": { "$type": "color", "$value": "#fff180" },
+        "molten_seam_mid": { "$type": "color", "$value": "#ff7b14" },
+        "molten_seam_outer": { "$type": "color", "$value": "#d9200a" },
+        "storm_slate_wash": { "$type": "color", "$value": "#2a4858" }
+      },
+      "choropleth_6_region_taxonomy": {
+        "south_green_fill": { "$type": "color", "$value": "#469e22" },
+        "south_green_tag": { "$type": "color", "$value": "#22a830" },
+        "central_terracotta_fill": { "$type": "color", "$value": "#c6411c" },
+        "central_terracotta_tag": { "$type": "color", "$value": "#c62e14" },
+        "east_gold_fill": { "$type": "color", "$value": "#d6cf34" },
+        "east_gold_tag": { "$type": "color", "$value": "#c8c81e" },
+        "southeast_cyan_fill": { "$type": "color", "$value": "#22adc2" },
+        "southeast_cyan_tag": { "$type": "color", "$value": "#1ca8c8" },
+        "north_cobalt_fill": { "$type": "color", "$value": "#1c54a8" },
+        "north_cobalt_tag": { "$type": "color", "$value": "#1a5cc8" },
+        "west_amber_fill": { "$type": "color", "$value": "#ee9d28" },
+        "west_amber_tag": { "$type": "color", "$value": "#d88c1e" },
+        "landform_charcoal_tag": { "$type": "color", "$value": "#080808", "$description": "Sharp rx=0 matte charcoal tag differentiating physical mountains from political regions" },
+        "map_chip_dark_translucent": { "$type": "color", "$value": "#1a1d1f", "$description": "Borderless 82% translucent compact chip for dense city/clock pins over multi-hue choropleths" }
+      },
       "world_satellite": {
-        "ocean_deep": { "$type": "color", "$value": "#082838", "$description": "Abyssal ocean bathymetry floor (20-sample corpus)" },
+        "ocean_deep": { "$type": "color", "$value": "#082838", "$description": "Abyssal ocean bathymetry floor" },
         "ocean_mid": { "$type": "color", "$value": "#0d3d4f", "$description": "Primary dark teal ocean base" },
         "ocean_coastal_daylight": { "$type": "color", "$value": "#275e64", "$description": "Clean luminous North Sea / temperate daylight ocean" },
         "ocean_shelf": { "$type": "color", "$value": "#286878", "$description": "Continental shelf & coastal shallow teal" },
@@ -64,13 +135,19 @@
       },
       "world_historical_atlas": {
         "ocean_sage": { "$type": "color", "$value": "#818d85", "$description": "Muted slate-sage historical atlas sea with fine lat/lon graticule & paper grain" },
+        "ocean_slate_teal": { "$type": "color", "$value": "#587878", "$description": "Sculpted historical atlas teal sea paired with embossed ochre land (Brazil, Saint Martin, Tristan)" },
         "land_parchment": { "$type": "color", "$value": "#ae967f", "$description": "Warm desaturated parchment-tan historical landmass" },
+        "land_ochre_embossed": { "$type": "color", "$value": "#a89878" },
+        "fog_of_war_dark": { "$type": "color", "$value": "#2f3c4c", "$description": "Volumetric dark-slate Fog-of-War cloud canopy concealing undiscovered lands" },
+        "fog_of_war_mid": { "$type": "color", "$value": "#485868" },
         "chapter_slate_dark": { "$type": "color", "$value": "#384440", "$description": "Moody 19th-century historical chapter card slate/sepia base" },
         "empire_petrol_teal": { "$type": "color", "$value": "#0a647b", "$description": "Deep petrol-teal historical empire territory fill" },
         "empire_russian_crimson": { "$type": "color", "$value": "#a31f26", "$description": "Imperial crimson expansion fill" },
         "cultural_royal_blue": { "$type": "color", "$value": "#1461ae", "$description": "Royal blue linguistic/cultural sub-region with vertical white pinstripes" },
+        "storybook_parchment_bg": { "$type": "color", "$value": "#efe1c6", "$description": "Framed ivory storybook parchment paired strictly with >=10:1 dark espresso serif ink (#4a321f)" },
+        "storybook_espresso_ink": { "$type": "color", "$value": "#4a321f", "$description": "High-contrast dark espresso serif ink over storybook cream parchment" },
         "archival_paper_bg": { "$type": "color", "$value": "#e0d7b6", "$description": "Cream antique paper desk background for page-peel archival map cutaways" },
-        "serif_cream_ink": { "$type": "color", "$value": "#f0e2c2", "$description": "Warm parchment cream serif ink for historical chapter titles & year stamps" }
+        "serif_cream_ink": { "$type": "color", "$value": "#f0e2c2", "$description": "Warm parchment cream serif ink strictly on dark slate/sepia backdrops (never pale paper)" }
       },
       "accent": {
         "cobalt_territory_fill": { "$type": "color", "$value": "#2b6fbe", "$description": "Primary country highlight cobalt fill with 2.5px white outer rim & extruded shadow" },
@@ -130,7 +207,12 @@
       "subtitle_editorial": {
         "$type": "fontFamily",
         "$value": "Roboto",
-        "$description": "Weight 500 Medium (48px @ 1080x1920, tracking -0.2px; Y=71.47% default or Y=80.75% alt-low)."
+        "$description": "Weight 500 Medium (46-48px @ 1080x1920, tracking -0.2px; Y=71.44% default or Y=80.75% alt-low)."
+      },
+      "annotation_handwritten": {
+        "$type": "fontFamily",
+        "$value": "Caveat",
+        "$description": "Weight 600-700 handwritten annotation script for organic curved island labels, character name tags, curved arrows, and constellation surname nodes (Tristan da Cunha, Dingo Fence)."
       },
       "telemetry_mono": {
         "$type": "fontFamily",

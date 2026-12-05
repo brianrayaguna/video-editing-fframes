@@ -213,6 +213,37 @@ pub fn standard_defs<'a>() -> Svgr<'a> {
                 <stop offset="66%" stop-color="#000000" stop-opacity="0.0" />
                 <stop offset="100%" stop-color="#000000" stop-opacity="0.10" />
             </radialGradient>
+
+            // Soft cloud/spotlight feather blur for Fog-of-War & Abyss Spotlight masks
+            <filter id="geo-fog-feather" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="36" />
+            </filter>
+
+            // 45-degree fine white translucent hatch for 360-degree radar radius discs
+            <pattern id="geo-radar-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="12" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.22" />
+            </pattern>
+
+            // Cobalt technical blueprint grid (108px major pitch, 3x3 minor subdivisions)
+            <pattern id="geo-blueprint-grid" width="108" height="108" patternUnits="userSpaceOnUse">
+                <path d="M 36 0 L 36 108 M 72 0 L 72 108 M 0 36 L 108 36 M 0 72 L 108 72" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.09" />
+                <path d="M 108 0 L 0 0 0 108" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-opacity="0.22" />
+            </pattern>
+
+            // Feathered vertical shadow-curtain wipe gradient
+            <linearGradient id="geo-shadow-wipe-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#060a0e" stop-opacity="0.0" />
+                <stop offset="28%" stop-color="#060a0e" stop-opacity="0.96" />
+                <stop offset="72%" stop-color="#060a0e" stop-opacity="0.96" />
+                <stop offset="100%" stop-color="#060a0e" stop-opacity="0.0" />
+            </linearGradient>
+
+            // 35mm projector optical magenta-indigo halation gradient
+            <radialGradient id="geo-film-halation" cx="50%" cy="48%" r="62%">
+                <stop offset="0%" stop-color="#c96ba8" stop-opacity="0.85" />
+                <stop offset="55%" stop-color="#6b3268" stop-opacity="0.42" />
+                <stop offset="100%" stop-color="#140c1c" stop-opacity="0.0" />
+            </radialGradient>
         </defs>
     )
 }

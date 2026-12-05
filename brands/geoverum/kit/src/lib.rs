@@ -12,6 +12,7 @@ pub mod glow;
 pub mod hd_terrain;
 pub mod map_grade;
 pub mod map_layers;
+pub mod mechanics;
 pub mod resolve;
 pub mod tokens;
 pub mod typography;
@@ -389,7 +390,7 @@ mod tests {
         assert!(lbl_svg.contains("map-lbl-PacificOcean-540"), "got: {lbl_svg}");
         assert!(lbl_svg.contains("Pacific Ocean"), "got: {lbl_svg}");
 
-        // 3. New corpus primitives render cleanly
+        // 3. Editorial primitives render cleanly
         let tonal = format!(
             "{}",
             render_tonal_infill_label(20.0, 5.0, "Spain", 420.0, 720.0, -6.0, 64, "#b83b0a", "#5c1b02", 1.0)
@@ -532,6 +533,7 @@ mod tests {
         assert_eq!(fonts::DISPLAY_HEAVY, g_typ["display_heavy"]["$value"].as_str().unwrap());
         assert_eq!(fonts::HISTORICAL_SERIF, g_typ["historical_serif"]["$value"].as_str().unwrap());
         assert_eq!(fonts::SUBTITLE_EDITORIAL, g_typ["subtitle_editorial"]["$value"].as_str().unwrap());
+        assert_eq!(fonts::ANNOTATION_HANDWRITTEN, g_typ["annotation_handwritten"]["$value"].as_str().unwrap());
     }
 
     #[test]
@@ -727,5 +729,80 @@ mod tests {
         assert!(!render_diegetic_watch_dial(540.0, 650.0, 58.0, 12.5, "#00d4ff", GlowPreset::Cyan, "BALI", "WITA", 1.0, 1.0).svg_tree.nodes.is_empty());
         assert!(!render_city_pin(540.0, 960.0, "#00d4ff", 1.0, 1.0).svg_tree.nodes.is_empty());
         assert!(!render_telecom_signal_waves(20.0, 5.0, 540.0, 960.0, 120.0, 1.0).svg_tree.nodes.is_empty());
+    }
+
+    #[test]
+    fn studio_mechanics_primitives_render_deterministically() {
+        use super::glow::GlowPreset;
+        use super::map_layers::WipeDirection;
+        use super::mechanics::{
+            LeaderboardRow, render_35mm_film_strip_transition, render_abyss_spotlight_mask,
+            render_animated_leaderboard, render_blueprint_fact_sheet_backdrop,
+            render_color_matched_region_tag, render_dual_glow_hero_title, render_fog_of_war_mask,
+            render_molten_frontline_seam, render_radar_radius_sweep, render_radial_chord_network,
+            render_rubber_stamp_slam, render_shadow_curtain_wipe, render_strikethrough_swap_title,
+        };
+        use super::tokens::colors;
+
+        let stamp = format!("{}", render_rubber_stamp_slam(28.0, 20.0, "FREE", 540.0, 920.0, -8.0, 124, colors::RUBBER_STAMP_CRIMSON));
+        assert!(stamp.contains("FREE") && stamp.contains(colors::RUBBER_STAMP_CRIMSON));
+
+        let film = format!("{}", render_35mm_film_strip_transition(120.0, 100.0, "1876-1878", true));
+        assert!(film.contains("1876-1878") && film.contains("50MM"));
+        let scratch = format!("{}", render_35mm_film_strip_transition(200.0, 100.0, "1876-1878", true));
+        assert!(scratch.contains("<line") || scratch.contains("line"));
+
+        let seam = format!("{}", render_molten_frontline_seam(40.0, 10.0, 45.0, "M 100 900 L 900 880", 800.0, 6.0, 1.0));
+        assert!(seam.contains(colors::MOLTEN_SEAM_OUTER) && seam.contains(colors::MOLTEN_SEAM_CORE));
+
+        let radar = format!("{}", render_radar_radius_sweep(60.0, 20.0, 540.0, 960.0, 320.0, -45.0, Some("2,440 km"), 1.0));
+        assert!(radar.contains("geo-radar-hatch") && radar.contains("2,440 km"));
+
+        let fog = format!("{}", render_fog_of_war_mask("fog-test", &[(540.0, 960.0, 220.0)], 1.0));
+        assert!(fog.contains("fog-test") && fog.contains(colors::FOG_OF_WAR_DARK));
+
+        let net = format!(
+            "{}",
+            render_radial_chord_network(80.0, 20.0, 50.0, 540.0, 960.0, 260.0, &["Glass", "Green", "Hagan", "Swain"], Some("97%"), 1.0)
+        );
+        assert!(net.contains("Glass") && net.contains("97%"));
+
+        let dual = format!(
+            "{}",
+            render_dual_glow_hero_title(60.0, 20.0, 45.0, "Super", "El Nino", 540.0, 740.0, 104, GlowPreset::Crimson, GlowPreset::RoyalBlue)
+        );
+        assert!(dual.contains("Super") && dual.contains("El Nino"));
+
+        let swap = format!("{}", render_strikethrough_swap_title(90.0, 50.0, "Caspian", "Sea", "Lake", 540.0, 820.0, 76));
+        assert!(swap.contains("Caspian") && swap.contains("Lake"));
+
+        let bp = format!("{}", render_blueprint_fact_sheet_backdrop(1.0));
+        assert!(bp.contains("geo-blueprint-grid"));
+
+        let tag = format!("{}", render_color_matched_region_tag(40.0, 20.0, 540.0, 960.0, 360.0, 800.0, "South Asia", "#22a830", "#ffffff", 34));
+        assert!(tag.contains("South Asia") && tag.contains("#22a830"));
+
+        let abyss = format!("{}", render_abyss_spotlight_mask("abyss-test", 540.0, 920.0, 240.0, 1.0));
+        assert!(abyss.contains("abyss-test") && abyss.contains(colors::ABYSS_OCEAN_VOID));
+
+        let shadow = format!("{}", render_shadow_curtain_wipe(106.0, 100.0, WipeDirection::RightToLeft));
+        assert!(shadow.contains("geo-shadow-wipe-grad"));
+
+        let board = format!(
+            "{}",
+            render_animated_leaderboard(
+                50.0,
+                10.0,
+                25.0,
+                "WEALTH INDEX",
+                1100.0,
+                &[
+                    LeaderboardRow { label: "Saudi Arabia", value_label: "100", start_rank: 0, end_rank: 0, start_bar_frac: 1.0, end_bar_frac: 1.0, highlighted: false },
+                    LeaderboardRow { label: "Nauru", value_label: "98", start_rank: 2, end_rank: 1, start_bar_frac: 0.15, end_bar_frac: 0.96, highlighted: true },
+                    LeaderboardRow { label: "USA", value_label: "48", start_rank: 1, end_rank: 2, start_bar_frac: 0.48, end_bar_frac: 0.48, highlighted: false },
+                ],
+            )
+        );
+        assert!(board.contains("WEALTH INDEX") && board.contains("Nauru"));
     }
 }

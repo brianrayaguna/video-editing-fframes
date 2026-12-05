@@ -1,6 +1,6 @@
 {
   "brand": "geoverum",
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "description": "4-Tier Program-Level Craft Memory (L1 Scoped Lessons linked to L2 compiled rules in analysis/verify_craft.py & analysis/lint_anti_slop.py).",
   "lessons": [
     {
@@ -132,9 +132,72 @@
     {
       "id": "L019_hd_terrain_clean_archival_type_and_2d_diagram_clearance",
       "scope_tags": ["3d_map", "archival", "2d_diagram", "anti_slop", "typography"],
-      "lesson": "Prefer real Web Mercator Ultra-HD Esri World Imagery + AWS Terrarium DEM elevation slabs (`hd_terrain` + `tools/fetch_hd_map.py`) over low-res Natural Earth crops. On archival parchment chapters, darken the sea base (#506466) and set crisp pure-white + bright gold/cyan editorial titles with ZERO horizontal divider rules and ZERO dark blur smudge ovals behind text. In 2D moving diagrams, place columns on a symmetric grid, terminate trailing arrows outside moving watch/dial radii (r + 24px), reveal origin markers only after the moving element clears its starting column, and maintain >= 14px vertical clearance between dial sub-labels and rolling mechanical clock tickers.",
+      "lesson": "Prefer real Web Mercator Ultra-HD Esri World Imagery + AWS Terrarium DEM elevation slabs (`hd_terrain` + `tools/fetch_hd_map.py`) over low-res Natural Earth crops. On archival parchment chapters, darken the sea base (#506466) and set crisp pure-white + bright gold/cyan editorial titles with ZERO horizontal divider rules and ZERO dark blur smudge ovals behind text (or, for framed antique storybook title pages like Saint Martin, pair pale cream parchment #efe1c6 strictly with >=10:1 dark espresso serif ink #4a321f and double-ruled borders). In 2D moving diagrams, place columns on a symmetric grid, terminate trailing arrows outside moving watch/dial radii (r + 24px), reveal origin markers only after the moving element clears its starting column, and maintain >= 14px vertical clearance between dial sub-labels and rolling mechanical clock tickers.",
       "compiled_rule": "NO_DARK_SMUDGE_BACKING",
       "kit_primitive": "fframes_geoverum_kit::hd_terrain"
+    },
+    {
+      "id": "L020_abyss_spotlight_for_micro_territories",
+      "scope_tags": ["micro_island", "color_grading", "contrast", "spotlight"],
+      "lesson": "When the hero subject is a tiny island or enclave (<50 km2), frame it dead-center inside a feathered daylight circular spotlight over a deep #040d14 abyssal ocean so miniature geography anchors cleanly while neon wealth counters (#6eff5e), red stamps (#e60808), chord webs, and 3D hinged props achieve >12:1 contrast.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_abyss_spotlight_mask"
+    },
+    {
+      "id": "L021_tactile_physical_world_interactions_and_metaphors",
+      "scope_tags": ["creativity", "hook", "props", "storytelling"],
+      "lesson": "Anchor at least 1-2 signature beats per episode in a tangible physical-world interaction or surreal object placed directly on the map with grounded cast shadows: e.g. a 6f 180-deg upside-down map flip, hands pinch-zooming or tugging dashed border splines, an oscillating desk fan on a coastline, a convex magnifying-glass portal dive, a pouring glass salt shaker with river salt-cube conveyors, or a hand drawing a meridian line.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_strikethrough_swap_title"
+    },
+    {
+      "id": "L022_era_matched_historical_transitions_35mm_vs_storybook",
+      "scope_tags": ["historical", "transitions", "archival", "film"],
+      "lesson": "Match historical transition grammar to the exact century: use sculpted muted-teal parchment (#587878/#a89878), volumetric Fog-of-War clouds (#2f3c4c), 16f 3D lit book page curls, and 10-12f soft dark shadow sweeps for 15th-18th century exploration/colonial eras; reserve the 24-26f vertical 35mm sprocket-hole film-strip roll + magenta halation + 14f gate dive (keeping a hairline vertical scratch) for 19th-20th century archival crises.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_35mm_film_strip_transition"
+    },
+    {
+      "id": "L023_motivated_optical_and_dimensional_morphs",
+      "scope_tags": ["camera", "transitions", "dof", "3d_vs_2d"],
+      "lesson": "Avoid abrupt hard cuts when switching visual state or dimension inside continuous map stories. Use motivated optical morphs: (1) 17f 3D-horizon-pitch down to sea level flattening directly into a 2D bathymetric cross-section (+15f radial water whip-zoom exit), (2) 12f foreground prop/emblem rack-focus occlusion wipe (30px background Gaussian bokeh masking a continental state swap with zero hard cuts), or (3) 13f radial fractal ink-bleed world takeover centered on the active subject.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_shadow_curtain_wipe"
+    },
+    {
+      "id": "L024_blueprint_factsheet_die_cut_stickers_and_choropleth_tags",
+      "scope_tags": ["blueprint", "choropleth", "anti_slop", "typography"],
+      "lesson": "When profiling a species, vehicle, or ranked landmass comparison, morph via 13f ink-bleed or 16f lift into a cobalt blueprint grid (#0858a8 / #2b6b94) pairing 7px crisp white die-cut photo stickers with kinetic human-scale demos. On multi-region choropleths (up to 6 semantic hues with 4-6f white activation flashes), use sharp rx=0 solid color-matched tape tags + matte #080808 landform tags; permit compact borderless dark-translucent map-pin chips (#1a1d1f @ 82%, rx=8, zero neon border) strictly when 6+ simultaneous city/clock labels sit over colorful choropleths.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_color_matched_region_tag"
+    },
+    {
+      "id": "L025_kinetic_data_drama_and_authentic_scientific_cuts",
+      "scope_tags": ["data_viz", "scientific", "motion", "authority"],
+      "lesson": "Replace static stat cards with kinetic data drama: 18f motion-blurred rank-overtake leaderboards, 7f distressed crimson rubber-stamp Z-slams preceded by 13f era-year tracking evaporation, dual-color single-line Deep Glow, 38f 360-deg hatched radar sweeps + continent transplants, and 3-5s cuts of authentic primary-source data (coastline-masked SST heatmaps, real satellite portals, or 16:9 documentary drone footage in mirrored-blur 9:16 letterbox).",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_animated_leaderboard"
+    },
+    {
+      "id": "L026_diegetic_skit_subtitle_suppression_and_visual_stinger_endings",
+      "scope_tags": ["subtitles", "humor", "ending", "retention"],
+      "lesson": "When an episode inserts a mid-video 2D sitcom/diorama comedy skit with voice-acted characters, suppress the bottom Y=1372 narrator subtitle completely so overhead comic speech captions (with pointer stems) never collide. Craft endings with a discoverable visual stinger (13f 3D hinged document flip revealing readable punchline fields on slow push-in, overhead 3D creature flyover, or complete multi-region color synthesis).",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_radial_chord_network"
+    },
+    {
+      "id": "L027_high_impact_conflict_vfx_and_padlock_slams",
+      "scope_tags": ["conflict", "vfx", "audio_sync", "transitions"],
+      "lesson": "Dramatize geopolitical ruptures, blockades, or barrier locks with visceral 0f audio-locked VFX: 1-frame blood-crimson landmass isolation slam (#5b0c0d) triggered on padlock shackle snap + music drop-out, 20f horizontal pitch-black tectonic chasm + extruded 3D prism shards + 4-octave molten-fire frontline seams, 6f damped chromatic camera shake + radial fracture cracks on heavy prop drops, and 4f crimson-to-electric-blue barrier fusion snaps.",
+      "compiled_rule": null,
+      "kit_primitive": "fframes_geoverum_kit::mechanics::render_molten_frontline_seam"
+    },
+    {
+      "id": "L028_polar_ice_subtitle_guard_microstate_declutter_and_script_parity",
+      "scope_tags": ["qc", "subtitles", "typography", "anti_defect"],
+      "lesson": "Enforce three final legibility and accuracy guards: (1) whenever wide global framings place bright white polar ice (#ffffff) behind the Y=1372 white subtitle band, raise latitude framing or apply a subtle lower-edge contrast gradient (0.25-0.35 alpha, never a pill or oval smudge); (2) in dense micro-state clusters, stagger or thin simultaneous country names so labels never overlap; (3) cross-verify all on-map proper nouns against spoken narration and maintain <= -1.5 dBFS True Peak ceiling even on hot -14.5 LUFS social masters.",
+      "compiled_rule": null,
+      "kit_primitive": "brands/geoverum/playbooks/EDITORIAL_CRAFT_AND_ANTI_SLOP.md"
     }
   ]
 }

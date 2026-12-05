@@ -4,19 +4,24 @@
     "audio": {
       "sample_rate_hz": { "$type": "number", "$value": 44100 },
       "channels": { "$type": "number", "$value": 2 },
-      "master_integrated_lufs_target": { "$type": "number", "$value": -18.6, "$description": "20-sample calibrated target (-18.4 to -18.8 LUFS median)" },
-      "loudness_range_lu_target": { "$type": "number", "$value": 3.4, "$description": "Tight broadcast compression (20-sample core range 2.8-4.2 LU)" },
+      "master_integrated_lufs_target": { "$type": "number", "$value": -18.6, "$description": "Broadcast-safe master integrated loudness target (-18.8 to -18.2 LUFS)" },
+      "social_shorts_hot_master_lufs": { "$type": "number", "$value": -14.5, "$description": "Optional hot social-platform master target (-14.1 to -15.2 LUFS; maintain <= -1.5 dBFS True Peak ceiling)" },
+      "loudness_range_lu_target": { "$type": "number", "$value": 2.8, "$description": "Tight broadcast compression (range 1.8-4.2 LU)" },
       "true_peak_ceiling_dbfs": { "$type": "number", "$value": -1.5, "$description": "Strict ceiling <= -1.5 dBFS (-1.0 dBFS hard max) for clean mobile playback" },
-      "sfx_transient_density_per_sec": { "$type": "number", "$value": 2.55, "$description": "Measured 2.21-2.88 hits/sec across 20-video corpus (median 2.55 hits/sec)" },
+      "sfx_transient_density_per_sec": { "$type": "number", "$value": 2.65, "$description": "Target SFX transient cadence (2.43-2.82 hits/sec)" },
       "music_ducking": {
-        "lowmid_120_300hz_delta_db": { "$type": "number", "$value": -20.0, "$description": "Measured 20-sample raw-mix low-mid contrast between pause beds and active narration (P10-P90 -25.7 to -15.9 dB)" },
-        "stem_ducking_range_db": { "$type": "array", "$value": [-24.0, -4.0], "$description": "True isolated accompaniment stem ducking range (active minus pause dB, negative when ducked under speech)" },
+        "lowmid_120_300hz_delta_db": { "$type": "number", "$value": -20.0, "$description": "Target low-mid contrast between pause beds and active narration (-25.7 to -15.9 dB)" },
+        "stem_ducking_range_db": { "$type": "array", "$value": [-24.0, -4.0], "$description": "Isolated accompaniment stem ducking range (active minus pause dB, negative when ducked under speech)" },
         "attack_ms": { "$type": "number", "$value": 80 },
         "release_ms": { "$type": "number", "$value": 280 }
       },
       "av_sync": {
-        "transition_prelap_frames": { "$type": "number", "$value": -3.5, "$description": "Measured cross-correlation peak lag: audio whoosh/transition leads visual velocity peak by 3-4 frames (-117ms)" },
-        "impact_contact_lag_max_frames": { "$type": "number", "$value": 0, "$description": "Hard impacts land at 0 or -1 frame relative to contact frame" }
+        "transition_prelap_frames": { "$type": "number", "$value": -3.5, "$description": "Audio whoosh/transition pre-lap leading visual velocity peak by 3-4 frames (-117..-133ms)" },
+        "impact_contact_lag_max_frames": { "$type": "number", "$value": 0, "$description": "Hard impacts (padlock slam, rubber stamp, iron ball) land at 0 or -1 frame relative to contact frame" },
+        "speech_active_pct_target": { "$type": "number", "$value": 90.0, "$description": "Active narration density (~90%) with crisp 0.5s breathing gaps for music swells and punchlines" }
+      },
+      "diegetic_world_foley": {
+        "enabled": { "$type": "boolean", "$value": true, "$description": "Sculpt beat-specific acoustic environments (35mm projector clatter, pencil scratch, salt shaker, underwater muffle, storm thunder, padlock clank + music drop-out, beach-gag surf) synced 0f to physical metaphors" }
       },
       "stereo": {
         "phase_correlation_hard_min": { "$type": "number", "$value": -0.2, "$description": "Hard floor preventing mono phase cancellation on mobile speakers" },

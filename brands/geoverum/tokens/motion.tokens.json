@@ -7,14 +7,14 @@
       "subtitle_editorial": {
         "fade_in_frames": { "$type": "number", "$value": 4, "$description": "100-133ms (3-4 frame) cubic ease-out opacity fade-in" },
         "cut_out_frames": { "$type": "number", "$value": 0, "$description": "Instant 0-frame hard cut when replaced by next phrase (zero crossfade ghosting)" },
-        "default_y_pct": { "$type": "number", "$value": 71.47, "$description": "Empirical 20-video median lower-third center (~1372px)" },
+        "default_y_pct": { "$type": "number", "$value": 71.44, "$description": "Default lower-third subtitle vertical center (~1372px)" },
         "alt_low_y_pct": { "$type": "number", "$value": 80.75, "$description": "Alternate low band (~1550px) when primary map action fills lower-middle viewport" },
-        "words_per_phrase": { "$type": "number", "$value": 3, "$description": "Measured median 3.0 words per phrase (2-5 words, 0.8-1.3s on screen), zero trailing period" },
-        "phrase_duration_s": { "$type": "number", "$value": 1.0, "$description": "Measured median 1.0s phrase dwell" },
-        "narration_wpm_target": { "$type": "number", "$value": 192, "$description": "Measured 20-video median 192.5 WPM (P10-P90 179-215 WPM)" }
+        "words_per_phrase": { "$type": "number", "$value": 3, "$description": "Target 3 words per phrase (2-5 words, 0.8-1.3s on screen), zero trailing period" },
+        "phrase_duration_s": { "$type": "number", "$value": 1.0, "$description": "Target 1.0s phrase dwell" },
+        "narration_wpm_target": { "$type": "number", "$value": 195, "$description": "Target spoken pace 180-215 WPM (195 WPM standard)" }
       },
       "typography_hierarchy": {
-        "hero_p90_to_subtitle_ratio_median": { "$type": "number", "$value": 2.7, "$description": "Measured P90 non-subtitle hero text is 2.70x subtitle height (up to 4.34x for monumental scale shocks)" },
+        "hero_p90_to_subtitle_ratio_median": { "$type": "number", "$value": 2.7, "$description": "Hero text height ratio relative to subtitle height (up to 4.34x for monumental scale shocks)" },
         "hero_p90_to_subtitle_ratio_max": { "$type": "number", "$value": 4.34 },
         "max_focal_labels_per_beat": { "$type": "number", "$value": 3, "$description": "Keep concurrent focal callouts <= 3 (hard cap <= 6 across full map background)" }
       },
@@ -102,9 +102,35 @@
         "slash_neq_frames": { "$type": "number", "$value": 7, "$description": "233ms glowing crimson slash striking '=' into '!='" }
       },
       "continuity_wipe": {
-        "duration_frames": { "$type": "number", "$value": 9, "$description": "300ms bi-directional (R->L or L->R) asymmetric late-peaking sweep" },
-        "divider_width_px": { "$type": "dimension", "$value": "18px", "$description": "Measured 15-20px crisp pure-white vertical bar" },
+        "duration_frames": { "$type": "number", "$value": 9, "$description": "300ms (9-12f) bi-directional (R->L or L->R) asymmetric late-peaking sweep" },
+        "divider_width_px": { "$type": "dimension", "$value": "18px", "$description": "15-26px crisp pure-white vertical bar" },
         "peak_velocity_norm_t": { "$type": "number", "$value": 0.72, "$description": "Late-peaking ease profile [0.009, 0.049, 0.102, 0.175, 0.273, 0.414, 0.612, 0.821, 0.972]" }
+      },
+      "transitions_and_mechanics": {
+        "schema_flip_180_frames": { "$type": "number", "$value": 6, "$description": "200ms 180-deg map spin with rotational motion blur (Dingo Fence hook)" },
+        "magnifying_portal_dive_frames": { "$type": "number", "$value": 12, "$description": "400ms explosive lens expansion into full-bleed real satellite photography" },
+        "pinch_to_zoom_gesture_frames": { "$type": "number", "$value": 38, "$description": "Real hand touch + 18f two-finger pinch-open driving logarithmic optical zoom" },
+        "ink_bleed_world_takeover_frames": { "$type": "number", "$value": 13, "$description": "13f fast blueprint takeover (Dingo Fence) or 37f 2-stage wet-edge storybook morph (Saint Martin)" },
+        "book_page_curl_3d_frames": { "$type": "number", "$value": 16, "$description": "533ms 3D lit cylindrical page turn from storybook cover to historical atlas" },
+        "shadow_curtain_wipe_frames": { "$type": "number", "$value": 12, "$description": "333-400ms (10-12f) soft feathered dark shadow sweep masking century jumps" },
+        "film_strip_35mm_roll_frames": { "$type": "number", "$value": 24, "$description": "Vertical sprocket-hole film reel roll with optical halation + 14f gate dive (Tristan 1815, El Nino 1876)" },
+        "dof_prop_rack_focus_in_frames": { "$type": "number", "$value": 12, "$description": "Foreground physical prop / emblem rises while background map racks into 20-30px Gaussian bokeh (11f exit)" },
+        "horizon_to_cutaway_morph_frames": { "$type": "number", "$value": 17, "$description": "567ms seamless 3D camera pitch-down to water horizon flattening into 2D bathymetric strata (+15f radial whip exit)" },
+        "impact_color_world_slam_frames": { "$type": "number", "$value": 1, "$description": "1-frame full-landmass crimson snap synced 0f to padlock shackle slam + sub-bass boom" },
+        "rubber_stamp_slam_frames": { "$type": "number", "$value": 7, "$description": "2.6x -> 1.0x distressed grunge ink stamp Z-slam + optional 4f impact blur-shake" },
+        "document_3d_hinge_flip_frames": { "$type": "number", "$value": 13, "$description": "Perspective 3D book/passport cover hinge open followed by slow readability push-in" },
+        "leaderboard_overtake_frames": { "$type": "number", "$value": 18, "$description": "Vertical motion-blurred rank climb with live bar expansion" },
+        "tracking_collapse_in_frames": { "$type": "number", "$value": 6, "$description": "Wide letter-spacing collapse entrance (Asia hook)" },
+        "tracking_evaporate_out_frames": { "$type": "number", "$value": 13, "$description": "Era-year wide tracking-out evaporation preceding a downfall stamp" },
+        "country_white_activation_flash_frames": { "$type": "number", "$value": 5, "$description": "4-6f crisp white stamp-in flash before settling into regional choropleth hue" },
+        "semantic_barrier_color_snap_frames": { "$type": "number", "$value": 4, "$description": "4f lightning crimson -> electric blue barrier fusion lock" },
+        "tectonic_rift_open_frames": { "$type": "number", "$value": 20, "$description": "Horizontal pitch-black chasm tear with extruded 3D tumbling polygon shards" },
+        "impact_shake_decay_frames": { "$type": "number", "$value": 6, "$description": "Damped chromatic-ghost camera impact shake on heavy prop slams" },
+        "strikethrough_word_swap_frames": { "$type": "number", "$value": 42, "$description": "6f red brush slash + 21f hold + 7f old word collapse + 7f golden replacement pop" },
+        "radar_radius_360_sweep_frames": { "$type": "number", "$value": 38, "$description": "360-deg clockwise radius arm painting 45-deg hatched area disc" },
+        "clock_rollback_sweep_frames": { "$type": "number", "$value": 36, "$description": "Synchronized multi-clock counter-clockwise 1-hour rollback sweep" },
+        "fog_radial_unveil_frames": { "$type": "number", "$value": 30, "$description": "Radial burst clearing volumetric Fog-of-War clouds over newly discovered continent" },
+        "inferno_world_burn_in_frames": { "$type": "number", "$value": 33, "$description": "Progressive scorched-bronze world grade + solar flare + drifting embers" }
       }
     }
   }

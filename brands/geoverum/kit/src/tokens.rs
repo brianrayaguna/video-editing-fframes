@@ -1,4 +1,4 @@
-//! Calibrated Geoverum design tokens (derived from 20-sample 30 FPS corpus, 43,744 frames, & 1:1 benchmarks).
+//! Geoverum design tokens for canvas geometry, typography, color worlds, motion timing, and audio.
 
 pub const WIDTH: usize = 1080;
 pub const HEIGHT: usize = 1920;
@@ -25,10 +25,14 @@ pub mod fonts {
     pub const HISTORICAL_SERIF_WEIGHT: u16 = 400;
     pub const HISTORICAL_SERIF_BOLD_WEIGHT: u16 = 700;
 
-    /// 1:1 pixel match for clean lower-third editorial narration subtitles.
+    /// Clean lower-third editorial narration subtitles.
     pub const SUBTITLE_EDITORIAL: &str = "Roboto";
     pub const SUBTITLE_EDITORIAL_WEIGHT: u16 = 500;
     pub const SUBTITLE_EDITORIAL_SIZE: usize = 46;
+
+    /// Handwritten annotation script for organic island labels, character tags, and constellation nodes.
+    pub const ANNOTATION_HANDWRITTEN: &str = "Caveat";
+    pub const ANNOTATION_HANDWRITTEN_WEIGHT: u16 = 700;
 
     pub const TELEMETRY_MONO: &str = "IBM Plex Mono";
     pub const TELEMETRY_MONO_WEIGHT: u16 = 600;
@@ -61,9 +65,43 @@ pub mod colors {
     pub const SPACE_BACKDROP: &str = "#051118";
     pub const ATMOSPHERE_RIM: &str = "#38a8c8";
     pub const CUTAWAY_SKY: &str = "#f4f8fa";
+    pub const CUTAWAY_SKY_PERIWINKLE: &str = "#adc8f2";
     pub const CUTAWAY_SEA_SHALLOW: &str = "#2a7ca8";
     pub const CUTAWAY_SEA_ABYSSAL: &str = "#14344d";
+    pub const CUTAWAY_CANYON_ROCK: &str = "#96825e";
     pub const CUTAWAY_BEDROCK: &str = "#1a2026";
+
+    // Abyss Spotlight, Blueprint Fact-Sheet & 35mm Archival Film Worlds
+    pub const ABYSS_OCEAN_VOID: &str = "#040d14";
+    pub const NEON_MONEY_GREEN: &str = "#6eff5e";
+    pub const RUBBER_STAMP_CRIMSON: &str = "#e60808";
+    pub const LEADERBOARD_BG_NAVY: &str = "#082848";
+    pub const LEADERBOARD_HIGHLIGHT_YELLOW: &str = "#f2ee22";
+    pub const BLUEPRINT_FACT_BG: &str = "#0858a8";
+    pub const BLUEPRINT_RANK_BG: &str = "#2b6b94";
+    pub const FILM_SPROCKET_BLACK: &str = "#08080a";
+    pub const FILM_PROJECTOR_INDIGO: &str = "#241b35";
+    pub const FILM_HALATION_MAGENTA: &str = "#c96ba8";
+    pub const FILM_EDGE_CODE_AMBER: &str = "#e08844";
+
+    // Thermal Climate, Molten Conflict & Landlocked Isolation Worlds
+    pub const THERMAL_COLD_CYAN: &str = "#1ca8e8";
+    pub const THERMAL_WARM_CORAL: &str = "#e87464";
+    pub const INFERNO_LAND_BRONZE: &str = "#d87220";
+    pub const INFERNO_OCEAN_ASH: &str = "#252e28";
+    pub const LANDLOCKED_CRIMSON_LAND: &str = "#5b0c0d";
+    pub const MOLTEN_SEAM_CORE: &str = "#ffffff";
+    pub const MOLTEN_SEAM_INNER: &str = "#fff180";
+    pub const MOLTEN_SEAM_MID: &str = "#ff7b14";
+    pub const MOLTEN_SEAM_OUTER: &str = "#d9200a";
+    pub const BEACON_CYAN: &str = "#4da6ff";
+    pub const EDITORIAL_GOLD: &str = "#f9e420";
+    pub const FOG_OF_WAR_DARK: &str = "#2f3c4c";
+    pub const FOG_OF_WAR_MID: &str = "#485868";
+    pub const STORYBOOK_PARCHMENT_BG: &str = "#efe1c6";
+    pub const STORYBOOK_ESPRESSO_INK: &str = "#4a321f";
+    pub const LANDFORM_CHARCOAL_TAG: &str = "#080808";
+    pub const MAP_CHIP_DARK_TRANSLUCENT: &str = "#1a1d1f";
 
     // Dark Analytical, Blueprint Grid & High-Key Mint Worlds
     pub const ANALYTICAL_OCEAN: &str = "#232527";
@@ -118,16 +156,16 @@ pub mod colors {
     pub const TEXT_SUBTITLE: &str = "#f5f5f5";
 }
 
-/// Timing, kinematics, and layout constants measured at 30 FPS.
+/// Timing, kinematics, and layout constants at 30 FPS.
 pub mod timing {
     pub const SUBTITLE_FADE_IN_FRAMES: f64 = 4.0;
     pub const SUBTITLE_DEFAULT_Y: f64 = 1386.0;
-    pub const SUBTITLE_CALIBRATED_Y: f64 = 1372.0; // exact 71.47% 20-video median center
+    pub const SUBTITLE_CALIBRATED_Y: f64 = 1372.0; // 71.44% lower-third default center
     pub const SUBTITLE_ALT_LOW_Y: f64 = 1550.0; // ~80.75% of 1920h
 
     pub const VISUAL_ANTICIPATION_LEAD_FRAMES: f64 = -3.0;
     pub const AV_SYNC_PRELAP_FRAMES: f64 = -3.5;
-    pub const PATTERN_INTERRUPT_MEDIAN_S: f64 = 1.93;
+    pub const PATTERN_INTERRUPT_MEDIAN_S: f64 = 1.935;
     pub const SWOOSH_MEDIAN_FRAMES: f64 = 9.0;
     pub const HOLD_JERK_MAX_PX_F2: f64 = 0.05;
     pub const LIVING_CAMERA_MIN_VEL_PX_F: f64 = 0.05;
@@ -178,6 +216,22 @@ pub mod timing {
 
     pub const CONTINUITY_WIPE_FRAMES: f64 = 9.0;
     pub const CONTINUITY_WIPE_BAR_WIDTH_PX: f64 = 18.0;
+
+    pub const SCHEMA_FLIP_180_FRAMES: f64 = 6.0;
+    pub const MAGNIFYING_PORTAL_DIVE_FRAMES: f64 = 12.0;
+    pub const INK_BLEED_WORLD_TAKEOVER_FRAMES: f64 = 13.0;
+    pub const BOOK_PAGE_CURL_3D_FRAMES: f64 = 16.0;
+    pub const SHADOW_CURTAIN_WIPE_FRAMES: f64 = 12.0;
+    pub const FILM_STRIP_35MM_ROLL_FRAMES: f64 = 24.0;
+    pub const FILM_STRIP_35MM_GATE_DIVE_FRAMES: f64 = 14.0;
+    pub const DOF_PROP_RACK_FOCUS_IN_FRAMES: f64 = 12.0;
+    pub const HORIZON_TO_CUTAWAY_MORPH_FRAMES: f64 = 17.0;
+    pub const RUBBER_STAMP_SLAM_FRAMES: f64 = 7.0;
+    pub const DOCUMENT_3D_HINGE_FLIP_FRAMES: f64 = 13.0;
+    pub const LEADERBOARD_OVERTAKE_FRAMES: f64 = 18.0;
+    pub const RADAR_RADIUS_360_SWEEP_FRAMES: f64 = 38.0;
+    pub const CLOCK_ROLLBACK_SWEEP_FRAMES: f64 = 36.0;
+    pub const INFERNO_WORLD_BURN_IN_FRAMES: f64 = 33.0;
 }
 
 /// Cross-platform 9:16 (1080x1920) social media UI safe-zone constants & asymmetric clamping
