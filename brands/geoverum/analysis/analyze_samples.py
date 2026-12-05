@@ -670,13 +670,220 @@ def analyze_audio(video_path: Path, vis: dict | None = None) -> dict:
     }
 
 
+def has_audio_stream(video_path: Path) -> bool:
+    raw = subprocess.check_output([
+        "ffprobe", "-v", "quiet", "-print_format", "json",
+        "-show_streams", "-select_streams", "a", str(video_path),
+    ])
+    info = json.loads(raw)
+    return bool(info.get("streams"))
+
+
+def evaluate_gate(
+    visual_summary: dict,
+    audio_summary: dict | None,
+    tokens_dir: Path,
+    allow_no_audio: bool = False,
+) -> dict:
+    foundation = json.loads((tokens_dir / "foundation.tokens.json").read_text(encoding="utf-8"))
+    camera = json.loads((tokens_dir / "camera.tokens.json").read_text(encoding="utf-8"))
+    audio_tok = json.loads((tokens_dir / "audio.tokens.json").read_text(encoding="utf-8"))
+
+    g_cam = camera["geoverum"]["camera"]
+    g_aud = audio_tok["geoverum"]["audio"]
+    g_photo = foundation["geoverum"]["color"]["color_grading_photometry"]
+
+    hold_jerk_max = float(g_cam["smoothness_jerk_limits"]["hold_median_max_px_per_f2"]["$value"])
+    pi_p10, pi_p90 = [float(v) for v in g_cam["pattern_interrupt_cadence"]["p10_p90_interval_s"]["$value"]]
+    lufs_target = float(g_aud["master_integrated_lufs_target"]["$value"])
+    tp_target = float(g_aud["true_peak_ceiling_dbfs"]["$value"])
+    duck_target = float(g_aud["music_ducking"]["lowmid_120_300hz_delta_db"]["$value"])
+    av_prelap_target = float(g_aud["av_sync"]["transition_prelap_frames"]["$value"])
+    vig_min = float(g_photo["vignette_falloff_daylight_pct"]["$value"])
+    vig_max = float(g_photo["vignette_falloff_dramatic_pct"]["$value"])
+
+    hard_failures: list[dict] = []
+    advisories: list[dict] = []
+    metrics: dict[str, object] = {}
+
+    def check_hard(metric: str, actual: float | None, ok: bool, expected: str) -> None:
+        metrics[metric] = actual
+        if not ok:
+            hard_failures.append({"metric": metric, "actual": actual, "expected": expected, "severity": "hard"})
+
+    def check_warn(metric: str, actual: float | None, ok: bool, expected: str) -> None:
+        metrics[metric] = actual
+        if not ok:
+            advisories.append({"metric": metric, "actual": actual, "expected": expected, "severity": "warn"})
+
+    jerk_hold = visual_summary.get("cam_jerk_hold_median")
+    if jerk_hold is not None:
+        check_hard("cam_jerk_hold_median", float(jerk_hold), float(jerk_hold) <= hold_jerk_max, f"<= {hold_jerk_max:.2f}")
+
+    luma = visual_summary.get("luma_mean_avg")
+    if luma is not None:
+        check_warn("luma_mean_avg", float(luma), 70.6 <= float(luma) <= 116.8, "[70.6, 116.8]")
+
+    sat = visual_summary.get("sat_mean_avg")
+    if sat is not None:
+        check_warn("sat_mean_avg", float(sat), 0.505 <= float(sat) <= 0.690, "[0.505, 0.690]")
+
+    vig = visual_summary.get("vignette_falloff_pct")
+    if vig is not None:
+        check_warn("vignette_falloff_pct", float(vig), vig_min <= float(vig) <= vig_max, f"[{vig_min:.1f}, {vig_max:.1f}]")
+
+    pi_med = visual_summary.get("pattern_interrupt_median_s")
+    if pi_med is not None:
+        check_warn("pattern_interrupt_median_s", float(pi_med), pi_p10 <= float(pi_med) <= pi_p90, f"[{pi_p10:.2f}, {pi_p90:.2f}]")
+
+    if audio_summary is None:
+        if not allow_no_audio:
+            hard_failures.append({
+                "metric": "missing_audio_stream",
+                "actual": None,
+                "expected": "audio stream present (or pass --allow-no-audio)",
+                "severity": "hard",
+            })
+    else:
+        lufs = audio_summary.get("integrated_lufs")
+        if lufs is not None:
+            lv = float(lufs)
+            check_hard("integrated_lufs", lv, -21.0 <= lv <= -16.0, "[-21.0, -16.0] (hard)")
+            if -21.0 <= lv <= -16.0:
+                lo, hi = round(lufs_target - 0.6, 2), round(lufs_target + 0.6, 2)
+                check_warn("integrated_lufs", lv, lo <= lv <= hi, f"[{lo:.1f}, {hi:.1f}]")
+
+        tp = audio_summary.get("true_peak_dbfs")
+        if tp is not None:
+            tv = float(tp)
+            check_hard("true_peak_dbfs", tv, tv <= -1.0, "<= -1.0 dBFS (hard)")
+            if tv <= -1.0:
+                check_warn("true_peak_dbfs", tv, tv <= tp_target, f"<= {tp_target:.1f} dBFS")
+
+        duck = audio_summary.get("ducking_lowmid_delta_db")
+        if duck is not None:
+            dv = float(duck)
+            d_lo, d_hi = duck_target - 6.0, duck_target + 5.0
+            check_warn("ducking_lowmid_delta_db", dv, d_lo <= dv <= d_hi, f"[{d_lo:.1f}, {d_hi:.1f}] dB")
+
+        lag = audio_summary.get("av_sync_best_lag_frames")
+        if lag is not None:
+            lag_v = float(lag)
+            check_hard("av_sync_best_lag_frames", lag_v, abs(lag_v) <= 6.0, "abs(lag) <= 6f (hard)")
+            if abs(lag_v) <= 6.0:
+                lag_lo, lag_hi = av_prelap_target - 1.5, av_prelap_target + 1.5
+                check_warn("av_sync_best_lag_frames", lag_v, lag_lo <= lag_v <= lag_hi, f"[{lag_lo:.1f}, {lag_hi:.1f}]f")
+
+    status = "FAIL" if hard_failures else ("WARN" if advisories else "PASS")
+    return {
+        "status": status,
+        "hard_failures": hard_failures,
+        "advisories": advisories,
+        "metrics": metrics,
+    }
+
+
+def run_self_test() -> int:
+    tokens_dir = Path(__file__).resolve().parent.parent / "tokens"
+    ideal_vis = {
+        "luma_mean_avg": 86.0,
+        "sat_mean_avg": 0.56,
+        "vignette_falloff_pct": 14.5,
+        "pattern_interrupt_median_s": 1.93,
+        "cam_jerk_hold_median": 0.03,
+    }
+    ideal_aud = {
+        "integrated_lufs": -18.6,
+        "true_peak_dbfs": -1.6,
+        "ducking_lowmid_delta_db": -20.0,
+        "av_sync_best_lag_frames": -3,
+    }
+
+    r_pass = evaluate_gate(ideal_vis, ideal_aud, tokens_dir)
+    assert r_pass["status"] == "PASS" and not r_pass["hard_failures"] and not r_pass["advisories"], r_pass
+
+    bad_jerk = {**ideal_vis, "cam_jerk_hold_median": 0.09}
+    r_jerk = evaluate_gate(bad_jerk, ideal_aud, tokens_dir)
+    assert r_jerk["status"] == "FAIL" and any(f["metric"] == "cam_jerk_hold_median" for f in r_jerk["hard_failures"])
+
+    bad_peak = {**ideal_aud, "true_peak_dbfs": -0.2}
+    r_peak = evaluate_gate(ideal_vis, bad_peak, tokens_dir)
+    assert r_peak["status"] == "FAIL" and any(f["metric"] == "true_peak_dbfs" for f in r_peak["hard_failures"])
+
+    daylight_vis = {**ideal_vis, "vignette_falloff_pct": 6.0}
+    r_warn = evaluate_gate(daylight_vis, ideal_aud, tokens_dir)
+    assert r_warn["status"] == "WARN" and not r_warn["hard_failures"] and len(r_warn["advisories"]) == 1, r_warn
+
+    r_no_aud_fail = evaluate_gate(ideal_vis, None, tokens_dir, allow_no_audio=False)
+    assert r_no_aud_fail["status"] == "FAIL" and any(f["metric"] == "missing_audio_stream" for f in r_no_aud_fail["hard_failures"])
+
+    r_no_aud_ok = evaluate_gate(ideal_vis, None, tokens_dir, allow_no_audio=True)
+    assert r_no_aud_ok["status"] == "PASS" and not r_no_aud_ok["hard_failures"], r_no_aud_ok
+
+    manifest_path = Path(__file__).resolve().parent / "corpus_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    v2_samples = [
+        s for s in manifest["samples"].values()
+        if "vignette_falloff_pct" in s["visual_summary"] and "ducking_lowmid_delta_db" in s["audio_summary"]
+    ]
+    kin_pass = sum(
+        1 for s in v2_samples
+        if not evaluate_gate(s["visual_summary"], None, tokens_dir, allow_no_audio=True)["hard_failures"]
+    )
+    assert kin_pass >= 8, f"expected >=8/10 corpus v2 samples to pass kinematics hard gate, got {kin_pass}/{len(v2_samples)}"
+
+    print(f"SELF-TEST PASS: two-tier mp4 gate verified ({kin_pass}/{len(v2_samples)} corpus v2 pass hard kinematics).")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--input-dir", required=True)
-    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--input-dir", default=None)
+    ap.add_argument("--out-dir", default=None)
     ap.add_argument("--skip-frame-dump", action="store_true")
     ap.add_argument("--ocr-bin", default=None, help="Optional path to compiled Vision OCR helper")
+    ap.add_argument("--gate-mp4", default=None, help="Single rendered .mp4 to evaluate against brand tokens")
+    ap.add_argument("--gate-tokens", default=None, help="Path to brand tokens directory")
+    ap.add_argument("--strict", action="store_true", help="Treat soft P10-P90 advisories as non-zero exit")
+    ap.add_argument("--allow-no-audio", action="store_true", help="Allow silent visual-only renders without failing")
+    ap.add_argument("--json-out", default=None, help="Optional JSON report path for --gate-mp4")
+    ap.add_argument("--self-test", action="store_true", help="Run built-in unit self-test suite")
     args = ap.parse_args()
+
+    if args.self_test:
+        raise SystemExit(run_self_test())
+
+    if args.gate_mp4:
+        vp = Path(args.gate_mp4)
+        tokens_dir = Path(args.gate_tokens) if args.gate_tokens else (Path(__file__).resolve().parent.parent / "tokens")
+        meta = ffprobe_meta(vp)
+        vis = analyze_video_stream_30fps(vp, meta["width"], meta["height"])
+        aud = analyze_audio(vp, vis) if has_audio_stream(vp) else None
+        aud_summary = (
+            {
+                "integrated_lufs": aud["integrated_lufs"],
+                "loudness_range_lu": aud["loudness_range_lu"],
+                "true_peak_dbfs": aud["true_peak_dbfs"],
+                "ducking_lowmid_delta_db": aud["ducking_lowmid_delta_db"],
+                "av_sync_best_lag_frames": aud["av_sync_best_lag_frames"],
+            }
+            if aud is not None
+            else None
+        )
+        report = evaluate_gate(vis["summary"], aud_summary, tokens_dir, allow_no_audio=args.allow_no_audio)
+        report["video"] = str(vp)
+        report["meta"] = meta
+        rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.json_out:
+            out_path = Path(args.json_out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(rendered_json + "\n", encoding="utf-8")
+        print(rendered_json)
+        should_fail = report["status"] == "FAIL" or (args.strict and report["status"] == "WARN")
+        raise SystemExit(1 if should_fail else 0)
+
+    if not args.input_dir or not args.out_dir:
+        ap.error("Provide --input-dir and --out-dir, or --gate-mp4 --gate-tokens, or --self-test")
 
     in_dir = Path(args.input_dir)
     out_dir = Path(args.out_dir)
