@@ -41,7 +41,8 @@ RULE_TO_FAULT: dict[str, str] = {
     "no_trailing_period": "F_script",
     "phrase_word_count": "F_script",
     "cross_episode_uniqueness": "F_script",
-    "require_v2_blocks": "F_script",
+    "require_spec_block": "F_script",
+    "require_spec_subfield": "F_script",
     "words_non_empty": "F_script",
     # F_layout — collisions, safe zones, label density, skating, static visual anti-slop
     "no_bbox_collision": "F_layout",

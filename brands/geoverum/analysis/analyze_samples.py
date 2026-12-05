@@ -846,17 +846,17 @@ def run_self_test() -> int:
 
     manifest_path = Path(__file__).resolve().parent / "corpus_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    v2_samples = [
+    full_corpus_samples = [
         s for s in manifest["samples"].values()
         if "vignette_falloff_pct" in s["visual_summary"] and "ducking_lowmid_delta_db" in s["audio_summary"]
     ]
     kin_pass = sum(
-        1 for s in v2_samples
+        1 for s in full_corpus_samples
         if not evaluate_gate(s["visual_summary"], None, tokens_dir, allow_no_audio=True)["hard_failures"]
     )
-    assert kin_pass >= 8, f"expected >=8/10 corpus v2 samples to pass kinematics hard gate, got {kin_pass}/{len(v2_samples)}"
+    assert kin_pass >= 8, f"expected >=8/10 corpus samples to pass kinematics hard gate, got {kin_pass}/{len(full_corpus_samples)}"
 
-    print(f"SELF-TEST PASS: two-tier mp4 gate verified ({kin_pass}/{len(v2_samples)} corpus v2 pass hard kinematics).")
+    print(f"SELF-TEST PASS: two-tier mp4 gate verified ({kin_pass}/{len(full_corpus_samples)} corpus samples pass hard kinematics).")
     return 0
 
 

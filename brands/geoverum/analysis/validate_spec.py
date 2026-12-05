@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency Geoverum episode_spec.json v1/v2 validator and DirectorTimeline IR compiler."""
+"""Zero-dependency Geoverum episode_spec.json validator and DirectorTimeline IR compiler."""
 
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ def _load_schema_enums(schema_path: Path) -> dict[str, set[str]]:
     scene_props = props["scenes"]["items"]["properties"]
     beat_props = props["beats"]["items"]["properties"]
     return {
-        "schema_version": set(props["schema_version"]["enum"]),
         "narrative_archetype": set(uniq_props["narrative_archetype"]["enum"]),
         "biome_grade": set(uniq_props["biome_grade"]["enum"]),
         "subtitle_band": set(uniq_props["subtitle_band"]["enum"]),
@@ -79,14 +78,6 @@ def validate_spec_dict(
     if findings:
         return findings
 
-    schema_ver = str(spec.get("schema_version", "2.0"))
-    if schema_ver not in enums["schema_version"]:
-        findings.append({
-            "rule": "schema_version_invalid",
-            "severity": "high",
-            "detail": f"Invalid schema_version '{schema_ver}'; expected one of {sorted(enums['schema_version'])}.",
-        })
-
     ep_id = str(spec.get("episode_id", ""))
     if not re.match(enums["episode_id_pattern"], ep_id):
         findings.append({
@@ -110,34 +101,32 @@ def validate_spec_dict(
             "detail": "canvas must define positive integer width, height, and fps.",
         })
 
-    if schema_ver == "2.0":
-        for block in ("uniqueness_signature", "psychology_architecture"):
-            if not isinstance(spec.get(block), dict):
-                findings.append({
-                    "rule": "require_v2_blocks",
-                    "severity": "high",
-                    "detail": f"schema_version 2.0 requires '{block}'.",
-                })
+    for block in ("uniqueness_signature", "psychology_architecture"):
+        if not isinstance(spec.get(block), dict):
+            findings.append({
+                "rule": "require_spec_block",
+                "severity": "high",
+                "detail": f"Episode spec requires '{block}'.",
+            })
 
     sig = spec.get("uniqueness_signature")
     if isinstance(sig, dict):
-        if schema_ver == "2.0":
-            for req_sub in (
-                "narrative_archetype",
-                "biome_grade",
-                "subtitle_band",
-                "hero_type_mood",
-                "signature_mechanics",
-                "human_scale_analogies",
-                "climax_payoff",
-            ):
-                val = sig.get(req_sub)
-                if val is None or (isinstance(val, (str, list)) and len(val) == 0):
-                    findings.append({
-                        "rule": "require_v2_subfield",
-                        "severity": "high",
-                        "detail": f"uniqueness_signature.{req_sub} is required and must be non-empty under schema_version 2.0.",
-                    })
+        for req_sub in (
+            "narrative_archetype",
+            "biome_grade",
+            "subtitle_band",
+            "hero_type_mood",
+            "signature_mechanics",
+            "human_scale_analogies",
+            "climax_payoff",
+        ):
+            val = sig.get(req_sub)
+            if val is None or (isinstance(val, (str, list)) and len(val) == 0):
+                findings.append({
+                    "rule": "require_spec_subfield",
+                    "severity": "high",
+                    "detail": f"uniqueness_signature.{req_sub} is required and must be non-empty.",
+                })
         for field in ("narrative_archetype", "biome_grade", "subtitle_band", "hero_type_mood"):
             val = sig.get(field)
             if val is not None and val not in enums[field]:
@@ -156,27 +145,26 @@ def validate_spec_dict(
 
     psy = spec.get("psychology_architecture")
     if isinstance(psy, dict):
-        if schema_ver == "2.0":
-            for req_sub in (
-                "curiosity_gap_hook_0_4s",
-                "open_loops",
-                "pattern_interrupt_target_s",
-                "creative_operators",
-            ):
-                val = psy.get(req_sub)
-                if val is None or (isinstance(val, (str, list)) and len(val) == 0):
-                    findings.append({
-                        "rule": "require_v2_subfield",
-                        "severity": "high",
-                        "detail": f"psychology_architecture.{req_sub} is required and must be non-empty under schema_version 2.0.",
-                    })
-            loops = psy.get("open_loops")
-            if isinstance(loops, list) and not (2 <= len(loops) <= 4):
+        for req_sub in (
+            "curiosity_gap_hook_0_4s",
+            "open_loops",
+            "pattern_interrupt_target_s",
+            "creative_operators",
+        ):
+            val = psy.get(req_sub)
+            if val is None or (isinstance(val, (str, list)) and len(val) == 0):
                 findings.append({
-                    "rule": "open_loops_count",
-                    "severity": "medium",
-                    "detail": f"psychology_architecture.open_loops must contain 2-4 items (got {len(loops)}).",
+                    "rule": "require_spec_subfield",
+                    "severity": "high",
+                    "detail": f"psychology_architecture.{req_sub} is required and must be non-empty.",
                 })
+        loops = psy.get("open_loops")
+        if isinstance(loops, list) and not (2 <= len(loops) <= 4):
+            findings.append({
+                "rule": "open_loops_count",
+                "severity": "medium",
+                "detail": f"psychology_architecture.open_loops must contain 2-4 items (got {len(loops)}).",
+            })
         ops = psy.get("creative_operators", [])
         if isinstance(ops, list):
             for op in ops:
@@ -254,12 +242,12 @@ def validate_spec_dict(
         prev_end_f = max(prev_end_f, end_f)
 
         vs = sc.get("value_shift")
-        if schema_ver == "2.0" and not isinstance(vs, dict):
+        if not isinstance(vs, dict):
             findings.append({
                 "rule": "mckee_value_shift",
                 "severity": "high",
                 "scene_id": sid,
-                "detail": f"Scene '{sid}' is missing value_shift under schema_version 2.0.",
+                "detail": f"Scene '{sid}' is missing required value_shift.",
             })
         elif isinstance(vs, dict):
             sc0 = vs.get("start_charge")
@@ -491,9 +479,8 @@ def spec_to_director_ir(spec: dict) -> dict:
     }
 
 
-def _sample_v2_spec() -> dict:
+def _sample_spec() -> dict:
     return {
-        "schema_version": "2.0",
         "episode_id": "geoverum-ep001-atlantic-jet-stream",
         "title": "Why Atlantic Flights Bend North",
         "brand": "geoverum",
@@ -580,7 +567,7 @@ def _sample_v2_spec() -> dict:
 
 
 def run_self_test() -> int:
-    good = _sample_v2_spec()
+    good = _sample_spec()
     assert validate_spec_dict(good) == [], f"valid spec failed: {validate_spec_dict(good)}"
     ir = spec_to_director_ir(good)
     assert ir["episode_id"] == good["episode_id"]
@@ -589,9 +576,9 @@ def run_self_test() -> int:
     assert len(ir["beats"]) == 2
     assert ir["acts"][1]["range"]["start"] == {"value": 60, "rate": 30}
 
-    no_v2 = copy.deepcopy(good)
-    del no_v2["uniqueness_signature"]
-    assert any(f["rule"] == "require_v2_blocks" for f in validate_spec_dict(no_v2))
+    missing_block = copy.deepcopy(good)
+    del missing_block["uniqueness_signature"]
+    assert any(f["rule"] == "require_spec_block" for f in validate_spec_dict(missing_block))
 
     nonevent = copy.deepcopy(good)
     nonevent["scenes"][0]["value_shift"]["end_charge"] = "positive"
@@ -618,12 +605,12 @@ def run_self_test() -> int:
         for f in validate_spec_dict(good, sibling_specs=[dup_sibling])
     )
 
-    # Empty v2 sub-blocks must fail required subfield checks
-    empty_v2 = copy.deepcopy(good)
-    empty_v2["uniqueness_signature"] = {}
-    empty_v2["psychology_architecture"] = {}
-    empty_res = validate_spec_dict(empty_v2)
-    assert any(f["rule"] == "require_v2_subfield" for f in empty_res), empty_res
+    # Empty required sub-blocks must fail subfield checks
+    empty_blocks = copy.deepcopy(good)
+    empty_blocks["uniqueness_signature"] = {}
+    empty_blocks["psychology_architecture"] = {}
+    empty_res = validate_spec_dict(empty_blocks)
+    assert any(f["rule"] == "require_spec_subfield" for f in empty_res), empty_res
 
     # scenes[0].start_s != 0 and subtle 1-frame gap (0.04s -> 1f @ 30fps) must fail
     bad_start = copy.deepcopy(good)

@@ -2,13 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Geoverum Episode Spec",
   "type": "object",
-  "required": ["episode_id", "title", "brand", "canvas", "scenes"],
+  "required": [
+    "episode_id",
+    "title",
+    "brand",
+    "canvas",
+    "uniqueness_signature",
+    "psychology_architecture",
+    "scenes"
+  ],
   "properties": {
-    "schema_version": {
-      "type": "string",
-      "enum": ["1.0", "2.0"],
-      "default": "2.0"
-    },
     "episode_id": { "type": "string", "pattern": "^(geoverum-)?ep[0-9]{3}-[a-z0-9-]+$" },
     "title": { "type": "string" },
     "brand": { "const": "geoverum" },
@@ -116,7 +119,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "world", "start_s", "end_s"],
+        "required": ["id", "world", "start_s", "end_s", "value_shift"],
         "properties": {
           "id": { "type": "string" },
           "world": {
@@ -202,15 +205,5 @@
         }
       }
     }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": { "schema_version": { "const": "2.0" } }
-      },
-      "then": {
-        "required": ["uniqueness_signature", "psychology_architecture"]
-      }
-    }
-  ]
+  }
 }
