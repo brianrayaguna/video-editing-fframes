@@ -471,4 +471,61 @@ mod tests {
         let rev_str = format!("{rev_svg}");
         assert!(rev_str.contains("scale(") && !rev_str.contains("scale(0."));
     }
+
+    #[test]
+    fn tokens_match_dtcg_json_single_source_of_truth() {
+        use super::tokens::{audio, fonts, safe_zone, timing};
+        use std::path::Path;
+
+        let tokens_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tokens");
+        let load = |name: &str| -> serde_json::Value {
+            let raw = std::fs::read_to_string(tokens_dir.join(name))
+                .unwrap_or_else(|e| panic!("failed reading {name}: {e}"));
+            serde_json::from_str(&raw).unwrap_or_else(|e| panic!("invalid JSON in {name}: {e}"))
+        };
+        let parse_px = |v: &serde_json::Value| -> f64 {
+            v.as_str()
+                .expect("dimension string")
+                .trim_end_matches("px")
+                .parse::<f64>()
+                .expect("valid px number")
+        };
+
+        let foundation = load("foundation.tokens.json");
+        let motion = load("motion.tokens.json");
+        let camera = load("camera.tokens.json");
+        let audio_json = load("audio.tokens.json");
+
+        let g_cam = &camera["geoverum"]["camera"];
+        let g_mot = &motion["geoverum"]["motion"];
+        let g_aud = &audio_json["geoverum"]["audio"];
+        let g_sz = &foundation["geoverum"]["safe_zone_9x16"];
+        let g_typ = &foundation["geoverum"]["typography"];
+
+        assert!((timing::HOLD_JERK_MAX_PX_F2 - g_cam["smoothness_jerk_limits"]["hold_median_max_px_per_f2"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+        assert!((timing::PATTERN_INTERRUPT_MEDIAN_S - g_cam["pattern_interrupt_cadence"]["median_interval_s"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+        assert!((timing::SWOOSH_MEDIAN_FRAMES - g_cam["swoosh"]["median_duration_frames"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+
+        assert!((timing::VISUAL_ANTICIPATION_LEAD_FRAMES - g_mot["visual_anticipation_lead_frames"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+        assert!((timing::SUBTITLE_FADE_IN_FRAMES - g_mot["subtitle_editorial"]["fade_in_frames"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+
+        assert!((timing::AV_SYNC_PRELAP_FRAMES - g_aud["av_sync"]["transition_prelap_frames"]["$value"].as_f64().unwrap()).abs() < 1e-9);
+        assert!((f64::from(audio::MASTER_INTEGRATED_LUFS) - g_aud["master_integrated_lufs_target"]["$value"].as_f64().unwrap()).abs() < 1e-5);
+        assert!((f64::from(audio::TRUE_PEAK_CEILING_DBFS) - g_aud["true_peak_ceiling_dbfs"]["$value"].as_f64().unwrap()).abs() < 1e-5);
+        assert!((f64::from(audio::NARRATION_LUFS) - g_aud["layers"]["narration_lufs"].as_f64().unwrap()).abs() < 1e-5);
+
+        let canvas_h = parse_px(&g_sz["canvas_height_px"]["$value"]);
+        assert!((safe_zone::RIGHT_RAIL_START_Y - parse_px(&g_sz["right_rail_start_y_px"]["$value"])).abs() < 1e-9);
+        assert!((safe_zone::ORGANIC_TOP - parse_px(&g_sz["organic"]["top_px"]["$value"])).abs() < 1e-9);
+        assert!((safe_zone::ORGANIC_BOTTOM_MARGIN - parse_px(&g_sz["organic"]["bottom_px"]["$value"])).abs() < 1e-9);
+        assert!((safe_zone::ORGANIC_MAX_Y - (canvas_h - parse_px(&g_sz["organic"]["bottom_px"]["$value"]))).abs() < 1e-9);
+        assert!((safe_zone::ORGANIC_LEFT - parse_px(&g_sz["organic"]["left_px"]["$value"])).abs() < 1e-9);
+        assert!((safe_zone::ORGANIC_RIGHT_UPPER_MARGIN - parse_px(&g_sz["organic"]["right_upper_px"]["$value"])).abs() < 1e-9);
+        assert!((safe_zone::ORGANIC_RIGHT_LOWER_MARGIN - parse_px(&g_sz["organic"]["right_lower_px"]["$value"])).abs() < 1e-9);
+
+        assert_eq!(fonts::DISPLAY_NEOGROTESK, g_typ["display_neogrotesk"]["$value"].as_str().unwrap());
+        assert_eq!(fonts::DISPLAY_HEAVY, g_typ["display_heavy"]["$value"].as_str().unwrap());
+        assert_eq!(fonts::HISTORICAL_SERIF, g_typ["historical_serif"]["$value"].as_str().unwrap());
+        assert_eq!(fonts::SUBTITLE_EDITORIAL, g_typ["subtitle_editorial"]["$value"].as_str().unwrap());
+    }
 }
