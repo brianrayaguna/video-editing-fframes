@@ -49,6 +49,12 @@ validate-spec episode:
 director-validate ir_path:
     cargo run --quiet -p fframes-director -- validate {{ir_path}}
 
+export-otio ir_path out_path *ARGS:
+    cargo run --quiet -p fframes-director -- export-otio {{ir_path}} --out {{out_path}} {{ARGS}}
+
+resolve-handoff episode *ARGS:
+    python3 studio/pipeline/resolve_handoff.py --ir productions/{{episode}}/output/director_ir.json --out-dir productions/{{episode}}/output/resolve_handoff {{ARGS}}
+
 gate episode:
     python3 brands/geoverum/analysis/lint_anti_slop.py productions/{{episode}}
     python3 brands/geoverum/analysis/verify_craft.py --trace productions/{{episode}}/output/scene_trace.jsonl --spec productions/{{episode}}/docs/episode_spec.json

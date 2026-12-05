@@ -1,12 +1,226 @@
-//! CLI validator and inspector for `DirectorTimeline` IR documents (zero Rust codegen).
+//! CLI validator, inspector, and OTIO exporter for `DirectorTimeline` IR documents.
 
-use fframes_director::{CompileError, CompiledTimeline};
+use fframes_director::{
+    AudioStemSpec, CompileError, CompiledTimeline, DirectorTimeline, MediaAssetSpec,
+    OtioExportConfig, OtioPathMode, SplitGranularity, build_otio_timeline, validate_otio_config,
+};
+use std::collections::BTreeMap;
 use std::env;
 use std::fs;
+use std::path::Path;
 use std::process::ExitCode;
 
 fn print_usage() {
-    eprintln!("Usage:\n  fframes-director validate <director_ir.json>\n  fframes-director inspect <director_ir.json> [--json]");
+    eprintln!(
+        "Usage:\n  \
+         fframes-director validate <director_ir.json>\n  \
+         fframes-director inspect <director_ir.json> [--json]\n  \
+         fframes-director export-otio <director_ir.json> --out <output.otio> [options]\n\n\
+         export-otio options:\n  \
+           --split-by act|beat               Cut granularity for video tracks (default: act)\n  \
+           --video-master <path>             V1 clean plate or master video path\n  \
+           --overlay-alpha <path>            Optional V2 ProRes 4444 alpha overlay path\n  \
+           --audio-stem <name>=<path>        Repeatable audio stem (e.g. A1_Voice=vo.wav)\n  \
+           --audio-stem-frames <name>=<f>    Optional available frame count for a named audio stem\n  \
+           --media-frames <frames>           Exact available frame count for V1 video track\n  \
+           --overlay-frames <frames>         Exact available frame count for V2 overlay track\n  \
+           --global-start-frame <frames>     Timeline start offset in frames (default: 0)\n  \
+           --file-urls                       Emit absolute file:/// URIs instead of relative media/ paths"
+    );
+}
+
+fn next_arg<'a>(args: &'a [String], idx: &mut usize, flag: &str) -> Result<&'a str, String> {
+    *idx += 1;
+    args.get(*idx)
+        .map(String::as_str)
+        .ok_or_else(|| format!("missing value for {flag}"))
+}
+
+fn absolutize_if_file_url(path: &str, mode: OtioPathMode) -> String {
+    if mode != OtioPathMode::FileUrl || path.starts_with("file://") {
+        return path.to_string();
+    }
+    let p = Path::new(path);
+    if p.is_absolute() {
+        return path.to_string();
+    }
+    if let Ok(canon) = fs::canonicalize(p) {
+        return canon.to_string_lossy().into_owned();
+    }
+    match env::current_dir() {
+        Ok(cwd) => cwd.join(p).to_string_lossy().into_owned(),
+        Err(_) => path.to_string(),
+    }
+}
+
+fn run_export_otio(raw: &str, opts: &[String]) -> ExitCode {
+    let timeline: DirectorTimeline = match serde_json::from_str(raw) {
+        Ok(tl) => tl,
+        Err(err) => {
+            eprintln!("error parsing DirectorTimeline JSON: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let compiled = match CompiledTimeline::from_timeline(&timeline) {
+        Ok(c) => c,
+        Err(errs) => {
+            let out = serde_json::json!({
+                "status": "FAIL",
+                "errors": errs,
+            });
+            eprintln!("{out}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let mut out_path: Option<String> = None;
+    let mut video_master_path: Option<String> = None;
+    let mut overlay_alpha_path: Option<String> = None;
+    let mut media_frames: Option<usize> = None;
+    let mut overlay_frames: Option<usize> = None;
+    let mut audio_stem_frames: BTreeMap<String, usize> = BTreeMap::new();
+    let mut config = OtioExportConfig::default();
+
+    let mut i = 0;
+    while i < opts.len() {
+        let flag = opts[i].as_str();
+        let res: Result<(), String> = match flag {
+            "--out" => next_arg(opts, &mut i, flag).map(|v| out_path = Some(v.to_string())),
+            "--split-by" => next_arg(opts, &mut i, flag).and_then(|v| match v {
+                "act" => {
+                    config.split_by = SplitGranularity::Act;
+                    Ok(())
+                }
+                "beat" => {
+                    config.split_by = SplitGranularity::Beat;
+                    Ok(())
+                }
+                other => Err(format!("invalid --split-by '{other}', expected 'act' or 'beat'")),
+            }),
+            "--video-master" => {
+                next_arg(opts, &mut i, flag).map(|v| video_master_path = Some(v.to_string()))
+            }
+            "--overlay-alpha" => {
+                next_arg(opts, &mut i, flag).map(|v| overlay_alpha_path = Some(v.to_string()))
+            }
+            "--audio-stem" => next_arg(opts, &mut i, flag).and_then(|v| {
+                let (name, path) = v.split_once('=').ok_or_else(|| {
+                    format!("invalid --audio-stem '{v}', expected <TrackName>=<Path>")
+                })?;
+                if name.is_empty() || path.is_empty() {
+                    return Err(format!(
+                        "invalid --audio-stem '{v}', track name and path must be non-empty"
+                    ));
+                }
+                config.audio_stems.push(AudioStemSpec::new(name, path));
+                Ok(())
+            }),
+            "--audio-stem-frames" => next_arg(opts, &mut i, flag).and_then(|v| {
+                let (name, frames_str) = v.split_once('=').ok_or_else(|| {
+                    format!("invalid --audio-stem-frames '{v}', expected <TrackName>=<Frames>")
+                })?;
+                let frames = frames_str
+                    .parse::<usize>()
+                    .map_err(|_| format!("invalid frame count in --audio-stem-frames '{v}'"))?;
+                audio_stem_frames.insert(name.to_string(), frames);
+                Ok(())
+            }),
+            "--media-frames" => next_arg(opts, &mut i, flag).and_then(|v| {
+                v.parse::<usize>()
+                    .map(|n| media_frames = Some(n))
+                    .map_err(|_| format!("invalid --media-frames '{v}'"))
+            }),
+            "--overlay-frames" => next_arg(opts, &mut i, flag).and_then(|v| {
+                v.parse::<usize>()
+                    .map(|n| overlay_frames = Some(n))
+                    .map_err(|_| format!("invalid --overlay-frames '{v}'"))
+            }),
+            "--global-start-frame" => next_arg(opts, &mut i, flag).and_then(|v| {
+                v.parse::<i64>()
+                    .map(|n| config.global_start_frame = n)
+                    .map_err(|_| format!("invalid --global-start-frame '{v}'"))
+            }),
+            "--file-urls" => {
+                config.path_mode = OtioPathMode::FileUrl;
+                Ok(())
+            }
+            other => Err(format!("unknown option '{other}'")),
+        };
+
+        if let Err(msg) = res {
+            eprintln!("error: {msg}");
+            print_usage();
+            return ExitCode::from(2);
+        }
+        i += 1;
+    }
+
+    let Some(out_path) = out_path else {
+        eprintln!("error: --out <output.otio> is required");
+        print_usage();
+        return ExitCode::from(2);
+    };
+
+    if let Some(path) = video_master_path {
+        config.video_master = Some(MediaAssetSpec {
+            path: absolutize_if_file_url(&path, config.path_mode),
+            available_frames: media_frames,
+            name: None,
+        });
+    }
+    if let Some(path) = overlay_alpha_path {
+        config.overlay_alpha = Some(MediaAssetSpec {
+            path: absolutize_if_file_url(&path, config.path_mode),
+            available_frames: overlay_frames.or(media_frames),
+            name: None,
+        });
+    }
+    for stem in &mut config.audio_stems {
+        stem.path = absolutize_if_file_url(&stem.path, config.path_mode);
+        if let Some(&frames) = audio_stem_frames.get(&stem.track_name) {
+            stem.available_frames = Some(frames);
+        }
+    }
+
+    if let Err(err) = validate_otio_config(&compiled, &config) {
+        eprintln!("error: {err}");
+        return ExitCode::FAILURE;
+    }
+
+    let otio = build_otio_timeline(&compiled, &timeline, &config);
+    let json = match serde_json::to_string_pretty(&otio) {
+        Ok(s) => s,
+        Err(err) => {
+            eprintln!("failed to serialize OTIO JSON: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    if let Some(parent) = Path::new(&out_path).parent()
+        && !parent.as_os_str().is_empty()
+        && let Err(err) = fs::create_dir_all(parent)
+    {
+        eprintln!("failed to create directory {}: {err}", parent.display());
+        return ExitCode::FAILURE;
+    }
+
+    if let Err(err) = fs::write(&out_path, format!("{json}\n")) {
+        eprintln!("failed to write {out_path}: {err}");
+        return ExitCode::FAILURE;
+    }
+
+    let summary = serde_json::json!({
+        "status": "OK",
+        "out": out_path,
+        "episode_id": compiled.episode_id,
+        "fps": compiled.fps,
+        "total_frames": compiled.total_frames(),
+        "tracks": otio.tracks.children.len(),
+        "split_by": config.split_by,
+        "path_mode": config.path_mode,
+    });
+    println!("{summary}");
+    ExitCode::SUCCESS
 }
 
 fn main() -> ExitCode {
@@ -110,6 +324,7 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        "export-otio" => run_export_otio(&raw, &args[2..]),
         _ => {
             print_usage();
             ExitCode::from(2)

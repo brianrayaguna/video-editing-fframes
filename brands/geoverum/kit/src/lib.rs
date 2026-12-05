@@ -12,6 +12,7 @@ pub mod glow;
 pub mod hd_terrain;
 pub mod map_grade;
 pub mod map_layers;
+pub mod resolve;
 pub mod tokens;
 pub mod typography;
 
