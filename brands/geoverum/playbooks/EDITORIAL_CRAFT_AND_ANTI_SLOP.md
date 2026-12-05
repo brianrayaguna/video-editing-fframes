@@ -24,9 +24,9 @@ Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editoria
 
 ### C. Diegetic, Naked Typography & Tonal-In-Fill (`typeset` + `craft-floor`)
 - **Typography separates by scale (`2.7×` hero-to-sub median), weight, and light — NEVER by bloated SaaS cards, HUD pills, or cartoon black outlines.**
-  - **Tonal-In-Fill Country Labels:** Darker saturated shade of the polygon fill hue (`#b83b0a` inside `#e8962e`, `#1842b8` inside `#8cc4f0`).
+  - **Territory Labels:** Use dark tonal-in-fill ink (`#b83b0a` / `#1842b8`) only on bright opaque matte fills; over semi-transparent polygons on realistic shaded satellite terrain, use bold pure white (`#ffffff`, `Montserrat Black`) with soft tinted drop shadow so labels remain legible.
   - **Naked Neo-Grotesque Titles (`Inter 18pt` / `Montserrat` `800`/`900`):** Fused to the map via soft tinted drop shadow or normal-composited 3-octave Deep Glow.
-  - **Historical Era Chapters:** `PT Serif` (`#f0e2c2`) strictly inside historical atlas/chapter cutaways (`15TH CENTURY`, `19TH CENTURY EUROPE`, `1809`).
+  - **Historical Era Chapters:** Pure white (`#ffffff`) + bright gold (`#ffe680`) / cyan editorial typography over deepened sculpted parchment (`sea ~#506466`); zero washed-out cream text, zero horizontal decorative rules beneath headings, and zero dark blur smudge ovals behind titles.
   - **Editorial Highlighter Tape:** Sharp `0px`-corner (`rx=0`, zero stroke) `#ebf832` ribbon with `#262820` `Inter 18pt` text wiping open over `13 frames`.
   - **Editorial Subtitles:** `Roboto` Medium (`500`, `48px`, `Y = 71.47%` default or `80.75%` alt-low), 3–4 frame fade-in, 0-frame hard cut-out, zero pill box.
 - **Monospace is NOT a costume.** Never use `IBM Plex Mono` for decorative labels, headers, or fake coordinates.
@@ -52,6 +52,7 @@ Distilled from the 20-video Geoverum 30 FPS corpus (**43,744 frames**), editoria
 7. **NEVER use `reveal_prefix` with `text-anchor="middle"`** (causes frame-to-frame horizontal center jitter). Always use sliding `<clipPath>` horizontal wipes on intact `<text>` nodes (`render_map_integrated_label` / `render_screen_hero`).
 8. **NEVER evaluate `Drone3dRig::evaluate` per frame inside `render_frame`** (causes `O(N²)` scaling). Always precompute `BakedCameraPath` once via `OnceLock` and query `pose(frame_1idx)` in `O(1)`.
 9. **NEVER paste small floating rectangular paper cards over maps.** Use full-bleed `1080×1920` `render_full_bleed_archival_page_swipe` for archival cutaways.
+10. **NEVER place oversized dark blur smudge ovals (`<ellipse fill="#18120c" ... filter="url(#geo-glow-wide)">`) or horizontal decorative divider rules behind/beneath titles (`NO_DARK_SMUDGE_BACKING`, `NO_TITLE_DIVIDER_LINES`).** Ground the underlying map grade deeper so naked crisp typography pops cleanly on its own.
 
 ---
 

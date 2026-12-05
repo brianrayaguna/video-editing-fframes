@@ -1,9 +1,12 @@
 //! Web Mercator projection, animated arrow/lasso/leader callouts, province cascade, and 9-frame continuity wipe helpers.
 
-use crate::camera::{clamp01, ease_continuity_wipe, ease_out_cubic};
-use crate::glow::GlowPreset;
+use crate::camera::{clamp01, ease_continuity_wipe, ease_out_cubic, lerp};
+use crate::glow::{GlowPreset, render_ambient_halo_ellipse};
 use crate::tokens::{HEIGHT, WIDTH, colors, fonts, timing};
+use crate::typography::render_crisp_text;
 use fframes::{Svgr, svgr};
+use std::f64::consts::PI;
+use std::fmt::Write as _;
 
 /// Pure Web Mercator (EPSG:3857) projection bounded to a raster/vector tile canvas.
 #[derive(Debug, Clone, Copy)]
@@ -351,6 +354,132 @@ pub fn render_curved_arrow<'a>(
                     stroke-linejoin="round"
                 />
             </g>
+        </g>
+    )
+}
+
+/// Diegetic precision horological watch dial with animated hour/minute hands and naked
+/// editorial city & zone/time readout beneath (zero rounded pill boxes).
+#[allow(clippy::too_many_arguments)]
+pub fn render_diegetic_watch_dial<'a>(
+    cx: f64,
+    cy: f64,
+    radius: f64,
+    hour_float: f64,
+    accent: &'a str,
+    glow: GlowPreset,
+    city_title: &'a str,
+    time_sub: &'a str,
+    scale: f64,
+    opacity: f64,
+) -> Svgr<'a> {
+    if opacity <= 0.01 || scale <= 0.02 {
+        return Svgr::empty();
+    }
+    let hr_norm = hour_float.rem_euclid(12.0);
+    let min_norm = (hour_float * 60.0).rem_euclid(60.0);
+    let hr_ang = (hr_norm / 12.0) * 2.0 * PI - PI * 0.5;
+    let min_ang = (min_norm / 60.0) * 2.0 * PI - PI * 0.5;
+
+    let hr_len = radius * 0.50;
+    let min_len = radius * 0.74;
+    let hx = hr_ang.cos() * hr_len;
+    let hy = hr_ang.sin() * hr_len;
+    let mx = min_ang.cos() * min_len;
+    let my = min_ang.sin() * min_len;
+
+    let mut ticks = String::with_capacity(512);
+    for i in 0..12 {
+        let a = (f64::from(i) / 12.0) * 2.0 * PI - PI * 0.5;
+        let major = i % 3 == 0;
+        let r0 = radius * if major { 0.74 } else { 0.82 };
+        let r1 = radius * 0.90;
+        let _ = write!(
+            ticks,
+            "M{:.1},{:.1}L{:.1},{:.1}",
+            a.cos() * r0,
+            a.sin() * r0,
+            a.cos() * r1,
+            a.sin() * r1
+        );
+    }
+
+    let title_y = radius + 42.0;
+    let sub_y = radius + 82.0;
+
+    svgr!(
+        <g transform={format!("translate({cx:.2}, {cy:.2}) scale({scale:.4})")} opacity={format!("{opacity:.4}")}>
+            {render_ambient_halo_ellipse(0.0, 0.0, radius * 1.95, radius * 1.95, glow, 0.44)}
+            <circle cx="4" cy="7" r={format!("{:.2}", radius + 4.0)} fill="#02080e" opacity="0.62" filter="url(#geo-extrude-shadow)" />
+            <circle cx="0" cy="0" r={format!("{:.2}", radius + 4.0)} fill="#182632" />
+            <circle cx="0" cy="0" r={format!("{radius:.2}")} fill="#0c1721" stroke={accent} stroke-width="4.2" />
+            <circle cx="0" cy="0" r={format!("{:.2}", radius * 0.93)} fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.28" />
+            <path d={ticks} fill="none" stroke="#e4f2f8" stroke-width="2.6" stroke-linecap="round" opacity="0.85" />
+            <line x1="0" y1="0" x2={format!("{hx:.2}")} y2={format!("{hy:.2}")} stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" />
+            <line x1="0" y1="0" x2={format!("{mx:.2}")} y2={format!("{my:.2}")} stroke={accent} stroke-width="4.2" stroke-linecap="round" />
+            <circle cx="0" cy="0" r="6.0" fill="#ffffff" />
+            <circle cx="0" cy="0" r="2.6" fill={accent} />
+            {render_crisp_text(city_title, 0.0, title_y, fonts::DISPLAY_NEOGROTESK, 36, 800, "#ffffff", 1.0)}
+            {render_crisp_text(time_sub, 0.0, sub_y, fonts::STAT_IMPACT, 34, 900, accent, 1.0)}
+        </g>
+    )
+}
+
+/// Expanding concentric cyan telecommunication signal waves radiating from a map anchor.
+pub fn render_telecom_signal_waves<'a>(
+    f_local: f64,
+    start_f: f64,
+    cx: f64,
+    cy: f64,
+    max_r: f64,
+    opacity: f64,
+) -> Svgr<'a> {
+    if f_local < start_f || opacity <= 0.01 {
+        return Svgr::empty();
+    }
+    let dt = f_local - start_f;
+    let mut rings = Vec::new();
+    for i in 0..4 {
+        let phase = ((dt + f64::from(i) * 14.0) % 56.0) / 56.0;
+        let r = lerp(18.0, max_r, ease_out_cubic(phase));
+        let a = (1.0 - phase).powf(1.3) * 0.72 * opacity;
+        if a > 0.02 {
+            rings.push(svgr!(
+                <circle
+                    cx={format!("{cx:.2}")}
+                    cy={format!("{cy:.2}")}
+                    r={format!("{r:.2}")}
+                    fill="none"
+                    stroke={colors::CYAN_NEON}
+                    stroke-width="3.2"
+                    opacity={format!("{a:.4}")}
+                />
+            ));
+        }
+    }
+    svgr!(
+        <g>
+            {render_ambient_halo_ellipse(cx, cy, max_r * 0.65, max_r * 0.65, GlowPreset::Cyan, 0.32 * opacity)}
+            {Svgr::from(rings)}
+        </g>
+    )
+}
+
+/// Glowing circular map anchor pin with outer pulse halo.
+pub fn render_city_pin(
+    cx: f64,
+    cy: f64,
+    accent: &str,
+    scale: f64,
+    opacity: f64,
+) -> Svgr<'_> {
+    if scale <= 0.02 || opacity <= 0.01 {
+        return Svgr::empty();
+    }
+    svgr!(
+        <g transform={format!("translate({cx:.2}, {cy:.2}) scale({scale:.4})")} opacity={format!("{opacity:.4}")}>
+            <circle cx="0" cy="0" r="19" fill={accent} opacity="0.26" />
+            <circle cx="0" cy="0" r="9.5" fill={accent} stroke="#ffffff" stroke-width="3.0" />
         </g>
     )
 }

@@ -31,10 +31,10 @@ below; fast edits and intentional black frames may be part of the requested resu
 
 ## Workspace Brand-Profile Integration
 
-- **Episode crates live in `productions/`:** Create new videos 1 level deep under `productions/<episode>/` (or `productions/<brand>-ep001-<topic>/`), register them in root `Cargo.toml` `members`, and use `{ workspace = true }` dependencies instead of standalone `cargo fframes new` scaffolding.
+- **Episode crates live in `productions/`:** Create new videos 1 level deep under `productions/<episode>/` (or `productions/<brand>-ep001-<topic>/`). `productions/` is excluded from the root Cargo workspace (`exclude = ["productions"]`) and gitignored; depend on workspace crates via relative `path` dependencies instead of registering episodes in root `Cargo.toml` `members` or running standalone `cargo fframes new`.
 - **Shared assets and output hygiene:** Reference shared `assets/fonts/` and `assets/maps/` in place, and write all preview frames, contact sheets, waveforms, and `.mp4` outputs under `productions/<episode>/output/`.
-- **Brand profile layering (`brands/<brand-id>/`):** When producing for a registered brand (such as `brands/geoverum/`), read that brand's playbooks and tokens, depend on `brands/<brand-id>/kit`, and run the brand's validators alongside the standard `fframes` loop (`timeline`, `inspect`, `strip`, `frame`, `preview`, `render`).
-- **Workspace commands:** Run episode subcommands with `cargo run --release -p <episode> -- <subcommand>` or `just preview <episode>` / `just render <episode>`.
+- **Brand profile layering (`brands/<brand-id>/`):** When producing for a registered brand (such as `brands/geoverum/`), start from that brand's `QUICKREF.md` and `memory/lessons.json` (reading full playbooks selectively), depend on `brands/<brand-id>/kit`, and run the brand's validators alongside the standard `fframes` loop (`timeline`, `inspect`, `strip`, `frame`, `preview`, `render`).
+- **Workspace commands:** Build with `cargo build --release --manifest-path productions/<episode>/Cargo.toml --target-dir target` (pass `--offline` and the cached `SKIA_BINARIES_URL` inside offline sandboxes) and invoke `./target/release/<episode> <subcommand>` directly, or use `just preview <episode>` / `just render <episode>` outside restricted sandboxes.
 - **Keep core engine crates neutral:** Never modify crates under `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, or `cargo-fframes` for episode or brand preferences; configure encoder presets or `SkiaPipelineConfig` in the episode or brand crate instead.
 
 ## Three rules before anything else

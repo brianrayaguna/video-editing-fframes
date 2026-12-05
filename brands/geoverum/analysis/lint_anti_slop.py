@@ -76,6 +76,21 @@ TAG_RULES: list[tuple[str, re.Pattern[str], str]] = [
         re.compile(r"<text\b[^>]*\bstroke-width=\"(?:[6-9]|[1-9]\d)(?:\.\d+)?\""),
         "Thick cartoon text outline (stroke-width >= 6px) detected. Use Tonal-In-Fill typography, calibrated soft tinted double drop shadow, or 3-octave Deep Glow instead.",
     ),
+    (
+        "NO_DARK_SMUDGE_BACKING",
+        re.compile(
+            r"<ellipse\b[^>]*\bfill=\"(?:#[0-2][0-9a-fA-F][0-2][0-9a-fA-F][0-2][0-9a-fA-F]|black)\"[^>]*\bfilter=\"url\(#geo-glow"
+            r"|<ellipse\b[^>]*\bfilter=\"url\(#geo-glow[^>]*\bfill=\"(?:#[0-2][0-9a-fA-F][0-2][0-9a-fA-F][0-2][0-9a-fA-F]|black)\""
+        ),
+        "Dark blurred oval smudge backing behind titles detected. Deepen the underlying map grade and use clean naked typography with calibrated drop shadow instead.",
+    ),
+    (
+        "NO_ARCHIVAL_TITLE_DIVIDER",
+        re.compile(
+            r"<line\b[^>]*\bstroke=(?:\"(?:#f0e2c2|#f5e8cc|#e8d8b8)\"|\{?colors::ARCHIVAL_CREAM\}?)"
+        ),
+        "Decorative cream horizontal divider rule on archival title detected. Omit decorative rules and let clean typographic hierarchy carry the frame.",
+    ),
 ]
 
 _SPATIAL_TARGET_RE = re.compile(
@@ -363,7 +378,27 @@ def run_self_test() -> int:
     v6 = lint_source_text(masked_lin, dummy)
     assert any(r == "NO_LINEAR_SPATIAL_EASING" for _, _, r, _ in v6), f"alpha masked linear spatial: {v6}"
 
-    print("SELF-TEST PASS: all multiline, comment-safe, and spatial-easing lint rules verified.")
+    # 7. Dark smudge oval backing & archival cream title divider rules
+    smudge_src = (
+        'svgr!(\n'
+        '    <ellipse cx="540" cy="480" rx="340" ry="120" fill="#18120c" filter="url(#geo-glow-wide)" />\n'
+        '    <line x1="260" y1="540" x2="820" y2="540" stroke="#f0e2c2" stroke-width="2" />\n'
+        ')\n'
+    )
+    v7 = lint_source_text(smudge_src, dummy)
+    assert any(r == "NO_DARK_SMUDGE_BACKING" and ln == 2 for _, ln, r, _ in v7), f"missed smudge: {v7}"
+    assert any(r == "NO_ARCHIVAL_TITLE_DIVIDER" and ln == 3 for _, ln, r, _ in v7), f"missed divider: {v7}"
+
+    # Bright ambient glow ellipse & non-archival diagram lines must remain clean
+    clean_halo = (
+        'svgr!(\n'
+        '    <ellipse cx="540" cy="480" rx="220" ry="90" fill="#00d4ff" filter="url(#geo-glow-wide)" />\n'
+        '    <line x1="200" y1="600" x2="800" y2="600" stroke="#ffffff" stroke-width="2" />\n'
+        ')\n'
+    )
+    assert lint_source_text(clean_halo, dummy) == [], f"false positive on clean halo/line: {lint_source_text(clean_halo, dummy)}"
+
+    print("SELF-TEST PASS: all multiline, comment-safe, archival, and spatial-easing lint rules verified.")
     return 0
 
 

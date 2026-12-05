@@ -75,10 +75,10 @@
     },
     {
       "id": "L011_tonal_infill_and_no_cartoon_outlines",
-      "scope_tags": ["typography", "color_grading", "anti_slop"],
-      "lesson": "Never apply thick dark cartoon outlines (stroke-width >= 6px) to text. When labeling bright colored territory polygons (warm orange or cool cyan), use Tonal-In-Fill typography (a darker saturated shade of the polygon hue with soft tinted shadow) or naked white/yellow glyphs with calibrated double shadow + Deep Glow.",
+      "scope_tags": ["typography", "color_grading", "anti_slop", "contrast"],
+      "lesson": "Never apply thick dark cartoon outlines (stroke-width >= 6px) to text. Use dark Tonal-In-Fill ink (#b83b0a / #1842b8) strictly on bright opaque matte polygon fills; on semi-transparent polygons over realistic shaded satellite terrain (opacity 0.65-0.75), use bold pure white (#ffffff, Montserrat Black) + calibrated soft drop shadow so zone labels never sink into warm terrain.",
       "compiled_rule": "NO_CARTOON_TEXT_OUTLINE",
-      "kit_primitive": "fframes_geoverum_kit::craft::render_tonal_infill_label"
+      "kit_primitive": "fframes_geoverum_kit::typography::render_crisp_text"
     },
     {
       "id": "L012_2d_cross_section_when_depth_is_story",
@@ -128,6 +128,13 @@
       "lesson": "Never recycle one generic click for all UI/map animations. Pair dedicated mechanical counter-roll + confirmation-chime SFX to animated numeric tickers, pitch-escalated alternating soft pops (.rate 0.90..1.22, stereo-panned to screen X) to 2D figure waves, city pins, scale stamps, and suffix morphs, and measure each WAV's true max_volume via volumedetect before setting gain_db so soft pops stay clearly audible without clipping.",
       "compiled_rule": null,
       "kit_primitive": "brands/geoverum/playbooks/AUDIO_AND_PACING_PLAYBOOK.md"
+    },
+    {
+      "id": "L019_hd_terrain_clean_archival_type_and_2d_diagram_clearance",
+      "scope_tags": ["3d_map", "archival", "2d_diagram", "anti_slop", "typography"],
+      "lesson": "Prefer real Web Mercator Ultra-HD Esri World Imagery + AWS Terrarium DEM elevation slabs (`hd_terrain` + `tools/fetch_hd_map.py`) over low-res Natural Earth crops. On archival parchment chapters, darken the sea base (#506466) and set crisp pure-white + bright gold/cyan editorial titles with ZERO horizontal divider rules and ZERO dark blur smudge ovals behind text. In 2D moving diagrams, place columns on a symmetric grid, terminate trailing arrows outside moving watch/dial radii (r + 24px), reveal origin markers only after the moving element clears its starting column, and maintain >= 14px vertical clearance between dial sub-labels and rolling mechanical clock tickers.",
+      "compiled_rule": "NO_DARK_SMUDGE_BACKING",
+      "kit_primitive": "fframes_geoverum_kit::hd_terrain"
     }
   ]
 }

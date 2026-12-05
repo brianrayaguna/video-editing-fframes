@@ -9,6 +9,7 @@ pub mod craft;
 pub mod drone3d;
 pub mod globe3d;
 pub mod glow;
+pub mod hd_terrain;
 pub mod map_grade;
 pub mod map_layers;
 pub mod tokens;
@@ -634,5 +635,96 @@ mod tests {
             assert!(forest.upper_canopy.triangle_count() > 0);
             assert!(forest.snow_caps.as_ref().expect("snow caps").triangle_count() > 0);
         }
+    }
+
+    #[test]
+    fn hd_terrain_parallel_grading_cache_and_widgets_work_deterministically() {
+        use super::glow::GlowPreset;
+        use super::hd_terrain::{
+            DemSurfaces, GradedTexture, MercSlabBounds, TerrainGrade, grade_terrain_parallel,
+            load_or_build_graded_terrain_cached,
+        };
+        use super::map_layers::{
+            render_city_pin, render_diegetic_watch_dial, render_telecom_signal_waves,
+        };
+        use super::typography::render_crisp_text;
+
+        let bounds = MercSlabBounds {
+            lon_min: 100.0,
+            lon_max: 120.0,
+            lat_min: -10.0,
+            lat_max: 10.0,
+            slab_w: 32.0,
+            slab_d: 30.0,
+        };
+        let center = bounds.lonlat_to_slab(110.0, 0.0, 0.5);
+        assert!(center[0].abs() < 1e-4 && (center[1] - 0.5).abs() < 1e-6 && center[2].abs() < 1e-3);
+
+        // Synthetic 32x24 Terrarium DEM (left ocean ~-1000m, right mountain ~+1200m)
+        let (w, h) = (32usize, 24usize);
+        let mut dem_rgba = vec![0u8; w * h * 4];
+        let mut sat_rgba = vec![0u8; w * h * 4];
+        for y in 0..h {
+            for x in 0..w {
+                let elev_m = if x < w / 2 { -1000.0f32 } else { 1200.0f32 };
+                let val = elev_m + 32768.0;
+                let r = (val / 256.0).floor() as u8;
+                let g = (val - f32::from(r) * 256.0).floor() as u8;
+                let o = (y * w + x) * 4;
+                dem_rgba[o] = r;
+                dem_rgba[o + 1] = g;
+                dem_rgba[o + 2] = 0;
+                dem_rgba[o + 3] = 255;
+                sat_rgba[o] = 60;
+                sat_rgba[o + 1] = 120;
+                sat_rgba[o + 2] = 90;
+                sat_rgba[o + 3] = 255;
+            }
+        }
+
+        let dem = DemSurfaces::from_terrarium_rgba(&dem_rgba, w, h, 1.35);
+        assert_eq!(dem.normal_rgba.len(), w * h * 4);
+        assert!(dem.elev[0] < 0.0 && dem.elev[w - 1] > 0.0);
+
+        let sat = grade_terrain_parallel(
+            Some(&sat_rgba),
+            &dem,
+            TerrainGrade::TropicalSatellite { skirt_rgb: [12.0, 50.0, 74.0] },
+        );
+        let parch = grade_terrain_parallel(
+            None,
+            &dem,
+            TerrainGrade::HistoricalParchment { skirt_rgb: [80.0, 100.0, 102.0] },
+        );
+        assert_eq!(sat.len(), w * h * 4);
+        assert_eq!(parch.len(), w * h * 4);
+
+        // Disk cache round-trip in temp directory
+        let cache_file = std::env::temp_dir().join("geoverum_hd_terrain_unit_test.gvtx");
+        let _ = std::fs::remove_file(&cache_file);
+        let mut build_calls = 0usize;
+        let first = load_or_build_graded_terrain_cached(&cache_file, w as u32, h as u32, || {
+            build_calls += 1;
+            GradedTexture {
+                width: w as u32,
+                height: h as u32,
+                color_rgba: sat.clone(),
+                normal_rgba: dem.normal_rgba.clone(),
+            }
+        });
+        let second = load_or_build_graded_terrain_cached(&cache_file, w as u32, h as u32, || {
+            build_calls += 1;
+            unreachable!("cache hit should bypass rebuild")
+        });
+        assert_eq!(build_calls, 1);
+        assert_eq!(first.color_rgba, second.color_rgba);
+        assert_eq!(first.normal_rgba, second.normal_rgba);
+        let _ = std::fs::remove_file(&cache_file);
+
+        // Promoted UI widgets render non-empty SVG cleanly
+        assert!(!render_crisp_text("WITA", 540.0, 960.0, "Montserrat", 56, 900, "#ffffff", 1.0).svg_tree.nodes.is_empty());
+        assert!(!render_diegetic_watch_dial(540.0, 650.0, 58.0, 12.5, "#00d4ff", GlowPreset::Cyan, "BALI", "WITA", 1.0, 1.0).svg_tree.nodes.is_empty());
+        assert!(!render_city_pin(540.0, 960.0, "#00d4ff", 1.0, 1.0).svg_tree.nodes.is_empty());
+        assert!(!render_telecom_signal_waves(20.0, 5.0, 540.0, 960.0, 120.0, 1.0).svg_tree.nodes.is_empty());
     }
 }

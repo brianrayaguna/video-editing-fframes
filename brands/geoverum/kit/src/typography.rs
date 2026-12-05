@@ -510,3 +510,61 @@ pub fn render_historical_serif_stamp(
         </g>
     )
 }
+
+/// Crisp naked editorial typography with calibrated double soft drop shadow (zero cartoon outline).
+#[allow(clippy::too_many_arguments)]
+pub fn render_crisp_text<'a>(
+    text: &'a str,
+    x: f64,
+    y: f64,
+    family: &'a str,
+    size: usize,
+    weight: u16,
+    fill: &'a str,
+    opacity: f64,
+) -> Svgr<'a> {
+    if opacity <= 0.01 {
+        return Svgr::empty();
+    }
+    svgr!(
+        <g opacity={format!("{opacity:.4}")}>
+            <text
+                x={format!("{:.2}", x + 2.5)}
+                y={format!("{:.2}", y + 4.0)}
+                font-family={family}
+                font-size={size}
+                font-weight={weight}
+                fill="#040c14"
+                opacity="0.72"
+                text-anchor="middle"
+                filter="url(#geo-extrude-shadow)"
+            >
+                {text}
+            </text>
+            <text
+                x={format!("{:.2}", x + 1.2)}
+                y={format!("{:.2}", y + 2.0)}
+                font-family={family}
+                font-size={size}
+                font-weight={weight}
+                fill="#06121c"
+                opacity="0.88"
+                text-anchor="middle"
+                filter="url(#geo-text-shadow)"
+            >
+                {text}
+            </text>
+            <text
+                x={format!("{x:.2}")}
+                y={format!("{y:.2}")}
+                font-family={family}
+                font-size={size}
+                font-weight={weight}
+                fill={fill}
+                text-anchor="middle"
+            >
+                {text}
+            </text>
+        </g>
+    )
+}

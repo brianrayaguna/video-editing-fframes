@@ -39,7 +39,7 @@ Walk beat-by-beat through the script (`1.5–2.5s` per visual beat):
    - `MapSurface3D` / `TonalInFill` for country/ridge/ocean names
    - `AnchoredCallout` (`HighlighterTape` `13f` or `BentLeader45` `5f`) for cities/pins
    - `ScreenHero` (`ZSlam`, `StateColorMorph`, `CharPop`) for monumental stats (`2.7×–4.34×` subtitle height)
-   - `PTSerif` (`#f0e2c2`) strictly for historical cutaways.
+   - High-contrast archival chapters (`#ffffff` `Montserrat Black` + `#ffe680` / cyan accent, or crisp white `PT Serif`) over darkened sculpted parchment with zero decorative horizontal rules and zero dark blur smudge ovals behind titles.
 4. Retrieve matching 6-frame visual exemplars via `python3 brands/geoverum/exemplars/retrieve_exemplars.py <keywords>`.
 
 ---
@@ -60,11 +60,11 @@ Walk beat-by-beat through the script (`1.5–2.5s` per visual beat):
 
 ## Stage 7 — Automated Craft, Anti-Slop & Visual QC Gates
 Before final 1080×1920 render:
-1. Run core `fframes` CLI verification loop on the episode crate (`cargo run --release -p <episode> -- <cmd>`):
+1. Build the episode binary (`cargo build --release --manifest-path productions/<episode>/Cargo.toml --target-dir target`) and run core `fframes` CLI verification (`./target/release/<episode> <cmd>`):
    - `timeline` (verify scene names, durations, and audio tracks)
-   - `inspect --pops` (zero missing fonts/media, zero clipped text, zero single-frame pops)
+   - `inspect --fail-on warning --every 0.25s` and `inspect --pops` (zero missing fonts/media, zero clipped text, zero single-frame pops)
    - `audio analyze --waveform productions/<episode>/output/preview/audio_qc.png` (confirm `-18.6 LUFS` target and `<= -1.5 dBFS` True Peak)
-   - `strip -n 12 -o productions/<episode>/output/preview/strip.png` & `just preview <episode>` (real-time GPU window review)
+   - `strip -n 12 --width 420 -o productions/<episode>/output/preview/strip.png` & `preview` (real-time GPU window review)
 2. Run `python3 brands/geoverum/analysis/lint_anti_slop.py productions/<episode>` → **0 violations**.
-3. Export deterministic `scene_trace.jsonl` (`cargo run --release -p <episode> -- --trace productions/<episode>/output/scene_trace.jsonl`) and run `python3 brands/geoverum/analysis/verify_craft.py --trace productions/<episode>/output/scene_trace.jsonl --preview-dir productions/<episode>/output/preview` → **PASS** (zero label skating, zero safe-zone leaks, zero bbox collisions, `hold_jerk <= 0.35 px/f²`, `>= 4` visual mechanics, top band luma `>= 36`).
-4. Inspect contact-sheet PNGs (`strip.png` / `qc_*.png`) directly to confirm optical hierarchy, color harmony, and zero visual glitches.
+3. Export deterministic `scene_trace.jsonl` via `FFRAMES_TRACE_OUT=productions/<episode>/output/scene_trace.jsonl ./target/release/<episode> inspect --fail-on warning --every 0.25s` and run `python3 brands/geoverum/analysis/verify_craft.py --trace productions/<episode>/output/scene_trace.jsonl --spec productions/<episode>/docs/episode_spec.json --preview-dir productions/<episode>/output/preview/frames` → **PASS** (zero label skating, zero safe-zone leaks, zero bbox collisions, `hold_jerk <= 0.35 px/f²`, `>= 4` visual mechanics, top band luma `>= 36`).
+4. Inspect compact contact-sheet PNGs (`strip.png`, `--width 420`) directly and open full-resolution `1080×1920` frames selectively for problem timestamps to confirm optical hierarchy, color harmony, and zero visual glitches.
