@@ -122,5 +122,131 @@ class VoiceAlignTests(unittest.TestCase):
         self.assertEqual(by_kw["why"]["audio_prelap_frame"], 0)
 
 
+class CriticLoopTests(unittest.TestCase):
+    def _sample_ir(self) -> dict:
+        return {
+            "episode_id": "geoverum-ep001-test",
+            "brand": "geoverum",
+            "fps": 30,
+            "width": 1080,
+            "height": 1920,
+            "acts": [
+                {"id": "act1", "range": {"start": {"value": 0, "rate": 30}, "duration": {"value": 60, "rate": 30}}},
+                {"id": "act2", "range": {"start": {"value": 60, "rate": 30}, "duration": {"value": 60, "rate": 30}}},
+            ],
+            "beats": [
+                {
+                    "id": "b1",
+                    "act_id": "act1",
+                    "range": {"start": {"value": 0, "rate": 30}, "duration": {"value": 60, "rate": 30}},
+                    "frozen": False,
+                },
+                {
+                    "id": "b2",
+                    "act_id": "act2",
+                    "range": {"start": {"value": 60, "rate": 30}, "duration": {"value": 60, "rate": 30}},
+                    "frozen": False,
+                },
+            ],
+        }
+
+    def test_critic_routes_each_fault_class_deterministically(self) -> None:
+        from studio.pipeline import critic_loop
+
+        ir = self._sample_ir()
+        # F_retrieval
+        r_ret = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[{"rule": "top_band_no_dark_void", "severity": "high", "frame": 10, "detail": "dark top"}],
+            lint_findings=[],
+            ground_truth_qc=None,
+            voice_qc=None,
+        )
+        self.assertEqual(r_ret["repair_signals"][0]["fault_type"], "F_retrieval")
+        self.assertEqual(r_ret["repair_signals"][0]["beat_id"], "b1")
+
+        # F_script (mckee_value_shift / voice WPM / tts_breath_plateau)
+        r_scr = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[],
+            lint_findings=[],
+            ground_truth_qc=None,
+            voice_qc={"status": "FAIL", "findings": [{"rule": "tts_breath_plateau", "detail": "14s plateau"}]},
+        )
+        self.assertEqual(r_scr["repair_signals"][0]["fault_type"], "F_script")
+
+        # F_layout (bbox collision + lint violation -> single dominant cause per beat)
+        r_lay = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[{"rule": "no_bbox_collision", "severity": "high", "frame": 75, "detail": "overlap"}],
+            lint_findings=[{"rule": "NO_BOXED_PILLS", "path": "src/lib.rs", "line": 42, "message": "pill"}],
+            ground_truth_qc=None,
+            voice_qc=None,
+        )
+        self.assertTrue(any(s["beat_id"] == "b2" and s["fault_type"] == "F_layout" for s in r_lay["repair_signals"]))
+
+        # F_timing (camera_smooth_jerk_hold / av_sync_best_lag_frames / pattern_interrupt_cadence)
+        r_tim = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[{"rule": "camera_smooth_jerk_hold", "severity": "high", "frame": 80, "detail": "0.12"}],
+            lint_findings=[],
+            ground_truth_qc={
+                "status": "FAIL",
+                "hard_failures": [{"metric": "av_sync_best_lag_frames", "actual": 9.0, "expected": "<=6f", "severity": "hard"}],
+                "advisories": [],
+            },
+            voice_qc=None,
+        )
+        self.assertTrue(any(s["beat_id"] == "b2" and s["fault_type"] == "F_timing" for s in r_tim["repair_signals"]))
+
+    def test_critic_freezes_passing_beats_and_preserves_freeze_across_iterations(self) -> None:
+        from studio.pipeline import critic_loop
+
+        ir = self._sample_ir()
+        rep1 = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[{"rule": "safe_zone_9x16_compliant", "severity": "medium", "frame": 85, "detail": "right rail"}],
+            lint_findings=[],
+            ground_truth_qc=None,
+            voice_qc=None,
+        )
+        self.assertEqual(rep1["status"], "REPAIR_REQUIRED")
+        self.assertEqual(rep1["iteration"], 1)
+        self.assertIn("b1", rep1["frozen_beats"])
+        self.assertNotIn("b2", rep1["frozen_beats"])
+        self.assertEqual([s["beat_id"] for s in rep1["repair_signals"]], ["b2"])
+
+        # Iteration 2: b1 stays frozen and receives zero repair signals; b2 now passes -> PASS
+        rep2 = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[],
+            lint_findings=[],
+            ground_truth_qc={"status": "PASS", "hard_failures": [], "advisories": []},
+            voice_qc={"status": "PASS", "findings": []},
+            prev_report=rep1,
+        )
+        self.assertEqual(rep2["status"], "PASS")
+        self.assertEqual(rep2["iteration"], 2)
+        self.assertEqual(set(rep2["frozen_beats"]), {"b1", "b2"})
+        self.assertEqual(rep2["repair_signals"], [])
+
+    def test_critic_halts_at_max_iterations_3(self) -> None:
+        from studio.pipeline import critic_loop
+
+        ir = self._sample_ir()
+        prev = {"status": "REPAIR_REQUIRED", "iteration": 3, "frozen_beats": ["b1"], "repair_signals": []}
+        rep = critic_loop.evaluate_critic(
+            ir,
+            craft_findings=[{"rule": "no_label_skating", "severity": "high", "frame": 90, "detail": "skated 10px"}],
+            lint_findings=[],
+            ground_truth_qc=None,
+            voice_qc=None,
+            prev_report=prev,
+            max_iterations=3,
+        )
+        self.assertEqual(rep["status"], "MAX_ITERATIONS_EXCEEDED")
+        self.assertEqual(rep["iteration"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()
