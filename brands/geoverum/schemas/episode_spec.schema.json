@@ -4,6 +4,11 @@
   "type": "object",
   "required": ["episode_id", "title", "brand", "canvas", "scenes"],
   "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["1.0", "2.0"],
+      "default": "2.0"
+    },
     "episode_id": { "type": "string", "pattern": "^(geoverum-)?ep[0-9]{3}-[a-z0-9-]+$" },
     "title": { "type": "string" },
     "brand": { "const": "geoverum" },
@@ -19,12 +24,23 @@
     "uniqueness_signature": {
       "type": "object",
       "description": "6-axis creative selector ensuring every Geoverum episode feels visually and narratively distinct while sharing studio craft invariants.",
+      "required": [
+        "narrative_archetype",
+        "biome_grade",
+        "subtitle_band",
+        "hero_type_mood",
+        "signature_mechanics",
+        "human_scale_analogies",
+        "climax_payoff"
+      ],
       "properties": {
         "narrative_archetype": {
           "enum": [
             "false_equivalence_untangler",
             "scale_paradox_mind_bend",
             "cartographic_mystery_detective",
+            "hidden_system_invisible_rule",
+            "human_vs_nature_megaproject",
             "rule_breaker_anthology",
             "extreme_journey_or_data_split"
           ]
@@ -65,6 +81,12 @@
     "psychology_architecture": {
       "type": "object",
       "description": "Retention psychology and creative transformation blueprint calibrated from 20-video corpus telemetry.",
+      "required": [
+        "curiosity_gap_hook_0_4s",
+        "open_loops",
+        "pattern_interrupt_target_s",
+        "creative_operators"
+      ],
       "properties": {
         "curiosity_gap_hook_0_4s": { "type": "string" },
         "open_loops": {
@@ -115,6 +137,17 @@
           },
           "start_s": { "type": "number" },
           "end_s": { "type": "number" },
+          "value_shift": {
+            "type": "object",
+            "required": ["story_value", "start_charge", "end_charge", "turning_point_s"],
+            "properties": {
+              "story_value": { "type": "string" },
+              "start_charge": { "enum": ["positive", "negative", "neutral"] },
+              "end_charge": { "enum": ["positive", "negative", "neutral"] },
+              "turning_point_s": { "type": "number" },
+              "information_gap": { "type": "string" }
+            }
+          },
           "transition_out": {
             "enum": [
               "none",
@@ -133,6 +166,51 @@
           }
         }
       }
+    },
+    "beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "scene_id",
+          "start_s",
+          "end_s",
+          "world",
+          "camera_regime",
+          "pattern_interrupt_kind"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "scene_id": { "type": "string" },
+          "start_s": { "type": "number" },
+          "end_s": { "type": "number" },
+          "world": { "type": "string" },
+          "camera_regime": { "enum": ["hold_micro_creep", "slow_drift", "whip_swoop", "orbital"] },
+          "pattern_interrupt_kind": {
+            "enum": ["color_world_shift", "camera_swoosh", "state_morph", "hard_cut", "none"]
+          },
+          "anticipation_lead_f": { "type": "integer", "default": -3 },
+          "audio_prelap_f": { "type": "integer", "default": -3 },
+          "focal_labels": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "narration_keyword": { "type": ["string", "null"] },
+          "transition_out": { "type": "string", "default": "none" },
+          "frozen": { "type": "boolean", "default": false }
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "schema_version": { "const": "2.0" } }
+      },
+      "then": {
+        "required": ["uniqueness_signature", "psychology_architecture"]
+      }
+    }
+  ]
 }
