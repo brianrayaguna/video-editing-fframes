@@ -42,6 +42,8 @@ mod tests {
             post_fx::directional_blur(14.0, 0.0, 8),
             post_fx::heat_haze(3.0, 0.02, 1.5),
             post_fx::archival_texture(0.08, 0.02),
+            post_fx::atmospheric_horizon_haze(0.05, 0.35, [0.58, 0.72, 0.84], 0.45),
+            post_fx::tilt_shift_dof(0.52, 0.24, 6.0),
         ];
         for item in &items {
             assert!(item.shader.sksl_source().contains("uniform shader uBackdrop"));
@@ -53,6 +55,8 @@ mod tests {
             post_fx::halation(0.78, 8.0, 0.35),
             post_fx::radial_ca(2.0),
             post_fx::archival_texture(0.08, 0.02),
+            post_fx::atmospheric_horizon_haze(0.05, 0.35, [0.58, 0.72, 0.84], 0.45),
+            post_fx::tilt_shift_dof(0.52, 0.24, 6.0),
             super::color_grade::primary_grade(super::color_grade::PrimaryGrade::default()),
             super::procedural_sksl::chroma_luma_key([0.0, 1.0, 0.0], 0.2, 0.1, 0.5, 0.05),
         ] {
@@ -82,6 +86,8 @@ mod tests {
             post_fx::directional_blur(14.0, 0.0, 8),
             post_fx::heat_haze(3.0, 0.02, 1.5),
             post_fx::archival_texture(0.08, 0.02),
+            post_fx::atmospheric_horizon_haze(0.05, 0.35, [0.58, 0.72, 0.84], 0.45),
+            post_fx::tilt_shift_dof(0.52, 0.24, 6.0),
         ];
         for (idx, item) in items.iter().enumerate() {
             fframes_skia_renderer::render::compile_shader(&item.shader)

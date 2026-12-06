@@ -1,5 +1,6 @@
 //! `uBackdrop` post-processing `SkSL` shaders: IGN dithering, film grain, halation,
-//! radial chromatic aberration, natural vignette, 2D directional motion blur, heat haze, and archival texture.
+//! radial chromatic aberration, natural vignette, 2D directional motion blur, heat haze,
+//! archival texture, atmospheric horizon haze, and tilt-shift depth of field.
 
 use std::sync::OnceLock;
 
@@ -213,6 +214,67 @@ half4 main(float2 coord) {
 }
 ";
 
+const ATMOSPHERIC_HORIZON_HAZE_SKSL: &str = r"
+uniform shader uBackdrop;
+uniform float3 iResolution;
+uniform float uHorizonY;
+uniform float uHazeHeight;
+uniform float3 uHazeRgb;
+uniform float uStrength;
+
+half4 main(float2 coord) {
+    half4 c = uBackdrop.eval(coord);
+    if (c.a <= 1e-5) {
+        return c;
+    }
+    float a = float(c.a);
+    float3 baseRgb = float3(c.rgb) / a;
+    float yNorm = coord.y / max(iResolution.y, 1.0);
+    float span = max(uHazeHeight, 0.01);
+    float t = clamp(1.0 - (yNorm - uHorizonY) / span, 0.0, 1.0);
+    float scatter = t * t * (3.0 - 2.0 * t);
+    float fog = clamp(scatter * uStrength, 0.0, 1.0);
+    float3 outRgb = clamp(mix(baseRgb, uHazeRgb, fog), 0.0, 1.0);
+    return half4(half3(outRgb * a), c.a);
+}
+";
+
+const TILT_SHIFT_DOF_SKSL: &str = r"
+uniform shader uBackdrop;
+uniform float3 iResolution;
+uniform float uFocusY;
+uniform float uBandHeight;
+uniform float uMaxBlurPx;
+
+half4 main(float2 coord) {
+    half4 base = uBackdrop.eval(coord);
+    if (base.a <= 1e-5) {
+        return base;
+    }
+    float yNorm = coord.y / max(iResolution.y, 1.0);
+    float dist = abs(yNorm - uFocusY);
+    float halfBand = max(uBandHeight * 0.5, 0.01);
+    float coc = smoothstep(halfBand, halfBand + 0.28, dist);
+    float radius = coc * uMaxBlurPx;
+    if (radius <= 0.35) {
+        return base;
+    }
+    float4 acc = float4(base);
+    float weightSum = 1.0;
+    for (int i = 0; i < 8; i++) {
+        float ang = float(i) * 0.78539816;
+        float2 dir = float2(cos(ang), sin(ang));
+        for (int ring = 1; ring <= 2; ring++) {
+            float rad = radius * (float(ring) * 0.5);
+            float w = 1.0 / (0.65 + 0.55 * float(ring));
+            acc += float4(uBackdrop.eval(coord + dir * rad)) * w;
+            weightSum += w;
+        }
+    }
+    return half4(acc / max(weightSum, 1.0));
+}
+";
+
 /// Jimenez Interleaved Gradient Noise dithering (`±0.5 LSB`) preventing 8-bit gradient banding on Skia surfaces.
 pub fn ign_dither(strength_lsb: f32) -> StudioShader {
     static SHADER: OnceLock<Shader> = OnceLock::new();
@@ -293,5 +355,46 @@ pub fn archival_texture(paper_strength: f32, dust_density: f32) -> StudioShader 
     let uniforms = ShaderUniforms::new()
         .float("uPaperStrength", paper_strength.clamp(0.0, 0.4))
         .float("uDustDensity", dust_density.clamp(0.0, 1.0));
+    StudioShader::new(shader, uniforms)
+}
+
+/// Aerial-perspective atmospheric haze blending smoothly over the upper horizon band.
+///
+/// `horizon_y_norm` sets the top horizon anchor (`0.0` = top of frame, `1.0` = bottom),
+/// `haze_height_norm` controls vertical falloff depth, and `color_rgb` is normalized sRGB `[0..1]`.
+pub fn atmospheric_horizon_haze(
+    horizon_y_norm: f32,
+    haze_height_norm: f32,
+    color_rgb: [f32; 3],
+    strength: f32,
+) -> StudioShader {
+    static SHADER: OnceLock<Shader> = OnceLock::new();
+    let shader = SHADER
+        .get_or_init(|| Shader::sksl(ATMOSPHERIC_HORIZON_HAZE_SKSL))
+        .clone();
+    let uniforms = ShaderUniforms::new()
+        .float("uHorizonY", horizon_y_norm.clamp(-0.5, 1.0))
+        .float("uHazeHeight", haze_height_norm.clamp(0.01, 1.5))
+        .float3(
+            "uHazeRgb",
+            color_rgb[0].clamp(0.0, 1.0),
+            color_rgb[1].clamp(0.0, 1.0),
+            color_rgb[2].clamp(0.0, 1.0),
+        )
+        .float("uStrength", strength.clamp(0.0, 1.0));
+    StudioShader::new(shader, uniforms)
+}
+
+/// Optical tilt-shift depth of field keeping a horizontal focal band sharp while softening
+/// distant horizon and near foreground planes.
+pub fn tilt_shift_dof(focus_y_norm: f32, band_height_norm: f32, max_blur_px: f32) -> StudioShader {
+    static SHADER: OnceLock<Shader> = OnceLock::new();
+    let shader = SHADER
+        .get_or_init(|| Shader::sksl(TILT_SHIFT_DOF_SKSL))
+        .clone();
+    let uniforms = ShaderUniforms::new()
+        .float("uFocusY", focus_y_norm.clamp(0.0, 1.0))
+        .float("uBandHeight", band_height_norm.clamp(0.02, 1.0))
+        .float("uMaxBlurPx", max_blur_px.clamp(0.0, 28.0));
     StudioShader::new(shader, uniforms)
 }

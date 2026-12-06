@@ -16,7 +16,7 @@ members = [
     "studio/fframes-director",
     "studio/fframes-studio-kit",
 ]
-exclude = ["productions"]
+exclude = ["productions", "brands/geoverum/tools/map_baker"]
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [

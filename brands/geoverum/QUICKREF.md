@@ -30,13 +30,18 @@ Compact single-file working guide distilled from the 9 Geoverum playbooks (`play
 
 Depend on `fframes-geoverum-kit = { path = "../../brands/geoverum/kit", features = ["three_d"] }`.
 
-- **Ultra-HD Satellite + DEM Terrain (`hd_terrain`):**
-  - Fetch & stitch Esri World Imagery + AWS Terrarium DEM tiles (stdlib Python + `ffmpeg`, no `PIL`):
+- **Ultra-HD Satellite + DEM Terrain & Editorial Vector Baker (`hd_terrain`):**
+  - Fetch & stitch commercial-safe **VersaTiles Satellite (512px, CC BY 4.0 + PD)** + **Mapterhorn DEM (512px Terrarium WebP, Copernicus GLO-30)** + **geoBoundaries** crisp GeoJSON borders (stdlib Python + `ffmpeg`, auto-emits `<name>.credits.json`):
     ```bash
-    python3 brands/geoverum/tools/fetch_hd_map.py --name hero_z8 --lon-min 99.84 --lon-max 122.34 --lat-min -12.55 --lat-max 8.41 --zoom 8 --out-dir productions/<episode>/media/images
+    python3 brands/geoverum/tools/fetch_hd_map.py --name hero_z7 --lon-min 99.84 --lon-max 122.34 --lat-min -12.55 --lat-max 8.41 --zoom 7 --borders IDN --admin-level ADM1 --out-dir productions/<episode>/media/images
     ```
-  - In Rust: `MercSlabBounds`, `DemSurfaces::from_terrarium_rgba` (multi-threaded), `TerrainGrade::{TropicalSatellite, NauticalBlueprint, HistoricalParchment, DarkAnalytical}`, `grade_terrain_parallel`, and `load_or_build_graded_terrain_cached` (disk-cached RGBA + normal maps under `.cache/`).
-  - Under `feature = "three_d"`: `project_lonlat`, `project_ring_path`, `project_polyline_path`.
+  - Bake commercial-safe **MapLibre Native (Metal GPU)** editorial vector basemaps (`editorial_paper`, `editorial_dark`, `editorial_night` — OpenFreeMap, zero API key) aligned 1:1 with `map_bounds.json`:
+    ```bash
+    cargo run --release --manifest-path brands/geoverum/tools/map_baker/Cargo.toml -- --from-bounds productions/<episode>/media/images/map_bounds.json --name hero_z7 --preset editorial_paper --out-dir productions/<episode>/media/images
+    ```
+  - In Rust: `MercSlabBounds`, `DemSurfaces::from_terrarium_rgba` (multi-threaded with hillshade + valley micro-AO + bilinear elevation sampling), `TerrainGrade::{TropicalSatellite, NauticalBlueprint, HistoricalParchment, DarkAnalytical, EditorialClean}`, `grade_terrain_parallel`, and `load_or_build_graded_terrain_cached` (disk-cached RGBA + normal maps under `.cache/`).
+  - Under `feature = "three_d"`: `build_displaced_terrain_mesh` (true 3D vertex-displaced terrain mesh with feathered ocean skirt), `project_lonlat`, `project_lonlat_on_dem`, `project_ring_path`, `project_ring_path_on_dem`, `project_polyline_path`, `project_polyline_path_on_dem`.
+  - Brand-neutral finishing shaders in `fframes_studio_kit::shaders::post_fx`: `atmospheric_horizon_haze` and `tilt_shift_dof`.
 - **Camera & Motion (`drone3d`, `camera`, `craft`):**
   - `Drone3dRig` + `LivingCameraDrift::documentary_gentle()` + `compile_camera_beats` -> precompute once via `BakedCameraPath` (`hold_jerk <= 0.05 px/f²`, `camera_vel_px >= 0.05`).
 - **3D Props (`airliner3d`, `biome3d`, `globe3d`):**
