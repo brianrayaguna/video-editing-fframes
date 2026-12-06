@@ -15,3 +15,5 @@ audio_qc.png
 audio_waveform.png
 out.png
 *.tmp
+.worktrees/
+.superpowers/
