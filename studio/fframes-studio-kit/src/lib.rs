@@ -2,7 +2,9 @@
 //!
 //! All `render_frame`-callable helpers are pure, deterministic, panic-free, and free of runtime I/O.
 
+pub mod camera;
 pub mod delivery;
+pub mod drone3d;
 
 /// Fast, deterministic, zero-allocation 64-bit SplitMix64 PRNG for seeded procedural effects and SFX variation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
