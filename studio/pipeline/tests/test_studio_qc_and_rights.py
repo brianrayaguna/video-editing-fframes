@@ -143,5 +143,82 @@ class StudioQcTests(unittest.TestCase):
             )
 
 
+class RightsAuditTests(unittest.TestCase):
+    def test_rights_audit_passes_cleared_manifest_and_blocks_uncleared_assets(self) -> None:
+        from studio.pipeline import rights_audit
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            valid_manifest = td_path / "rights_valid.json"
+            valid_manifest.write_text(
+                json.dumps({
+                    "episode_id": "studio-ep001-demo",
+                    "chain_of_title_owner": "Studio Producer",
+                    "pii_and_trademark_cleared": True,
+                    "fonts": [{"family": "PT Serif", "license": "SIL OFL 1.1"}],
+                    "music": [
+                        {
+                            "title": "Pulse Theme",
+                            "provider": "Epidemic Sound",
+                            "sync_cleared": True,
+                            "master_cleared": True,
+                            "content_id_status": "cleared",
+                        }
+                    ],
+                    "archival_media": [
+                        {
+                            "asset": "1960_atlas.jpg",
+                            "license_type": "public_domain",
+                            "attribution": "Library of Congress (Public Domain)",
+                        }
+                    ],
+                    "cartographic_datasets": [
+                        {"dataset_id": "natural-earth-10m-vector", "credit_on_screen": "Map data: Natural Earth"}
+                    ],
+                    "fact_checks": [
+                        {
+                            "claim": "Strait of Gibraltar narrows to 14 km",
+                            "source_url": "https://www.britannica.com/place/Strait-of-Gibraltar",
+                            "verified": True,
+                            "geopolitical_borders_verified": True,
+                        }
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            ok_rep = rights_audit.audit_rights_manifest(valid_manifest, repo_root=REPO_ROOT)
+            self.assertEqual(ok_rep["status"], "PASS", ok_rep)
+
+            bad_manifest = td_path / "rights_bad.json"
+            bad_manifest.write_text(
+                json.dumps({
+                    "episode_id": "studio-ep002-bad",
+                    "chain_of_title_owner": "",
+                    "pii_and_trademark_cleared": False,
+                    "fonts": [{"family": "UnlicensedCommercialSans", "license": "commercial"}],
+                    "music": [
+                        {
+                            "title": "Copyright Song",
+                            "provider": "Unknown",
+                            "sync_cleared": False,
+                            "master_cleared": False,
+                            "content_id_status": "uncleared",
+                        }
+                    ],
+                    "archival_media": [{"asset": "clip.mp4", "license_type": "creative_commons", "attribution": ""}],
+                    "cartographic_datasets": [{"dataset_id": "natural-earth-10m-vector", "credit_on_screen": ""}],
+                    "fact_checks": [{"claim": "Unverified stat", "source_url": "", "verified": False}],
+                }),
+                encoding="utf-8",
+            )
+            bad_rep = rights_audit.audit_rights_manifest(bad_manifest, repo_root=REPO_ROOT)
+            self.assertEqual(bad_rep["status"], "FAIL", bad_rep)
+            rules = {f["rule"] for f in bad_rep["hard_failures"]}
+            self.assertIn("FONT_LICENSE_UNVERIFIED", rules)
+            self.assertIn("MUSIC_CLEARANCE_MISSING", rules)
+            self.assertIn("FACT_CHECK_UNVERIFIED", rules)
+            self.assertIn("PII_TRADEMARK_UNCLEARED", rules)
+
+
 if __name__ == "__main__":
     unittest.main()
