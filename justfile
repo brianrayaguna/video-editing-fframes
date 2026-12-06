@@ -25,6 +25,7 @@ test *ARGS:
     cargo test -p fframes --features videotoolbox --lib {{ARGS}}
     cargo test -p fframes_test_utils --no-default-features --features fframes/videotoolbox {{ARGS}}
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
+    cargo test -p fframes-studio-kit --lib {{ARGS}}
     cargo test -p fframes-director {{ARGS}}
 
 [linux]
@@ -33,6 +34,7 @@ test *ARGS:
     cargo test -p fframes --lib {{ARGS}}
     cargo test -p fframes_test_utils --no-default-features {{ARGS}}
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
+    cargo test -p fframes-studio-kit --lib {{ARGS}}
     cargo test -p fframes-director {{ARGS}}
 
 [windows]
@@ -41,6 +43,7 @@ test *ARGS:
     cargo test -p fframes --lib {{ARGS}}
     cargo test -p fframes_test_utils --no-default-features {{ARGS}}
     cargo test -p fframes-geoverum-kit --lib {{ARGS}}
+    cargo test -p fframes-studio-kit --lib {{ARGS}}
     cargo test -p fframes-director {{ARGS}}
 
 validate-spec episode:
@@ -61,6 +64,7 @@ gate episode:
 
 studio-test:
     cargo test -p fframes-director
+    cargo test -p fframes-studio-kit --lib
     cargo test -p fframes-geoverum-kit --lib
     python3 brands/geoverum/analysis/validate_spec.py --self-test
     python3 brands/geoverum/analysis/verify_craft.py --self-test

@@ -14,6 +14,7 @@ members = [
     "cargo-fframes",
     "brands/geoverum/kit",
     "studio/fframes-director",
+    "studio/fframes-studio-kit",
 ]
 exclude = ["productions"]
 
@@ -66,6 +67,7 @@ webvtt-parser = { path = "webvtt-parser", version = "=1.4.2" }
 fframes_skia_renderer = { path = "fframes-skia-renderer", version = "=1.4.2" }
 fframes_native_player = { path = "fframes-native-player", version = "=1.4.2", default-features = false }
 fframes_three_d = { path = "fframes-three-d", version = "=1.4.2" }
+fframes-studio-kit = { path = "studio/fframes-studio-kit", version = "=0.1.0" }
 
 [profile.dev]
 debug = "line-tables-only"
