@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://geoverum.local/schemas/exemplars_manifest.schema.json",
+  "title": "Geoverum Visual Exemplars Manifest",
+  "description": "Catalog of 6-frame motion-strip exemplars mapped to cinema axes and kit primitives.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["brand", "description", "exemplars"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "brand": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "exemplars": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "source_sample",
+          "source_file",
+          "frames_30fps",
+          "strip_path",
+          "cinema_axes",
+          "when_to_use",
+          "when_not_to_use",
+          "creative_variants",
+          "kit_primitive"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "source_sample": { "type": "string", "minLength": 1 },
+          "source_file": { "type": "string", "minLength": 1 },
+          "frames_30fps": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "integer", "minimum": 0 }
+          },
+          "strip_path": { "type": "string", "minLength": 1 },
+          "cinema_axes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "narrative_intent",
+              "camera_regime",
+              "text_plane",
+              "entrance_exit_grammar",
+              "block_mechanic"
+            ],
+            "properties": {
+              "narrative_intent": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "camera_regime": { "type": "string", "minLength": 1 },
+              "text_plane": { "type": "string", "minLength": 1 },
+              "entrance_exit_grammar": { "type": "string", "minLength": 1 },
+              "block_mechanic": { "type": "string", "minLength": 1 }
+            }
+          },
+          "when_to_use": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "when_not_to_use": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "creative_variants": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "kit_primitive": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

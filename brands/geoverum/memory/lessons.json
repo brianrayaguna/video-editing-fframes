@@ -49,7 +49,7 @@
       "id": "L007_no_floating_paper_card_overlay",
       "scope_tags": ["archival", "page_swipe", "anti_slop"],
       "lesson": "Never paste a small rectangular document/paper card or dog-ear sticker floating over the map. Archival page transitions must swipe the entire full-bleed 1080x1920 parchment map world diagonally off-frame (render_full_bleed_archival_page_swipe), while era citations sit directly on the map as naked PT Serif typography.",
-      "compiled_rule": "no_floating_card_overlay",
+      "compiled_rule": "NO_FLOATING_PAPER_CARDS",
       "kit_primitive": "fframes_geoverum_kit::craft::render_full_bleed_archival_page_swipe"
     },
     {

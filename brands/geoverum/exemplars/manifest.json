@@ -1,5 +1,5 @@
 {
-  "$schema": "../schemas/sample_analysis.schema.json",
+  "$schema": "../schemas/exemplars_manifest.schema.json",
   "brand": "geoverum",
   "description": "Multimodal 6-frame motion-strip exemplar bank for Geoverum 1080x1920 @ 30 FPS cartographic storytelling.",
   "exemplars": [

@@ -35,13 +35,13 @@
         "sfx_ticks_air": { "$type": "array", "$value": [3500, 12000] }
       },
       "layers": {
-        "narration_lufs": -17.0,
-        "music_bed_ducked_lufs": -30.5,
-        "music_bed_solo_lufs": -22.5,
-        "ambience_lufs": -33.0,
-        "sfx_whoosh_lufs": -19.5,
-        "sfx_pop_tick_lufs": -23.5,
-        "sfx_hero_impact_lufs": -16.0
+        "narration_lufs": { "$type": "number", "$value": -17.0 },
+        "music_bed_ducked_lufs": { "$type": "number", "$value": -30.5 },
+        "music_bed_solo_lufs": { "$type": "number", "$value": -22.5 },
+        "ambience_lufs": { "$type": "number", "$value": -33.0 },
+        "sfx_whoosh_lufs": { "$type": "number", "$value": -19.5 },
+        "sfx_pop_tick_lufs": { "$type": "number", "$value": -23.5 },
+        "sfx_hero_impact_lufs": { "$type": "number", "$value": -16.0 }
       }
     }
   }

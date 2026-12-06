@@ -518,7 +518,7 @@ mod tests {
         assert!((timing::AV_SYNC_PRELAP_FRAMES - g_aud["av_sync"]["transition_prelap_frames"]["$value"].as_f64().unwrap()).abs() < 1e-9);
         assert!((f64::from(audio::MASTER_INTEGRATED_LUFS) - g_aud["master_integrated_lufs_target"]["$value"].as_f64().unwrap()).abs() < 1e-5);
         assert!((f64::from(audio::TRUE_PEAK_CEILING_DBFS) - g_aud["true_peak_ceiling_dbfs"]["$value"].as_f64().unwrap()).abs() < 1e-5);
-        assert!((f64::from(audio::NARRATION_LUFS) - g_aud["layers"]["narration_lufs"].as_f64().unwrap()).abs() < 1e-5);
+        assert!((f64::from(audio::NARRATION_LUFS) - g_aud["layers"]["narration_lufs"]["$value"].as_f64().unwrap()).abs() < 1e-5);
 
         let canvas_h = parse_px(&g_sz["canvas_height_px"]["$value"]);
         assert!((safe_zone::RIGHT_RAIL_START_Y - parse_px(&g_sz["right_rail_start_y_px"]["$value"])).abs() < 1e-9);
