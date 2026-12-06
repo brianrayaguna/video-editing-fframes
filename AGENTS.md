@@ -1,16 +1,18 @@
 # AGENTS.md — `video-editing-fframes`
 
-This repository combines the brand-neutral `fframes` Rust video rendering engine with an isolated multi-brand registry under `brands/`.
+This repository combines the brand-neutral `fframes` Rust video rendering engine with a shared brand-neutral studio layer (`studio/`) and an isolated multi-brand registry (`brands/`).
 
 ## Architectural Boundary
 
-- **Core Engine Neutrality:** Crates under `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, and `cargo-fframes` remain strictly brand-agnostic, stay 1:1 with upstream `dmtrKovalenko/fframes`, and never import or reference anything inside `brands/` or `productions/`. Episode or brand tuning (such as encoder presets or `SkiaPipelineConfig`) belongs in `brands/` or `productions/`, not in core engine defaults.
-- **Multi-Brand Isolation:** Brand rules, tokens, shaders, overlays, and linters live exclusively inside `brands/<brand-id>/`. Adding a new brand creates a new sibling folder under `brands/<brand-id>/` without altering existing brands or engine crates.
-- **Production Coupling:** Crates under `productions/<episode>/` opt into a brand by depending on its kit crate, or render directly on `fframes` alone for unbranded work.
+- **Unidirectional 4-Layer Dependency Flow:** `productions/<episode> -> brands/<brand-id>/kit (optional) -> studio/{fframes-studio-kit, fframes-director, pipeline, schemas} -> fframes*`.
+- **Core Engine Neutrality:** Crates under `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, and `cargo-fframes` remain strictly brand-agnostic, stay 1:1 with upstream `dmtrKovalenko/fframes`, and never import or reference anything inside `studio/`, `brands/`, or `productions/`. Episode, studio, or brand tuning (such as encoder presets or `SkiaPipelineConfig`) belongs in `studio/`, `brands/`, or `productions/`, not in core engine defaults.
+- **Brand-Neutral Studio Layer (`studio/`):** Houses `studio/fframes-studio-kit` (reusable camera, 3D rig/lighting, motion, transitions, layout/safe-zones, typography/WCAG/CVD, SkSL post-FX & `.cube` LUT shaders, audio DSP presets, deterministic particles, BT.709/ProRes/48 kHz delivery), `studio/fframes-director` (blueprint compiler, DirectorTimeline IR validator, DaVinci Resolve OTIO exporter), `studio/schemas/`, and `studio/pipeline/` (`brand_profile`, `audio_features`, `media_prep`, `voice_align`, `studio_qc`, `rights_audit`, `resolve_handoff`, `critic_loop`, `orchestrator`). Never hard-code single-brand rules inside `studio/`.
+- **Multi-Brand Isolation:** Brand rules, tokens, shaders, overlays, and linters live exclusively inside `brands/<brand-id>/`. Adding a new brand creates a new sibling folder under `brands/<brand-id>/` without altering existing brands, studio crates, or engine crates.
+- **Production Coupling:** Crates under `productions/<episode>/` opt into a brand by depending on its kit crate, depend directly on `studio/fframes-studio-kit`, or render directly on `fframes` alone for unbranded work.
 
 ## Video Authoring Skill
 
-- **Workspace Skill (`.agents/skills/fframes-video/`):** Antigravity automatically discovers [SKILL.md](.agents/skills/fframes-video/SKILL.md) and its references (`references/design.md`, `references/api.md`, `references/audio.md`, `references/captions.md`, `references/3d.md`) for all video production, scene animation, audio mixing, 3D shots, preview, and inspection loops. Layer a registered brand profile from `brands/<brand-id>/` on top of it when producing a branded episode.
+- **Workspace Skill (`.agents/skills/fframes-video/`):** Antigravity automatically discovers [SKILL.md](.agents/skills/fframes-video/SKILL.md) and its progressive-disclosure references (`design.md`, `api.md`, `audio.md`, `captions.md`, `3d.md`, `editorial-and-story.md`, `shaders-and-color.md`, `mastering-and-qc.md`, `rights-and-localization.md`) for all video production, scene animation, shaders, color grading, audio mixing, 3D shots, broadcast QC, rights clearance, preview, and inspection loops. Layer a registered brand profile from `brands/<brand-id>/` on top of it when producing a branded episode.
 
 ## Registered Brand Profiles
 

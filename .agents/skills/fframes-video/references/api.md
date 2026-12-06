@@ -245,6 +245,11 @@ fframes::svgr!(<image href={layer.href()} x="0" y="0" width="1920" height="1080"
 - Built-in uniforms when declared: `iResolution` (the `<image>` size), `iTime`, `iTimeDelta`,
   `iFrame`. Pass images with `.image("iChannel0", photo)` where `photo` comes from
   `ctx.get_image("photo.jpg")` (an `Option`: return `Svgr::empty()` when it is missing).
+- **Screen-space post-processing (`uBackdrop`):** Declaring `uniform shader uBackdrop;`
+  without binding an image feeds the pixels already rendered beneath the `<image>` element
+  directly into the SkSL shader (for full-frame grading, dithering, film grain, halation,
+  vignette, chromatic aberration, or directional blur). See [shaders-and-color.md](shaders-and-color.md)
+  for prebuilt `fframes_studio_kit::shaders` presets.
 - Built-in names take precedence over user uniforms: `.float("iTime", t)` does not override
   the renderer's time. Declare a different name such as `uClock` for a continuous clock
   across cuts, source time, or time remapping. `iTime` uses the `Frame` passed to `draw`.
@@ -331,6 +336,22 @@ fframes::cli::new(&video, options)
     .default_output("out.webm")
     .run()
 ```
+
+## Color Matrix, Audio Rate, and Studio Kit Presets
+
+- **HD Color Matrix (`YuvMatrix::Bt709`):** `fframes::EncoderOptions::default()` uses
+  `color_matrix: YuvMatrix::Bt601`. For HD/UHD studio exports (H.264, HEVC, AV1, ProRes),
+  explicitly set `YuvMatrix::Bt709` or use `fframes_studio_kit::delivery::encoder_options_for_codec`
+  and `encoder_options_for_pass` (which configure BT.709, closed GOPs, and `prores_ks` 10-bit
+  ProRes 422 HQ / ProRes 4444 Straight Alpha cleanly).
+- **48 kHz Video Audio:** `EncoderOptions::sample_rate` defaults to `44100` and is read on
+  `audio_encoder_options` (not `video_encoder_options`). Use
+  `fframes_studio_kit::delivery::audio_encoder_options_48khz(pcm_24bit)` alongside
+  `RenderOptions::audio_encoder_options` for 48 kHz broadcast/NLE masters.
+- **Studio Layer Crates:** Depend on `studio/fframes-studio-kit` for brand-neutral camera,
+  motion, transitions, layout/safe-zones, WCAG/CVD typography, SkSL post-FX & 3D LUTs,
+  deterministic particles, audio-reactive JSON loading, and mastering helpers; use
+  `studio/fframes-director` for validated DirectorTimeline IR and DaVinci Resolve OTIO handoff.
 
 ## Gotchas
 

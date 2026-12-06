@@ -7,20 +7,22 @@ Programmatic video production workspace built on the neutral `fframes` Rust rend
 Dependency direction is strictly unidirectional:
 
 ```text
-productions/<episode>  ->  brands/<brand-id>/kit (optional)  ->  fframes (neutral core engine)
+productions/<episode>  ->  brands/<brand-id>/kit (optional)  ->  studio/{fframes-studio-kit, fframes-director, pipeline, schemas}  ->  fframes (neutral core engine)
 ```
 
 - **Neutral Core Engine:** `fframes`, `fframes-media`, `fframes-skia-renderer`, `fframes-native-player`, `fframes-three-d`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, and `cargo-fframes` carry zero brand-specific logic and support any aspect ratio, frame rate, or visual language.
+- **Brand-Neutral Studio Layer (`studio/`):** Reusable studio primitives (`studio/fframes-studio-kit` for camera, 3D drone/lighting, motion, transitions, layout/safe-zones, WCAG/CVD typography, SkSL post-FX & `.cube` 3D LUTs, audio chains, deterministic particles, and BT.709/ProRes/48 kHz delivery), DirectorTimeline IR & OTIO compiler (`studio/fframes-director`), JSON schemas (`studio/schemas/`), and brand-neutral QC/rights/media/orchestration pipelines (`studio/pipeline/`).
 - **Pluggable Brand Profiles (`brands/<brand-id>/`):** Each brand is a self-contained module holding its own W3C DTCG tokens, context resolver, playbooks, schemas, reference corpus, production history, and optional compiled Rust kit crate. Multiple independent brands can coexist under `brands/` without modifying the engine.
-- **Standalone or Branded Productions (`productions/<episode>/`):** An episode crate may depend on a brand kit under `brands/<brand-id>/kit` or use `fframes` directly with no brand coupling.
+- **Standalone or Branded Productions (`productions/<episode>/`):** An episode crate may depend on a brand kit under `brands/<brand-id>/kit`, `studio/fframes-studio-kit`, or `fframes` directly with no brand coupling.
 
 ## Repository Layout
 
 | Path | Responsibility |
 | --- | --- |
-| `.agents/skills/fframes-video/` | Official `fframes` video-authoring skill (`SKILL.md` + `references/`) auto-discovered by Antigravity for all video production workflows. |
-| `justfile` | Workspace task runner (`just check`, `just test`, `just clippy`, `just preview`, `just render`, `just inspect`, `just strip`). |
+| `.agents/skills/fframes-video/` | Official `fframes` video-authoring skill (`SKILL.md` + 9 progressive-disclosure `references/`) auto-discovered by Antigravity for all video production workflows. |
+| `justfile` | Workspace task runner (`just check`, `just test`, `just studio-test`, `just clippy`, `just from-spec`, `just audio-features`, `just media-prep`, `just studio-qc`, `just rights-audit`, `just resolve-handoff`, `just preview`, `just render`, `just inspect`, `just strip`). |
 | `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, `cargo-fframes` | Brand-neutral `fframes` rendering engine, Skia GPU backend, 3D scene graph, native preview player, and scaffolding crates. |
+| `studio/` | Brand-neutral studio layer: `fframes-studio-kit` (Rust primitives & SkSL shaders), `fframes-director` (IR validator, blueprint compiler, OTIO exporter), `schemas/` (`director_ir`, `studio_blueprint`, `rights_manifest`), and `pipeline/` (`audio_features`, `media_prep`, `voice_align`, `studio_qc`, `rights_audit`, `resolve_handoff`, `critic_loop`, `orchestrator`). |
 | `brands/` | Isolated brand profile registry (`brands/geoverum/` registered; add new self-contained brand profiles as sibling folders under `brands/<brand-id>/`). |
 | `assets/fonts/` | Shared static SIL OFL font library and OpenType-verified `MANIFEST.json`. |
 | `assets/maps/` | Shared Natural Earth 1:10m and 1:50m GeoJSON vectors, 16200x8100 relief rasters, and `CREDITS.json`. |

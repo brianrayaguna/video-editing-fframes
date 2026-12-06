@@ -49,9 +49,31 @@ fn audio(&self) -> AudioMap<'_> {
   (plus ducking), music alone -8 to -12 dB, UI SFX -8 to -14 dB, whooshes -8 to -12 dB.
 - `duck_under_voice()` = -12 dB, 0.2 s attack before the voice, 0.3 s hold, 0.8 s release,
   voice gaps under 0.8 s merged. `.duck(Ducking { depth_db: -15., ..Default::default() })` to tune.
+- **Native Per-Track DSP (`fframes::AudioTrack`):** Effects run once when the mixer builds
+  (in call order, before gain, pan, fades, and ducking):
+  - `.highpass(hz)` / `.lowpass(hz)` — 12 dB/oct Butterworth RBJ biquad filters.
+  - `.low_shelf(hz, db)` / `.high_shelf(hz, db)` / `.peak(hz, db, q)` — parametric EQ.
+  - `.compress(Compressor { threshold_db, ratio, attack, release, .. })` — linked stereo peak compressor.
+  - `.normalize_lufs(lufs)` — integrated BS.1770 track normalization.
+  - `.width(width)` — mid/side stereo width (`0.0` mono, `1.0` unchanged, `> 1.0` wider).
+  - `.rate(rate)` — playback speed/pitch ratio (use subtle `0.95..1.05` variation for repeated SFX).
+  - `.effect(Effect::...)` — append any custom `fframes::Effect` variant directly.
+- **Studio Audio Presets (`fframes_studio_kit::audio`):**
+  - `LoudnessStandard::{Netflix, AtscA85, EbuR128, SocialYouTube}` defines broadcast/social LUFS
+    and true-peak targets (`master_mix_options_for(standard)`).
+  - `apply_vocal_chain(track, standard)` applies an 80 Hz HPF, de-mud cut, presence lift,
+    compression, and dialog normalization; `apply_music_bed_carve(track, depth_db)` carves
+    voice-band frequencies and ducks under voice.
+  - `SfxVariant::seeded(seed, index)` generates deterministic pitch/gain/pan micro-variations
+    for repeated Foley hits; `micro_crossfade_s(req)` enforces click-free edit fades (`>= 5 ms`).
+- **Audio-Reactive Visuals:** Pre-extract per-frame RMS, 4-band FFT energy, and spectral-flux
+  onsets offline via `python3 studio/pipeline/audio_features.py --audio mix.wav --fps 30 --out features.json`
+  and load once in the video constructor via `fframes_studio_kit::audio_reactive::AudioReactiveTrack`
+  (zero audio FFT work inside `render_frame`).
 - The master bus sums linearly and limits peaks at -1 dBFS (`RenderOptions::audio_mix`), so
   loud overlaps do not distort, but a limiter working hard squashes the mix: fix gains rather
-  than relying on it.
+  than relying on it. Use `fframes_studio_kit::delivery::audio_encoder_options_48khz` for 48 kHz
+  video delivery (avoiding the 44.1 kHz default).
 
 ## Checking without listening
 

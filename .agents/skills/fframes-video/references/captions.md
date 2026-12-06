@@ -184,3 +184,28 @@ many lines, stacked cues taller than the box). Then look: `$R frame 1.4s,2.3s` a
 boundaries, a gap between cues, and a frame where two cues overlap, and `$R strip <cue
 range> -n 8` to see the highlight move. Check that the lowest line clears the safe area
 and that the active colour reads against the real background.
+
+## Studio Alignment & Broadcast Subtitle QC (`voice_align.py`)
+
+Convert real forced-alignment word timestamps or `.vtt`/`.srt` tracks into strict
+`fframes` `captions.json`, keyword animation anchors, and QC reports:
+
+```bash
+python3 studio/pipeline/voice_align.py \
+  --subtitle media/captions/narration.vtt \
+  --brand studio-default \
+  --broadcast-mode \
+  --max-cps 20 \
+  --cut-frames output/cut_frames.json \
+  --out-captions media/captions/captions.json \
+  --out-anchors output/keyword_anchors.json \
+  --out-qc output/voice_qc.json
+```
+
+- `--words-json` accepts real word-level timestamps (`[{word, start, end}]`) and rejects
+  fabricated uniform-duration splits; `--subtitle` accepts `.vtt`, `.srt`, or JSON captions.
+- `--broadcast-mode` enforces Netflix Timed Text limits: reading speed (`<= 20 CPS` adult /
+  `17 CPS` kids), max 2 lines (`<= 42` chars/line), minimum inter-cue gap (`>= 2` frames),
+  shot-change snapping via `--cut-frames`, and SDH non-speech cue notation checks (`[music]`).
+- `--keywords "term one,term two"` supports both single-word and multi-word phrase matching
+  to emit frame-accurate animation lead anchors (`keyword_anchors.json`).

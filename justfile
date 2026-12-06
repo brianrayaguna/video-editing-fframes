@@ -49,6 +49,9 @@ test *ARGS:
 validate-spec episode:
     python3 brands/geoverum/analysis/validate_spec.py productions/{{episode}}/docs/episode_spec.json --siblings-dir productions --emit-ir productions/{{episode}}/output/director_ir.json
 
+from-spec episode:
+    cargo run --quiet -p fframes-director -- from-spec productions/{{episode}}/docs/studio_blueprint.json --out productions/{{episode}}/output/director_ir.json
+
 director-validate ir_path:
     cargo run --quiet -p fframes-director -- validate {{ir_path}}
 
@@ -58,13 +61,25 @@ export-otio ir_path out_path *ARGS:
 resolve-handoff episode *ARGS:
     python3 studio/pipeline/resolve_handoff.py --ir productions/{{episode}}/output/director_ir.json --out-dir productions/{{episode}}/output/resolve_handoff {{ARGS}}
 
+audio-features audio out fps='30':
+    python3 studio/pipeline/audio_features.py --audio {{audio}} --fps {{fps}} --out {{out}}
+
+media-prep *ARGS:
+    python3 studio/pipeline/media_prep.py {{ARGS}}
+
+studio-qc video *ARGS:
+    python3 studio/pipeline/studio_qc.py {{video}} {{ARGS}}
+
+rights-audit episode *ARGS:
+    python3 studio/pipeline/rights_audit.py productions/{{episode}}/docs/rights_manifest.json --json-out productions/{{episode}}/output/rights_audit.json {{ARGS}}
+
 gate episode:
     python3 brands/geoverum/analysis/lint_anti_slop.py productions/{{episode}}
     python3 brands/geoverum/analysis/verify_craft.py --trace productions/{{episode}}/output/scene_trace.jsonl --spec productions/{{episode}}/docs/episode_spec.json
 
 studio-test:
     cargo test -p fframes-director
-    cargo test -p fframes-studio-kit --lib
+    cargo test -p fframes-studio-kit --lib --features three_d,skia_tests
     cargo test -p fframes-geoverum-kit --lib
     python3 brands/geoverum/analysis/validate_spec.py --self-test
     python3 brands/geoverum/analysis/verify_craft.py --self-test

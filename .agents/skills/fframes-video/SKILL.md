@@ -21,9 +21,19 @@ and ffmpeg encodes the result.
 
 Each project gets a command line (from `fframes::cli`). Use it for everything: render a video,
 open the real-time preview window, and look at frames, contact sheets and loudness numbers as
-files you can read. Read `references/design.md` before designing, `references/api.md` while
-writing code, `references/audio.md` for sound and `references/3d.md` for 3D shots
-(`fframes::three_d`).
+files you can read. Load only the reference needed for the current phase:
+
+| Reference | Read when working on |
+| --- | --- |
+| `references/design.md` | Visual craft, typography hierarchy, pacing, and reference-video matching |
+| `references/api.md` | `svgr!`, scenes, `timeline!`, `Clip`, `uBackdrop` shaders, BT.709 & 48 kHz options |
+| `references/audio.md` | `AudioMap`, native `AudioTrack` DSP, loudness presets, `audio_features.py` |
+| `references/3d.md` | `fframes::three_d`, DoF, motion blur, `Drone3dRig`, `Quat::slerp`, 3-point lighting |
+| `references/captions.md` | `Captions`, timed word metadata, `voice_align.py --broadcast-mode` |
+| `references/editorial-and-story.md` | `studio_blueprint.json`, `fframes-director` IR, Murch Rule of Six, 180°/30° rules |
+| `references/shaders-and-color.md` | `fframes-studio-kit::shaders` (`uBackdrop` post-FX, ACES/AgX, `.cube` LUTs), `media_prep.py` |
+| `references/mastering-and-qc.md` | ProRes/HEVC/AV1 delivery, `studio_qc.py` (PSE/scopes/SSIM), Resolve OTIO, `orchestrator.py` |
+| `references/rights-and-localization.md` | `rights_audit.py`, `AspectProfile` reframing, clean feeds, WCAG/CVD & i18n buffers |
 
 When matching a supplied video, first follow the reference-analysis guidance in
 `references/design.md`. Its cuts, pacing and motion take precedence over the design defaults
@@ -31,11 +41,12 @@ below; fast edits and intentional black frames may be part of the requested resu
 
 ## Workspace Brand-Profile Integration
 
+- **Four-layer workspace architecture:** `productions/<episode> -> brands/<brand-id>/kit (optional) -> studio/{fframes-studio-kit, fframes-director, pipeline, schemas} -> fframes*`. Episodes depend on `studio/fframes-studio-kit` for brand-neutral studio primitives and optionally layer `brands/<brand-id>/kit` on top.
 - **Episode crates live in `productions/`:** Create new videos 1 level deep under `productions/<episode>/` (or `productions/<brand>-ep001-<topic>/`). `productions/` is excluded from the root Cargo workspace (`exclude = ["productions"]`) and gitignored; depend on workspace crates via relative `path` dependencies instead of registering episodes in root `Cargo.toml` `members` or running standalone `cargo fframes new`.
 - **Shared assets and output hygiene:** Reference shared `assets/fonts/` and `assets/maps/` in place, and write all preview frames, contact sheets, waveforms, and `.mp4` outputs under `productions/<episode>/output/`.
-- **Brand profile layering (`brands/<brand-id>/`):** When producing for a registered brand (such as `brands/geoverum/`), start from that brand's `QUICKREF.md` and `memory/lessons.json` (reading full playbooks selectively), depend on `brands/<brand-id>/kit`, and run the brand's validators alongside the standard `fframes` loop (`timeline`, `inspect`, `strip`, `frame`, `preview`, `render`).
-- **Workspace commands:** Build with `cargo build --release --manifest-path productions/<episode>/Cargo.toml --target-dir target` (pass `--offline` and the cached `SKIA_BINARIES_URL` inside offline sandboxes) and invoke `./target/release/<episode> <subcommand>` directly, or use `just preview <episode>` / `just render <episode>` outside restricted sandboxes.
-- **Keep core engine crates neutral:** Never modify crates under `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, or `cargo-fframes` for episode or brand preferences; configure encoder presets or `SkiaPipelineConfig` in the episode or brand crate instead.
+- **Brand profile layering (`brands/<brand-id>/`):** When producing for a registered brand (such as `brands/geoverum/`), start from that brand's `QUICKREF.md` and `memory/lessons.json` (reading full playbooks selectively), depend on `brands/<brand-id>/kit`, and run the brand's validators alongside `studio_qc.py`, `rights_audit.py`, and the standard `fframes` loop (`timeline`, `inspect`, `strip`, `frame`, `preview`, `render`). For unbranded work, run `orchestrator.py --brand studio-default`.
+- **Workspace commands:** Build with `cargo build --release --manifest-path productions/<episode>/Cargo.toml --target-dir target` (pass `--offline` and the cached `SKIA_BINARIES_URL` inside offline sandboxes) and invoke `./target/release/<episode> <subcommand>` directly, or use `just` recipes (`preview`, `render`, `from-spec`, `audio-features`, `media-prep`, `studio-qc`, `rights-audit`, `resolve-handoff`) outside restricted sandboxes.
+- **Keep core engine crates neutral:** Never modify crates under `fframes*`, `svgr-macro`, `media-dir-macro`, `webvtt-parser`, or `cargo-fframes` for episode or brand preferences; configure encoder presets or `SkiaPipelineConfig` in `studio/`, `brands/`, or `productions/` instead.
 
 ## Three rules before anything else
 
