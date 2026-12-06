@@ -170,6 +170,7 @@ def build_and_render_single(
     package: str,
     bin_name: str,
     renderer: str = "gpu",
+    render_pass: str = "full",
 ) -> bytes:
     """Compile (cached in Volume) and render the full video on a single Modal L4 GPU."""
     t0 = time.time()
@@ -177,8 +178,10 @@ def build_and_render_single(
     build_cache_vol.commit()
 
     active_renderer = _pick_renderer(renderer)
-    out_file = f"/tmp/{package}_final.mp4"
-    _run(
+    ext = "mov" if render_pass in ("clean_plate", "overlay_alpha") else "mp4"
+    out_file = f"/tmp/{package}_{render_pass}.{ext}"
+    env = dict(os.environ, FFRAMES_RENDER_PASS=render_pass)
+    subprocess.run(
         [
             _binary_path(bin_name),
             "--renderer",
@@ -186,7 +189,10 @@ def build_and_render_single(
             "render",
             "-o",
             out_file,
-        ]
+        ],
+        cwd=REMOTE_WORKSPACE,
+        env=env,
+        check=True,
     )
     elapsed = time.time() - t0
     print(f"[modal] Single-GPU render complete in {elapsed:.1f}s", flush=True)
@@ -203,22 +209,28 @@ def build_and_render_single(
     timeout=1800,
     volumes={CACHE_MOUNT: build_cache_vol},
 )
-def prepare_parallel_job(package: str, bin_name: str, job_id: str) -> dict:
-    """Build release binary once, inspect exact total frames, and render mastered stereo WAV."""
+def prepare_parallel_job(
+    package: str,
+    bin_name: str,
+    job_id: str,
+    render_pass: str = "full",
+    allow_no_audio: bool = False,
+) -> dict:
+    """Build release binary once, inspect exact total frames, and optionally render mastered stereo WAV."""
     _run(_cargo_build_cmd(package, bin_name))
 
     job_dir = Path(f"{CACHE_MOUNT}/jobs/{job_id}")
     job_dir.mkdir(parents=True, exist_ok=True)
 
-    # Probe exact timeline metadata as JSON
     tl_raw = _run([_binary_path(bin_name), "--json", "timeline"], capture=True)
     tl = json.loads(tl_raw)
     total_frames = int(tl.get("frames") or tl.get("total_frames") or tl["video"]["frames"])
     fps = float(tl.get("fps") or tl["video"]["fps"])
 
-    # Render mastered stereo audio track once for clean final muxing
-    audio_wav = str(job_dir / "master_audio.wav")
-    _run([_binary_path(bin_name), "audio", "render", "-o", audio_wav])
+    audio_wav = ""
+    if not allow_no_audio and render_pass == "full":
+        audio_wav = str(job_dir / "master_audio.wav")
+        _run([_binary_path(bin_name), "audio", "render", "-o", audio_wav])
 
     build_cache_vol.commit()
     return {
@@ -226,6 +238,7 @@ def prepare_parallel_job(package: str, bin_name: str, job_id: str) -> dict:
         "total_frames": total_frames,
         "fps": fps,
         "audio_wav": audio_wav,
+        "render_pass": render_pass,
     }
 
 
@@ -237,17 +250,19 @@ def prepare_parallel_job(package: str, bin_name: str, job_id: str) -> dict:
     timeout=900,
     volumes={CACHE_MOUNT: build_cache_vol},
 )
-def render_frame_chunk(args: tuple[str, str, int, int, int, str]) -> str:
+def render_frame_chunk(args: tuple[str, str, int, int, int, str, str]) -> str:
     """Render one contiguous frame slice `[start..end)` into the shared Modal Volume."""
-    bin_name, job_id, chunk_idx, start_frame, end_frame, renderer = args
+    bin_name, job_id, chunk_idx, start_frame, end_frame, renderer, render_pass = args
     build_cache_vol.reload()
 
     active_renderer = _pick_renderer(renderer)
-    chunk_out = f"{CACHE_MOUNT}/jobs/{job_id}/chunk_{chunk_idx:03d}.mp4"
+    ext = "mov" if render_pass in ("clean_plate", "overlay_alpha") else "mp4"
+    chunk_out = f"{CACHE_MOUNT}/jobs/{job_id}/chunk_{chunk_idx:03d}.{ext}"
     frame_range = f"{start_frame}..{end_frame}"
 
     t0 = time.time()
-    _run(
+    env = dict(os.environ, FFRAMES_RENDER_PASS=render_pass)
+    subprocess.run(
         [
             _binary_path(bin_name),
             "--renderer",
@@ -256,7 +271,10 @@ def render_frame_chunk(args: tuple[str, str, int, int, int, str]) -> str:
             frame_range,
             "-o",
             chunk_out,
-        ]
+        ],
+        cwd=REMOTE_WORKSPACE,
+        env=env,
+        check=True,
     )
     build_cache_vol.commit()
     print(
@@ -273,8 +291,13 @@ def render_frame_chunk(args: tuple[str, str, int, int, int, str]) -> str:
     timeout=600,
     volumes={CACHE_MOUNT: build_cache_vol},
 )
-def stitch_chunks(job_id: str, chunk_paths: list[str], audio_wav: str) -> bytes:
-    """Losslessly concatenate rendered video chunks and mux the mastered stereo audio."""
+def stitch_chunks(
+    job_id: str,
+    chunk_paths: list[str],
+    audio_wav: str,
+    render_pass: str = "full",
+) -> bytes:
+    """Losslessly concatenate rendered video chunks and optionally mux mastered stereo audio."""
     build_cache_vol.reload()
     job_dir = Path(f"{CACHE_MOUNT}/jobs/{job_id}")
     concat_list = job_dir / "concat.txt"
@@ -283,37 +306,23 @@ def stitch_chunks(job_id: str, chunk_paths: list[str], audio_wav: str) -> bytes:
         encoding="utf-8",
     )
 
-    final_mp4 = str(job_dir / "final.mp4")
-    _run(
-        [
-            "ffmpeg",
-            "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            str(concat_list),
-            "-i",
-            audio_wav,
-            "-map",
-            "0:v:0",
-            "-map",
-            "1:a:0",
-            "-c:v",
-            "copy",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-movflags",
-            "+faststart",
-            "-shortest",
-            final_mp4,
+    ext = "mov" if render_pass in ("clean_plate", "overlay_alpha") else "mp4"
+    final_out = str(job_dir / f"final.{ext}")
+    if audio_wav and Path(audio_wav).exists():
+        cmd = [
+            "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list),
+            "-i", audio_wav, "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
+            "-movflags", "+faststart", "-shortest", final_out,
         ]
-    )
+    else:
+        cmd = [
+            "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list),
+            "-map", "0:v:0", "-c:v", "copy", "-an", final_out,
+        ]
+    _run(cmd)
     try:
-        return Path(final_mp4).read_bytes()
+        return Path(final_out).read_bytes()
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)
         build_cache_vol.commit()
@@ -327,32 +336,35 @@ def main(
     chunks: int = 8,
     renderer: str = "gpu",
     out: str = "",
+    render_pass: str = "full",
+    allow_no_audio: bool = False,
 ) -> None:
     """Local CLI entrypoint invoked via `modal run infra/modal/render_fframes.py ...`."""
     t_start = time.time()
-    out_path = Path(out) if out else REPO_ROOT / f"productions/{package}/output/{package}-modal.mp4"
+    ext = "mov" if render_pass in ("clean_plate", "overlay_alpha") else "mp4"
+    out_path = Path(out) if out else REPO_ROOT / f"productions/{package}/output/{package}-{render_pass}-modal.{ext}"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     if mode == "gpu":
-        print(f"[local] Launching single-GPU Modal render for {package} ({bin_name})...")
-        video_bytes = build_and_render_single.remote(package, bin_name, renderer)
+        print(f"[local] Launching single-GPU Modal render for {package} ({bin_name}, pass={render_pass})...")
+        video_bytes = build_and_render_single.remote(package, bin_name, renderer, render_pass)
     elif mode == "parallel":
         job_id = f"{package}-{int(time.time())}"
-        print(f"[local] Preparing parallel job {job_id} ({chunks} Modal L4 workers)...")
-        meta = prepare_parallel_job.remote(package, bin_name, job_id)
+        print(f"[local] Preparing parallel job {job_id} ({chunks} Modal L4 workers, pass={render_pass})...")
+        meta = prepare_parallel_job.remote(package, bin_name, job_id, render_pass, allow_no_audio)
         total = meta["total_frames"]
         step = math.ceil(total / max(chunks, 1))
 
         tasks = []
         for idx, start in enumerate(range(0, total, step)):
             end = min(start + step, total)
-            tasks.append((bin_name, job_id, idx, start, end, renderer))
+            tasks.append((bin_name, job_id, idx, start, end, renderer, render_pass))
 
         print(f"[local] Dispatching {len(tasks)} parallel chunks across {total} frames...")
         chunk_paths = list(render_frame_chunk.map(tasks))
 
-        print("[local] Stitching chunks + mastered stereo audio...")
-        video_bytes = stitch_chunks.remote(job_id, chunk_paths, meta["audio_wav"])
+        print("[local] Stitching chunks...")
+        video_bytes = stitch_chunks.remote(job_id, chunk_paths, meta["audio_wav"], render_pass)
     else:
         raise ValueError(f"Unsupported --mode '{mode}'. Choose 'gpu' or 'parallel'.")
 

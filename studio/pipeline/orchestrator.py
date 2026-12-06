@@ -20,6 +20,11 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from studio.pipeline.brand_profile import load_brand_profile
+
 BRAND_ANALYSIS_DIR = REPO_ROOT / "brands" / "geoverum" / "analysis"
 BRAND_TOKENS_DIR = REPO_ROOT / "brands" / "geoverum" / "tokens"
 STUDIO_PIPELINE_DIR = REPO_ROOT / "studio" / "pipeline"
@@ -36,60 +41,102 @@ def build_dag_plan(
     mp4_path: Path | None = None,
     preview_dir: Path | None = None,
     allow_no_audio: bool = False,
-    tokens_dir: Path = BRAND_TOKENS_DIR,
+    tokens_dir: Path | None = None,
+    brand: str = "geoverum",
+    prev_report: Path | None = None,
+    vlm_backend: str = "none",
+    vlm_cmd: str | None = None,
+    rights_manifest: Path | None = None,
+    run_studio_qc: bool = False,
+    audio_profile: str | None = None,
+    run_resolve_handoff: bool = False,
 ) -> list[list[dict]]:
-    """Construct the 5-stage parallel DAG execution plan."""
+    """Construct the multi-stage parallel DAG execution plan (brand-neutral or brand-profiled)."""
+    profile = load_brand_profile(brand)
+    eff_tokens_dir = tokens_dir if tokens_dir is not None else profile.tokens_dir
+    eff_analysis_dir = profile.analysis_dir
+    eff_audio_profile = audio_profile or profile.loudness_profile
+
     ir_path = out_dir / "director_ir.json"
     trace_path = out_dir / "scene_trace.jsonl"
     strip_path = out_dir / "strip.png"
     lint_report = out_dir / "lint_report.json"
     craft_report = out_dir / "craft_report.json"
     gt_report = out_dir / "ground_truth_qc.json"
+    studio_qc_report = out_dir / "studio_qc.json"
+    rights_report = out_dir / "rights_audit.json"
     voice_qc_path = out_dir / "voice_qc.json"
     captions_path = out_dir / "captions.json"
     anchors_path = out_dir / "keyword_anchors.json"
     critic_report = out_dir / "critic_report.json"
 
-    # Stage 1: Spec validation + IR emit || Voice alignment (parallel)
-    stage1: list[dict] = [
-        {
+    # Stage 1: Spec/Blueprint -> IR emit || Voice alignment (parallel)
+    stage1: list[dict] = []
+    has_brand_spec_validator = (
+        eff_analysis_dir is not None and (eff_analysis_dir / "validate_spec.py").exists()
+    )
+    if has_brand_spec_validator:
+        spec_cmd = [
+            sys.executable,
+            str(eff_analysis_dir / "validate_spec.py"),
+            str(spec_path),
+            "--emit-ir",
+            str(ir_path),
+            "--json",
+        ]
+        if eff_tokens_dir is not None:
+            spec_cmd.extend(["--tokens-dir", str(eff_tokens_dir)])
+        stage1.append({
             "name": "validate_spec",
+            "cmd": spec_cmd,
+            "env": {},
+            "capture_json": str(out_dir / "spec_report.json"),
+            "allow_nonzero": False,
+        })
+    else:
+        stage1.append({
+            "name": "compile_blueprint",
             "cmd": [
-                sys.executable,
-                str(BRAND_ANALYSIS_DIR / "validate_spec.py"),
+                "cargo",
+                "run",
+                "--quiet",
+                "-p",
+                "fframes-director",
+                "--",
+                "from-spec",
                 str(spec_path),
-                "--tokens-dir",
-                str(tokens_dir),
-                "--emit-ir",
+                "--out",
                 str(ir_path),
-                "--json",
             ],
             "env": {},
             "capture_json": str(out_dir / "spec_report.json"),
             "allow_nonzero": False,
-        }
-    ]
+        })
+
     if words_json is not None:
+        va_cmd = [
+            sys.executable,
+            str(STUDIO_PIPELINE_DIR / "voice_align.py"),
+            "--words-json",
+            str(words_json),
+            "--brand",
+            profile.brand_id,
+            "--out-captions",
+            str(captions_path),
+            "--out-anchors",
+            str(anchors_path),
+            "--out-qc",
+            str(voice_qc_path),
+        ]
+        if eff_tokens_dir is not None:
+            va_cmd.extend(["--tokens", str(eff_tokens_dir)])
         stage1.append({
             "name": "voice_align",
-            "cmd": [
-                sys.executable,
-                str(STUDIO_PIPELINE_DIR / "voice_align.py"),
-                "--words-json",
-                str(words_json),
-                "--tokens",
-                str(tokens_dir),
-                "--out-captions",
-                str(captions_path),
-                "--out-anchors",
-                str(anchors_path),
-                "--out-qc",
-                str(voice_qc_path),
-            ],
+            "cmd": va_cmd,
             "env": {},
             "capture_json": None,
             "expect_json": str(voice_qc_path),
-            "allow_nonzero": True,  # critic consumes voice_qc.json (exit 1 valid, exit >=2 or missing JSON fails)
+            "allow_nonzero": True,
         })
 
     # Stage 2: Rust fframes-director IR validation
@@ -162,7 +209,7 @@ def build_dag_plan(
         }
     ]
 
-    # Stage 4: Static anti-slop lint || Spatio-temporal verify_craft || Ground-truth .mp4 gate (parallel)
+    # Stage 4: Brand analysis gates (when present) || Studio QC || Rights audit (parallel)
     lint_target = (target_dir / "examples" / (example_name or "visual_audit")) if mode == "example" else target_dir
     resolved_preview_dir = preview_dir
     if resolved_preview_dir is None and mode == "episode":
@@ -170,53 +217,53 @@ def build_dag_plan(
         if default_prev.is_dir():
             resolved_preview_dir = default_prev
 
-    craft_cmd = [
-        sys.executable,
-        str(BRAND_ANALYSIS_DIR / "verify_craft.py"),
-        "--trace",
-        str(trace_path),
-        "--spec",
-        str(spec_path),
-        "--tokens-dir",
-        str(tokens_dir),
-    ]
-    if resolved_preview_dir is not None:
-        craft_cmd.extend(["--preview-dir", str(resolved_preview_dir)])
-
-    stage4: list[dict] = [
-        {
+    stage4: list[dict] = []
+    if eff_analysis_dir is not None and (eff_analysis_dir / "lint_anti_slop.py").exists():
+        stage4.append({
             "name": "lint_anti_slop",
             "cmd": [
                 sys.executable,
-                str(BRAND_ANALYSIS_DIR / "lint_anti_slop.py"),
+                str(eff_analysis_dir / "lint_anti_slop.py"),
                 str(lint_target),
                 "--json",
             ],
             "env": {},
             "capture_json": str(lint_report),
             "expect_json": str(lint_report),
-            "allow_nonzero": True,  # critic consumes lint_report.json
-        },
-        {
+            "allow_nonzero": True,
+        })
+    if eff_analysis_dir is not None and (eff_analysis_dir / "verify_craft.py").exists():
+        craft_cmd = [
+            sys.executable,
+            str(eff_analysis_dir / "verify_craft.py"),
+            "--trace",
+            str(trace_path),
+            "--spec",
+            str(spec_path),
+        ]
+        if eff_tokens_dir is not None:
+            craft_cmd.extend(["--tokens-dir", str(eff_tokens_dir)])
+        if resolved_preview_dir is not None:
+            craft_cmd.extend(["--preview-dir", str(resolved_preview_dir)])
+        stage4.append({
             "name": "verify_craft",
             "cmd": craft_cmd,
             "env": {},
             "capture_json": str(craft_report),
             "expect_json": str(craft_report),
-            "allow_nonzero": True,  # critic consumes craft_report.json
-        },
-    ]
-    if mp4_path is not None:
+            "allow_nonzero": True,
+        })
+    if mp4_path is not None and eff_analysis_dir is not None and (eff_analysis_dir / "analyze_samples.py").exists():
         gt_cmd = [
             sys.executable,
-            str(BRAND_ANALYSIS_DIR / "analyze_samples.py"),
+            str(eff_analysis_dir / "analyze_samples.py"),
             "--gate-mp4",
             str(mp4_path),
-            "--gate-tokens",
-            str(tokens_dir),
             "--json-out",
             str(gt_report),
         ]
+        if eff_tokens_dir is not None:
+            gt_cmd.extend(["--gate-tokens", str(eff_tokens_dir)])
         if words_json is not None:
             gt_cmd.extend(["--transcript", str(captions_path)])
         if allow_no_audio:
@@ -227,7 +274,42 @@ def build_dag_plan(
             "env": {},
             "capture_json": None,
             "expect_json": str(gt_report),
-            "allow_nonzero": True,  # critic consumes ground_truth_qc.json
+            "allow_nonzero": True,
+        })
+    if run_studio_qc and mp4_path is not None:
+        sqc_cmd = [
+            sys.executable,
+            str(STUDIO_PIPELINE_DIR / "studio_qc.py"),
+            str(mp4_path),
+            "--audio-profile",
+            eff_audio_profile,
+            "--json-out",
+            str(studio_qc_report),
+        ]
+        if allow_no_audio:
+            sqc_cmd.append("--allow-no-audio")
+        stage4.append({
+            "name": "studio_qc",
+            "cmd": sqc_cmd,
+            "env": {},
+            "capture_json": None,
+            "expect_json": str(studio_qc_report),
+            "allow_nonzero": True,
+        })
+    if rights_manifest is not None:
+        stage4.append({
+            "name": "rights_audit",
+            "cmd": [
+                sys.executable,
+                str(STUDIO_PIPELINE_DIR / "rights_audit.py"),
+                str(rights_manifest),
+                "--json-out",
+                str(rights_report),
+            ],
+            "env": {},
+            "capture_json": None,
+            "expect_json": str(rights_report),
+            "allow_nonzero": True,
         })
 
     # Stage 5: Dual-track fault-routing Critic
@@ -236,6 +318,8 @@ def build_dag_plan(
         str(STUDIO_PIPELINE_DIR / "critic_loop.py"),
         "--ir",
         str(ir_path),
+        "--brand",
+        profile.brand_id,
         "--spec-report",
         str(out_dir / "spec_report.json"),
         "--craft-report",
@@ -249,10 +333,20 @@ def build_dag_plan(
         "--out",
         str(critic_report),
     ]
-    if mp4_path is not None:
+    if mp4_path is not None and eff_analysis_dir is not None:
         critic_cmd.extend(["--ground-truth", str(gt_report)])
+    if run_studio_qc and mp4_path is not None:
+        critic_cmd.extend(["--studio-qc", str(studio_qc_report)])
+    if rights_manifest is not None:
+        critic_cmd.extend(["--rights-audit", str(rights_report)])
     if words_json is not None:
         critic_cmd.extend(["--voice-qc", str(voice_qc_path)])
+    if prev_report is not None:
+        critic_cmd.extend(["--prev-report", str(prev_report)])
+    if vlm_backend != "none":
+        critic_cmd.extend(["--vlm-backend", vlm_backend])
+        if vlm_cmd:
+            critic_cmd.extend(["--vlm-cmd", vlm_cmd])
 
     stage5: list[dict] = [
         {
@@ -265,7 +359,33 @@ def build_dag_plan(
         }
     ]
 
-    return [stage1, stage2, stage3, stage4, stage5]
+    stages = [stage1, stage2, stage3]
+    if stage4:
+        stages.append(stage4)
+    stages.append(stage5)
+    if run_resolve_handoff:
+        handoff_cmd = [
+            sys.executable,
+            str(STUDIO_PIPELINE_DIR / "resolve_handoff.py"),
+            "--ir",
+            str(ir_path),
+            "--out-dir",
+            str(out_dir / "resolve_handoff"),
+            "--json",
+        ]
+        if mp4_path is not None:
+            handoff_cmd.extend(["--video-master", str(mp4_path)])
+        stages.append([
+            {
+                "name": "resolve_handoff",
+                "cmd": handoff_cmd,
+                "env": {},
+                "capture_json": None,
+                "allow_nonzero": False,
+            }
+        ])
+
+    return stages
 
 
 def _is_valid_json_file(path_str: str) -> bool:
@@ -321,6 +441,14 @@ def run_pipeline(
     preview_dir: Path | None = None,
     allow_no_audio: bool = False,
     dry_run: bool = False,
+    brand: str = "geoverum",
+    prev_report: Path | None = None,
+    vlm_backend: str = "none",
+    vlm_cmd: str | None = None,
+    rights_manifest: Path | None = None,
+    run_studio_qc: bool = False,
+    audio_profile: str | None = None,
+    run_resolve_handoff: bool = False,
 ) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     if not dry_run:
@@ -330,6 +458,8 @@ def run_pipeline(
             "lint_report.json",
             "craft_report.json",
             "ground_truth_qc.json",
+            "studio_qc.json",
+            "rights_audit.json",
             "voice_qc.json",
             "critic_report.json",
         ):
@@ -346,6 +476,14 @@ def run_pipeline(
         mp4_path=mp4_path,
         preview_dir=preview_dir,
         allow_no_audio=allow_no_audio,
+        brand=brand,
+        prev_report=prev_report,
+        vlm_backend=vlm_backend,
+        vlm_cmd=vlm_cmd,
+        rights_manifest=rights_manifest,
+        run_studio_qc=run_studio_qc,
+        audio_profile=audio_profile,
+        run_resolve_handoff=run_resolve_handoff,
     )
 
     if dry_run:
@@ -408,6 +546,14 @@ def main() -> int:
     parser.add_argument("--words-json", type=Path, default=None)
     parser.add_argument("--mp4", type=Path, default=None)
     parser.add_argument("--preview-dir", type=Path, default=None)
+    parser.add_argument("--brand", type=str, default="geoverum", help="Brand profile id (or 'studio-default')")
+    parser.add_argument("--prev-report", type=Path, default=None)
+    parser.add_argument("--vlm-backend", choices=("none", "cmd"), default="none")
+    parser.add_argument("--vlm-cmd", type=str, default=None)
+    parser.add_argument("--rights-manifest", type=Path, default=None)
+    parser.add_argument("--studio-qc", action="store_true")
+    parser.add_argument("--audio-profile", type=str, default=None)
+    parser.add_argument("--resolve-handoff", action="store_true")
     parser.add_argument("--allow-no-audio", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -423,6 +569,14 @@ def main() -> int:
         preview_dir=args.preview_dir,
         allow_no_audio=args.allow_no_audio,
         dry_run=args.dry_run,
+        brand=args.brand,
+        prev_report=args.prev_report,
+        vlm_backend=args.vlm_backend,
+        vlm_cmd=args.vlm_cmd,
+        rights_manifest=args.rights_manifest,
+        run_studio_qc=args.studio_qc,
+        audio_profile=args.audio_profile,
+        run_resolve_handoff=args.resolve_handoff,
     )
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0 if summary["status"] in ("PASS", "DRY_RUN") else 1

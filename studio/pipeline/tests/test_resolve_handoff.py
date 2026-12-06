@@ -108,6 +108,7 @@ def _fake_prober(
     codec: str = "prores",
     frame_count: int = 120,
     audio_duration_s: float = 4.0,
+    audio_sample_rate: int = 48000,
 ) -> callable:
     def _probe(path: Path) -> MediaProbeInfo:
         is_audio = path.suffix == ".wav"
@@ -123,7 +124,7 @@ def _fake_prober(
             color_primaries=None if is_audio else "bt709",
             color_transfer=None if is_audio else "bt709",
             color_space=None if is_audio else "bt709",
-            audio_sample_rate=48000 if is_audio else None,
+            audio_sample_rate=audio_sample_rate if is_audio else None,
             audio_channels=2 if is_audio else None,
         )
 
@@ -208,6 +209,50 @@ class ResolveHandoffTests(unittest.TestCase):
         self.assertEqual(stems[0][0], "A1_Voice")
         with self.assertRaises(ValueError):
             parse_audio_stems(["missing_equals_sign"])
+
+    def test_emit_transitions_audio_stem_start_and_44100_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ir = _sample_ir()
+            ir["acts"][0]["transition_out"] = "cross_dissolve"
+            ir_path = root / "director_ir.json"
+            ir_path.write_text(json.dumps(ir), encoding="utf-8")
+
+            v1 = root / "master.mov"
+            vo = root / "vo.wav"
+            v1.write_bytes(b"v1")
+            vo.write_bytes(b"vo")
+
+            out_dir = root / "handoff"
+            report = package_resolve_handoff(
+                ir_path=ir_path,
+                out_dir=out_dir,
+                video_master=v1,
+                audio_stems=[("A1_Voice", vo)],
+                audio_stem_starts={"A1_Voice": 15},
+                emit_transitions=True,
+                split_by="act",
+                prober=_fake_prober(
+                    fps=30.0,
+                    codec="prores",
+                    frame_count=120,
+                    audio_duration_s=3.0,
+                    audio_sample_rate=44100,
+                ),
+            )
+            self.assertTrue(
+                any("44100 Hz" in w and "48000 Hz" in w for w in report["warnings"]),
+                report["warnings"],
+            )
+            otio = json.loads(Path(report["otio_file"]).read_text(encoding="utf-8"))
+            v1_items = otio["tracks"]["children"][0]["children"]
+            self.assertTrue(
+                any(item.get("OTIO_SCHEMA") == "Transition.1" for item in v1_items),
+                v1_items,
+            )
+            a1_items = otio["tracks"]["children"][1]["children"]
+            self.assertEqual(a1_items[0]["OTIO_SCHEMA"], "Gap.1")
+            self.assertEqual(a1_items[0]["source_range"]["duration"]["value"], 15.0)
 
 
 if __name__ == "__main__":

@@ -365,6 +365,8 @@ def package_resolve_handoff(
     video_master: Path | None = None,
     overlay_alpha: Path | None = None,
     audio_stems: list[tuple[str, Path]] | None = None,
+    audio_stem_starts: dict[str, int] | None = None,
+    emit_transitions: bool = False,
     split_by: str = "act",
     global_start_frame: int = 0,
     standalone_otio: bool = False,
@@ -425,6 +427,10 @@ def package_resolve_handoff(
     for track_name, stem_path in stems:
         stem_probe = prober(stem_path)
         probes[track_name] = asdict(stem_probe)
+        if stem_probe.audio_sample_rate is not None and stem_probe.audio_sample_rate != 48000:
+            warnings.append(
+                f"Audio stem '{track_name}' sample rate is {stem_probe.audio_sample_rate} Hz (studio NLE target is 48000 Hz)."
+            )
         if stem_probe.duration_s is not None and stem_probe.duration_s > 0:
             audio_stem_frames[track_name] = max(1, int(math.floor(stem_probe.duration_s * ir_fps)))
 
@@ -521,6 +527,10 @@ def package_resolve_handoff(
         cmd.extend(["--audio-stem", f"{track_name}={stem_path}"])
         if track_name in audio_stem_frames:
             cmd.extend(["--audio-stem-frames", f"{track_name}={audio_stem_frames[track_name]}"])
+        if audio_stem_starts and track_name in audio_stem_starts:
+            cmd.extend(["--audio-stem-start", f"{track_name}={audio_stem_starts[track_name]}"])
+    if emit_transitions:
+        cmd.append("--emit-transitions")
 
     proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
     if proc.returncode != 0:
@@ -570,6 +580,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="Repeatable audio stem in <TrackName>=<Path> format (e.g. A1_Voice=vo.wav)",
     )
+    p.add_argument(
+        "--audio-stem-start",
+        action="append",
+        default=[],
+        help="Repeatable audio stem start frame offset in <TrackName>=<Frame> format",
+    )
+    p.add_argument(
+        "--emit-transitions",
+        action="store_true",
+        help="Emit Resolve-compatible SMPTE_Dissolve transitions on dissolve cuts",
+    )
     p.add_argument("--split-by", choices=("act", "beat"), default="act", help="Video cut granularity (default: act)")
     p.add_argument("--global-start-frame", type=int, default=0, help="Timeline start offset in frames (default: 0)")
     p.add_argument(
@@ -606,12 +627,20 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         stems = parse_audio_stems(args.audio_stem)
+        stem_starts: dict[str, int] = {}
+        for item in args.audio_stem_start:
+            if "=" not in item:
+                raise ValueError(f"invalid --audio-stem-start '{item}', expected <TrackName>=<Frame>")
+            k, v = item.split("=", 1)
+            stem_starts[k.strip()] = int(v.strip())
         report = package_resolve_handoff(
             ir_path=args.ir.expanduser().resolve(),
             out_dir=args.out_dir.expanduser().resolve(),
             video_master=args.video_master.expanduser() if args.video_master else None,
             overlay_alpha=args.overlay_alpha.expanduser() if args.overlay_alpha else None,
             audio_stems=stems,
+            audio_stem_starts=stem_starts or None,
+            emit_transitions=args.emit_transitions,
             split_by=args.split_by,
             global_start_frame=args.global_start_frame,
             standalone_otio=args.standalone_otio,

@@ -18,6 +18,16 @@ import sys
 import tempfile
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from studio.pipeline.brand_profile import (
+    GEOVERUM_EXTRA_RULE_TO_FAULT,
+    STUDIO_BASE_RULE_TO_FAULT,
+    load_brand_profile,
+)
+
 FAULT_PRIORITY: dict[str, int] = {
     "F_retrieval": 0,
     "F_script": 1,
@@ -26,59 +36,8 @@ FAULT_PRIORITY: dict[str, int] = {
 }
 
 RULE_TO_FAULT: dict[str, str] = {
-    # F_retrieval — missing/wrong asset, map extent, or modality coverage
-    "top_band_no_dark_void": "F_retrieval",
-    "missing_audio_stream": "F_retrieval",
-    "missing_asset": "F_retrieval",
-    "visual_mechanic_diversity": "F_retrieval",
-    "vlm_semantic_mismatch": "F_retrieval",
-    # F_script — narrative structure, value shift, spoken pacing, or TTS prosody
-    "mckee_value_shift": "F_script",
-    "narrative_nonevent": "F_script",
-    "narration_wpm_range": "F_script",
-    "tts_breath_plateau": "F_script",
-    "uniform_word_timing_interpolation": "F_script",
-    "no_trailing_period": "F_script",
-    "phrase_word_count": "F_script",
-    "cross_episode_uniqueness": "F_script",
-    "require_spec_block": "F_script",
-    "require_spec_subfield": "F_script",
-    "words_non_empty": "F_script",
-    # F_layout — collisions, safe zones, label density, skating, static visual anti-slop
-    "no_bbox_collision": "F_layout",
-    "safe_zone_9x16_compliant": "F_layout",
-    "max_focal_labels_per_beat": "F_layout",
-    "no_label_skating": "F_layout",
-    "kinetic_entrance_exit": "F_layout",
-    "NO_BOXED_PILLS": "F_layout",
-    "NO_FAKE_TELEMETRY_HUD": "F_layout",
-    "NO_DECORATIVE_MONOSPACE": "F_layout",
-    "NO_DASHBOARD_SQUARE_GRIDS": "F_layout",
-    "NO_GEOMETRIC_CLIPART_CURTAINS": "F_layout",
-    "NO_FLOATING_PAPER_CARDS": "F_layout",
-    "NO_CARTOON_TEXT_OUTLINE": "F_layout",
-    "NO_CENTERED_REVEAL_PREFIX": "F_layout",
-    "NO_DARK_SMUDGE_BACKING": "F_layout",
-    "NO_ARCHIVAL_TITLE_DIVIDER": "F_layout",
-    "local_text_contrast": "F_layout",
-    "luma_mean_avg": "F_layout",
-    "sat_mean_avg": "F_layout",
-    "vignette_falloff_pct": "F_layout",
-    "vlm_aesthetic_defect": "F_layout",
-    # F_timing — camera jerk, velocity, AV sync, loudness, pattern-interrupt cadence
-    "camera_smooth_jerk_hold": "F_timing",
-    "camera_always_moving": "F_timing",
-    "cam_jerk_hold_median": "F_timing",
-    "camera_calm_during_read": "F_timing",
-    "av_sync_best_lag_frames": "F_timing",
-    "pattern_interrupt_cadence": "F_timing",
-    "pattern_interrupt_median_s": "F_timing",
-    "integrated_lufs": "F_timing",
-    "true_peak_dbfs": "F_timing",
-    "stereo_phase_correlation_median": "F_timing",
-    "ducking_lowmid_delta_db": "F_timing",
-    "NO_LINEAR_SPATIAL_EASING": "F_timing",
-    "NO_PER_FRAME_RIG_EVAL": "F_timing",
+    **STUDIO_BASE_RULE_TO_FAULT,
+    **GEOVERUM_EXTRA_RULE_TO_FAULT,
 }
 
 SUGGESTED_SCOPE: dict[str, str] = {
@@ -130,9 +89,10 @@ class CommandVisionBackend(VisionCriticBackend):
                 ir_file.unlink()
 
 
-def classify_fault(rule: str) -> str:
-    if rule in RULE_TO_FAULT:
-        return RULE_TO_FAULT[rule]
+def classify_fault(rule: str, rule_map: dict[str, str] | None = None) -> str:
+    table = rule_map if rule_map is not None else RULE_TO_FAULT
+    if rule in table:
+        return table[rule]
     if rule.startswith("NO_"):
         return "F_layout"
     return "F_timing"
@@ -155,32 +115,36 @@ def _beat_spans(ir: dict) -> list[tuple[str, str, int, int, bool]]:
     return spans
 
 
-def _resolve_beat_id(
+def _resolve_beat_ids(
     finding: dict,
     spans: list[tuple[str, str, int, int, bool]],
     trace_index_base: int = 0,
-) -> str:
+) -> list[str]:
     valid_ids = {bid for bid, _, _, _, _ in spans}
     explicit = finding.get("beat_id") or finding.get("beat")
     if isinstance(explicit, str) and explicit in valid_ids:
-        return explicit
+        return [explicit]
 
     frame = finding.get("frame")
     if frame is not None:
         f_int = max(0, int(frame) - max(0, trace_index_base))
         for bid, _aid, s_f, e_f, _ in spans:
             if s_f <= f_int < e_f:
-                return bid
+                return [bid]
         if trace_index_base == 0:
             for bid, _aid, s_f, e_f, _ in spans:
                 if s_f <= max(0, f_int - 1) < e_f:
-                    return bid
+                    return [bid]
 
-    if isinstance(explicit, str) and explicit:
-        for bid, aid, _, _, _ in spans:
-            if aid == explicit:
-                return bid
-    return "__global__"
+    act_ref = explicit if (isinstance(explicit, str) and explicit) else finding.get("act_id")
+    if isinstance(act_ref, str) and act_ref:
+        act_beats = [bid for bid, aid, _, _, is_frz in spans if aid == act_ref and not is_frz]
+        if act_beats:
+            return act_beats
+        any_act_beats = [bid for bid, aid, _, _, _ in spans if aid == act_ref]
+        if any_act_beats:
+            return any_act_beats
+    return ["__global__"]
 
 
 def evaluate_critic(
@@ -194,7 +158,14 @@ def evaluate_critic(
     vision_findings: list[dict] | None = None,
     spec_findings: list[dict] | None = None,
     trace_index_base: int = 0,
+    *,
+    brand: str = "geoverum",
+    studio_qc: dict | None = None,
+    rights_audit: dict | None = None,
+    include_advisories: bool = False,
 ) -> dict:
+    profile = load_brand_profile(brand)
+    rule_map = profile.rule_to_fault
     spans = _beat_spans(ir)
     prior_frozen = set(prev_report.get("frozen_beats", [])) if isinstance(prev_report, dict) else set()
     for bid, _aid, _, _, is_frz in spans:
@@ -203,61 +174,60 @@ def evaluate_critic(
 
     raw_events: list[dict] = []
 
+    def _emit(finding: dict, rule: str, detail: str, idx_base: int = 0) -> None:
+        ftype = classify_fault(rule, rule_map)
+        for bid in _resolve_beat_ids(finding, spans, trace_index_base=idx_base):
+            raw_events.append({
+                "beat_id": bid,
+                "rule": rule,
+                "fault_type": ftype,
+                "detail": detail,
+            })
+
     for sf in spec_findings or []:
         rule = str(sf.get("rule", "spec_invalid"))
-        raw_events.append({
-            "beat_id": _resolve_beat_id(sf, spans, trace_index_base=0),
-            "rule": rule,
-            "fault_type": classify_fault(rule),
-            "detail": str(sf.get("detail", rule)),
-        })
+        _emit(sf, rule, str(sf.get("detail", rule)), 0)
 
     for f in craft_findings:
         rule = str(f.get("rule", "unknown_craft"))
-        raw_events.append({
-            "beat_id": _resolve_beat_id(f, spans, trace_index_base=trace_index_base),
-            "rule": rule,
-            "fault_type": classify_fault(rule),
-            "detail": str(f.get("detail", rule)),
-        })
+        _emit(f, rule, str(f.get("detail", rule)), trace_index_base)
 
     for v in lint_findings:
         rule = str(v.get("rule", "NO_SLOP"))
-        raw_events.append({
-            "beat_id": _resolve_beat_id(v, spans, trace_index_base=0),
-            "rule": rule,
-            "fault_type": classify_fault(rule),
-            "detail": f"{v.get('path', '')}:{v.get('line', 0)} {v.get('message', '')}".strip(),
-        })
+        detail = f"{v.get('path', '')}:{v.get('line', 0)} {v.get('message', '')}".strip()
+        _emit(v, rule, detail, 0)
 
     if isinstance(ground_truth_qc, dict):
         for hf in ground_truth_qc.get("hard_failures", []):
-            metric = str(hf.get("metric", "ground_truth"))
-            raw_events.append({
-                "beat_id": _resolve_beat_id(hf, spans, trace_index_base=0),
-                "rule": metric,
-                "fault_type": classify_fault(metric),
-                "detail": f"{metric}={hf.get('actual')} (expected {hf.get('expected')})",
-            })
+            metric = str(hf.get("metric", hf.get("rule", "ground_truth")))
+            _emit(hf, metric, f"{metric}={hf.get('actual')} (expected {hf.get('expected')})", 0)
+        if include_advisories:
+            for adv in ground_truth_qc.get("advisories", []):
+                metric = str(adv.get("metric", adv.get("rule", "ground_truth_advisory")))
+                _emit(adv, metric, f"{metric}={adv.get('actual')} (expected {adv.get('expected')})", 0)
 
     if isinstance(voice_qc, dict):
         for vf in voice_qc.get("findings", []):
             rule = str(vf.get("rule", "voice_qc"))
-            raw_events.append({
-                "beat_id": _resolve_beat_id(vf, spans, trace_index_base=0),
-                "rule": rule,
-                "fault_type": classify_fault(rule),
-                "detail": str(vf.get("detail", rule)),
-            })
+            _emit(vf, rule, str(vf.get("detail", rule)), 0)
+
+    if isinstance(studio_qc, dict):
+        for sf in studio_qc.get("hard_failures", []):
+            rule = str(sf.get("rule", "studio_qc"))
+            _emit(sf, rule, str(sf.get("detail", rule)), 0)
+        if include_advisories:
+            for adv in studio_qc.get("advisories", []):
+                rule = str(adv.get("rule", "studio_qc_advisory"))
+                _emit(adv, rule, str(adv.get("detail", rule)), 0)
+
+    if isinstance(rights_audit, dict):
+        for rf in rights_audit.get("hard_failures", []):
+            rule = str(rf.get("rule", "rights_audit"))
+            _emit(rf, rule, str(rf.get("detail", rule)), 0)
 
     for vis_f in vision_findings or []:
         rule = str(vis_f.get("rule", "vlm_aesthetic_defect"))
-        raw_events.append({
-            "beat_id": _resolve_beat_id(vis_f, spans, trace_index_base=trace_index_base),
-            "rule": rule,
-            "fault_type": classify_fault(rule),
-            "detail": str(vis_f.get("detail", rule)),
-        })
+        _emit(vis_f, rule, str(vis_f.get("detail", rule)), trace_index_base)
 
     # Collapse per beat to one single dominant cause (surgical routing)
     by_beat: dict[str, list[dict]] = {}
@@ -324,7 +294,11 @@ def main() -> int:
     parser.add_argument("--craft-report", type=Path, default=None, help="JSON output from verify_craft.py")
     parser.add_argument("--lint-report", type=Path, default=None, help="JSON output from lint_anti_slop.py --json")
     parser.add_argument("--ground-truth", type=Path, default=None, help="JSON output from analyze_samples.py --gate-mp4")
+    parser.add_argument("--studio-qc", type=Path, default=None, help="JSON output from studio_qc.py")
+    parser.add_argument("--rights-audit", type=Path, default=None, help="JSON output from rights_audit.py")
     parser.add_argument("--voice-qc", type=Path, default=None, help="JSON output from voice_align.py --out-qc")
+    parser.add_argument("--brand", type=str, default="geoverum", help="Brand profile id (or studio-default)")
+    parser.add_argument("--include-advisories", action="store_true")
     parser.add_argument("--prev-report", type=Path, default=None, help="Previous critic_report.json for freeze/iteration continuity")
     parser.add_argument("--strip", type=Path, default=None, help="Optional contact sheet strip.png for VLM inspection")
     parser.add_argument("--trace-index-base", type=int, choices=(0, 1), default=1, help="Frame index base in scene_trace.jsonl (default 1)")
@@ -342,6 +316,8 @@ def main() -> int:
     lint_raw = _load_optional_json(args.lint_report)
     lint_findings = lint_raw.get("violations", []) if isinstance(lint_raw, dict) else (lint_raw or [])
     gt_qc = _load_optional_json(args.ground_truth)
+    st_qc = _load_optional_json(args.studio_qc)
+    r_audit = _load_optional_json(args.rights_audit)
     voice_qc = _load_optional_json(args.voice_qc)
     prev = _load_optional_json(args.prev_report)
 
@@ -363,6 +339,10 @@ def main() -> int:
         vision_findings=vis_findings,
         spec_findings=spec_findings,
         trace_index_base=args.trace_index_base,
+        brand=args.brand,
+        studio_qc=st_qc if isinstance(st_qc, dict) else None,
+        rights_audit=r_audit if isinstance(r_audit, dict) else None,
+        include_advisories=args.include_advisories,
     )
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:

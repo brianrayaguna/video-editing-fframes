@@ -220,5 +220,72 @@ class RightsAuditTests(unittest.TestCase):
             self.assertIn("PII_TRADEMARK_UNCLEARED", rules)
 
 
+class CriticAndOrchestratorIntegrationTests(unittest.TestCase):
+    def test_orchestrator_studio_default_dag_is_brand_neutral_and_wires_new_gates(self) -> None:
+        from studio.pipeline import orchestrator
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            plan = orchestrator.build_dag_plan(
+                target_dir=td_path / "ep",
+                spec_path=td_path / "blueprint.json",
+                out_dir=td_path / "out",
+                brand="studio-default",
+                mp4_path=td_path / "out.mp4",
+                rights_manifest=td_path / "rights.json",
+                prev_report=td_path / "prev_critic.json",
+                vlm_backend="cmd",
+                vlm_cmd="echo []",
+                run_studio_qc=True,
+                run_resolve_handoff=True,
+            )
+            all_nodes = [n for stage in plan for n in stage]
+            names = {n["name"] for n in all_nodes}
+            self.assertIn("director_validate", names)
+            self.assertIn("studio_qc", names)
+            self.assertIn("rights_audit", names)
+            self.assertIn("resolve_handoff", names)
+            self.assertNotIn("lint_anti_slop", names)
+
+            for node in all_nodes:
+                cmd_str = " ".join(node["cmd"])
+                self.assertNotIn("brands/geoverum", cmd_str, f"brand leak in {node['name']}: {cmd_str}")
+
+            critic_node = next(n for n in all_nodes if n["name"] == "critic_loop")
+            self.assertIn("--prev-report", critic_node["cmd"])
+            self.assertIn("--vlm-backend", critic_node["cmd"])
+            self.assertIn("--studio-qc", critic_node["cmd"])
+            self.assertIn("--rights-audit", critic_node["cmd"])
+
+    def test_critic_routes_act_faults_to_all_non_frozen_beats_and_ingests_studio_qc_and_rights(self) -> None:
+        from studio.pipeline import critic_loop
+
+        ir = {
+            "episode_id": "studio-ep001",
+            "fps": 30,
+            "beats": [
+                {"id": "b1", "act_id": "act1", "range": {"start": {"value": 0, "rate": 30}, "duration": {"value": 30, "rate": 30}}, "frozen": False},
+                {"id": "b2", "act_id": "act2", "range": {"start": {"value": 30, "rate": 30}, "duration": {"value": 30, "rate": 30}}, "frozen": False},
+                {"id": "b3", "act_id": "act2", "range": {"start": {"value": 60, "rate": 30}, "duration": {"value": 30, "rate": 30}}, "frozen": False},
+            ],
+        }
+        report = critic_loop.evaluate_critic(
+            ir=ir,
+            craft_findings=[{"rule": "camera_calm_during_read", "beat_id": "act2", "detail": "Act2 fast"}],
+            lint_findings=[],
+            ground_truth_qc=None,
+            voice_qc=None,
+            studio_qc={"hard_failures": [{"rule": "PSE_LUMINANCE_FLASH_VIOLATION", "frame": 5, "detail": "Strobe"}]},
+            rights_audit={"hard_failures": [{"rule": "MUSIC_CLEARANCE_MISSING", "detail": "Unclear track"}]},
+            brand="studio-default",
+            trace_index_base=0,
+        )
+        by_beat = {s["beat_id"]: s for s in report["repair_signals"]}
+        self.assertIn("b2", by_beat)
+        self.assertIn("b3", by_beat)
+        self.assertEqual(by_beat["b1"]["fault_type"], "F_timing")
+        self.assertEqual(by_beat["__global__"]["fault_type"], "F_retrieval")
+
+
 if __name__ == "__main__":
     unittest.main()
