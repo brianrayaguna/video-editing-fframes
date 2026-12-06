@@ -47,6 +47,27 @@ mod tests {
             assert!(item.shader.sksl_source().contains("uniform shader uBackdrop"));
             assert!(item.shader.sksl_source().contains("half4 main(float2"));
         }
+        for item in [
+            post_fx::ign_dither(0.5),
+            post_fx::film_grain(0.04, 1.5, true),
+            post_fx::halation(0.78, 8.0, 0.35),
+            post_fx::radial_ca(2.0),
+            post_fx::archival_texture(0.08, 0.02),
+            super::color_grade::primary_grade(super::color_grade::PrimaryGrade::default()),
+            super::procedural_sksl::chroma_luma_key([0.0, 1.0, 0.0], 0.2, 0.1, 0.5, 0.05),
+        ] {
+            let src = item.shader.sksl_source();
+            assert!(
+                src.contains("<= 1e-5"),
+                "backdrop shader missing transparent-pixel premultiplied-alpha guard"
+            );
+            assert!(
+                !src.contains("pow(max(c, float3(0.0))")
+                    && !src.contains("pow(max(lin, float3(0.0))")
+                    && !src.contains("normalize(delta +"),
+                "backdrop shader contains GPU NaN hazard"
+            );
+        }
     }
 
     #[cfg(feature = "skia_tests")]

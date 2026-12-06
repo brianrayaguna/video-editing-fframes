@@ -95,6 +95,13 @@ class AudioFeaturesAndMediaPrepTests(unittest.TestCase):
         self.assertIn("minterpolate", joined_t)
         self.assertIn("cfr", joined_t)
 
+        # Speed != 1.0 emits cascaded atempo filter for audio sync, and aspect-fit normalizes non-square SAR first.
+        fast_cmd = media_prep.build_cfr_retime_cmd(src, dst, fps=30.0, speed=4.0)
+        joined_fast = " ".join(fast_cmd)
+        self.assertIn("-af atempo=2.0,atempo=2.0", joined_fast)
+        self.assertIn("scale=trunc(iw*sar/2)*2:trunc(ih/2)*2,setsar=1", joined)
+        self.assertIn("scale=trunc(iw*sar/2)*2:trunc(ih/2)*2,setsar=1", joined_crop)
+
 
 if __name__ == "__main__":
     unittest.main()

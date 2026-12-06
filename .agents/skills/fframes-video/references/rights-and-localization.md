@@ -15,24 +15,23 @@ python3 studio/pipeline/rights_audit.py productions/<ep>/docs/rights_manifest.js
 ```
 
 Or via `just rights-audit <episode>`. The auditor verifies:
-- **Fonts:** every declared font family/file matches `assets/fonts/MANIFEST.json` (SIL OFL /
-  cleared license).
-- **Cartography / Datasets:** every map file matches `assets/maps/CREDITS.json` and records
-  required on-screen credits.
-- **Music & SFX:** sync + master clearance status, license proof, and YouTube Content-ID
-  whitelist IDs.
-- **Archival & Footage:** license type (`public_domain`, `cc_by`, `licensed`, `fair_use`),
-  mandatory attribution text, and expiration checks.
-- **Compliance:** PII/face/brand-trademark clearance flags and fact-check citations for every
-  numerical or historical claim (blocking publication on any unverified claim).
+- **Fonts:** every declared font family matches `assets/fonts/MANIFEST.json` (SIL OFL) or
+  supplies explicit `commercial_receipt` / `license_receipt` proof.
+- **Cartography / Datasets:** every map dataset matches `assets/maps/CREDITS.json` and records
+  required on-screen credits (`credit_on_screen`).
+- **Music & SFX:** `sync_cleared`, `master_cleared`, and `content_id_status` clearance.
+- **Archival & Footage:** `license_type` (`public_domain`, `creative_commons`, `licensed`,
+  `fair_use`) and mandatory `attribution` text.
+- **Compliance:** `chain_of_title_owner`, `pii_and_trademark_cleared`, and `fact_checks`
+  citations (`verified`, `source_url`, and `geopolitical_borders_verified` when present).
 
 ## 2. Multi-Format Reframing & Safe Zones (`fframes_studio_kit::layout`)
 
 Author layout coordinates normalized to composition safe zones rather than hard-coding pixel
 offsets for a single canvas:
 
-- `AspectProfile::{Landscape16x9, Vertical9x16, Square1x1, Portrait4x5}` resolves target
-  canvas dimensions and platform-safe margins (`SafeZone::for_profile(profile)`).
+- `AspectProfile::{Landscape16x9, Portrait9x16, Square1x1, Portrait4x5}` resolves target
+  canvas safe margins via `SafeZone::for_aspect(profile, width, height)`.
 - `ModularGrid` computes consistent column/gutter/baseline coordinates across aspect ratios.
 - `reframe_normalized_point(nx, ny, safe)` keeps focal subjects inside the active safe zone
   when exporting 16:9, 9:16, 4:5, and 1:1 derivatives from one Rust crate.

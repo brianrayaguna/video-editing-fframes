@@ -65,6 +65,20 @@ def _codec_flags_for(dst: Path) -> list[str]:
     ]
 
 
+def _atempo_chain(speed: float) -> str:
+    """Build a valid cascaded FFmpeg `atempo` chain (each stage within [0.5, 2.0])."""
+    stages: list[str] = []
+    rem = max(0.1, min(16.0, float(speed)))
+    while rem > 2.0 + 1e-6:
+        stages.append("atempo=2.0")
+        rem /= 2.0
+    while rem < 0.5 - 1e-6:
+        stages.append("atempo=0.5")
+        rem /= 0.5
+    stages.append(f"atempo={rem:.5f}")
+    return ",".join(stages)
+
+
 def build_cfr_retime_cmd(
     src: Path,
     dst: Path,
@@ -77,8 +91,10 @@ def build_cfr_retime_cmd(
     target_fps = max(1.0, float(fps))
     spd = max(0.1, min(16.0, float(speed)))
     filters: list[str] = []
+    audio_args: list[str] = []
     if abs(spd - 1.0) > 1e-4:
         filters.append(f"setpts=PTS/{spd:.5f}")
+        audio_args.extend(["-af", _atempo_chain(spd)])
     if optical_flow:
         filters.append(f"minterpolate=fps={target_fps:.3f}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1")
     else:
@@ -92,6 +108,7 @@ def build_cfr_retime_cmd(
         str(src),
         "-vf",
         ",".join(filters),
+        *audio_args,
         "-fps_mode",
         "cfr",
         *_codec_flags_for(dst),
@@ -143,7 +160,7 @@ def build_aspect_fit_cmd(
     h = _even(height)
     if mode == "pillarbox_blur":
         fc = (
-            f"[0:v]split=2[bg][fg];"
+            f"[0:v]scale=trunc(iw*sar/2)*2:trunc(ih/2)*2,setsar=1,split=2[bg][fg];"
             f"[bg]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},boxblur=24:4,eq=brightness=-0.12[b];"
             f"[fg]scale={w}:{h}:force_original_aspect_ratio=decrease[f];"
             f"[b][f]overlay=(W-w)/2:(H-h)/2,setsar=1[vout]"
@@ -165,7 +182,7 @@ def build_aspect_fit_cmd(
             str(dst),
         ]
     if mode == "cover_crop":
-        vf = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1"
+        vf = f"scale=trunc(iw*sar/2)*2:trunc(ih/2)*2,setsar=1,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1"
         return [
             "ffmpeg",
             "-y",

@@ -230,9 +230,14 @@ fn run_export_otio(raw: &str, opts: &[String]) -> ExitCode {
                 Ok(())
             }
             "--dissolve-frames" => next_arg(opts, &mut i, flag).and_then(|v| {
-                v.parse::<i64>()
-                    .map(|n| config.default_dissolve_frames = n)
-                    .map_err(|_| format!("invalid --dissolve-frames '{v}'"))
+                let n = v
+                    .parse::<i64>()
+                    .map_err(|_| format!("invalid --dissolve-frames '{v}'"))?;
+                if n < 0 {
+                    return Err(format!("--dissolve-frames must be >= 0 (got {n})"));
+                }
+                config.default_dissolve_frames = n;
+                Ok(())
             }),
             "--media-frames" => next_arg(opts, &mut i, flag).and_then(|v| {
                 v.parse::<usize>()

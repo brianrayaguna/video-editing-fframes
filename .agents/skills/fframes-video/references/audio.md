@@ -59,13 +59,13 @@ fn audio(&self) -> AudioMap<'_> {
   - `.rate(rate)` — playback speed/pitch ratio (use subtle `0.95..1.05` variation for repeated SFX).
   - `.effect(Effect::...)` — append any custom `fframes::Effect` variant directly.
 - **Studio Audio Presets (`fframes_studio_kit::audio`):**
-  - `LoudnessStandard::{Netflix, AtscA85, EbuR128, SocialYouTube}` defines broadcast/social LUFS
-    and true-peak targets (`master_mix_options_for(standard)`).
+  - `LoudnessStandard::{Netflix, AtscA85, EbuR128, SocialYoutube, Custom { target_lufs, true_peak_db }}`
+    defines broadcast/social LUFS and true-peak targets (`master_mix_options_for(standard)`).
   - `apply_vocal_chain(track, standard)` applies an 80 Hz HPF, de-mud cut, presence lift,
     compression, and dialog normalization; `apply_music_bed_carve(track, depth_db)` carves
     voice-band frequencies and ducks under voice.
-  - `SfxVariant::seeded(seed, index)` generates deterministic pitch/gain/pan micro-variations
-    for repeated Foley hits; `micro_crossfade_s(req)` enforces click-free edit fades (`>= 5 ms`).
+  - `SfxVariant::seeded(seed, gain_jitter_db, pitch_jitter_pct)` returns deterministic `{ gain_db, rate }`
+    micro-variations for repeated Foley hits; `micro_crossfade_s(req)` enforces click-free edit fades (`5..=15 ms`).
 - **Audio-Reactive Visuals:** Pre-extract per-frame RMS, 4-band FFT energy, and spectral-flux
   onsets offline via `python3 studio/pipeline/audio_features.py --audio mix.wav --fps 30 --out features.json`
   and load once in the video constructor via `fframes_studio_kit::audio_reactive::AudioReactiveTrack`

@@ -33,6 +33,7 @@ LOUDNESS_PROFILES: dict[str, dict] = {
 _BLACK_RE = re.compile(r"black_start:(?P<start>[0-9.]+)\s+black_end:(?P<end>[0-9.]+)\s+black_duration:(?P<dur>[0-9.]+)")
 _FREEZE_START_RE = re.compile(r"lavfi\.freezedetect\.freeze_start:\s*(?P<start>[0-9.]+)")
 _FREEZE_DUR_RE = re.compile(r"lavfi\.freezedetect\.freeze_duration:\s*(?P<dur>[0-9.]+)")
+_BRNG_RE = re.compile(r"lavfi\.signalstats\.BRNG=(?P<brng>[0-9.eE+-]+)")
 _SSIM_RE = re.compile(r"All:(?P<ssim>[0-9.]+)")
 _PSNR_RE = re.compile(r"average:(?P<psnr>inf|[0-9.]+)")
 _VMAF_RE = re.compile(r"VMAF score:\s*(?P<vmaf>[0-9.]+)")
@@ -87,12 +88,18 @@ def check_container_and_color(mp4_path: Path) -> dict:
     color_ok = cs == "bt709" and cp == "bt709" and ct == "bt709" and cr in ("tv", "mpeg", "")
 
     sample_rate = int(a_stream.get("sample_rate", 0)) if a_stream and a_stream.get("sample_rate") else None
+    raw_dur = v_stream.get("duration") or data.get("format", {}).get("duration")
+    try:
+        duration_s = float(raw_dur) if raw_dur not in (None, "N/A") else None
+    except ValueError:
+        duration_s = None
     return {
         "has_video": True,
         "codec_name": v_stream.get("codec_name"),
         "pix_fmt": v_stream.get("pix_fmt"),
         "width": int(v_stream.get("width", 0)),
         "height": int(v_stream.get("height", 0)),
+        "duration_s": round(duration_s, 4) if duration_s is not None else None,
         "fps": round(r_fps, 4),
         "avg_fps": round(avg_fps, 4),
         "cfr_ok": cfr_ok,
@@ -210,21 +217,28 @@ def check_pse_flashes(mp4_path: Path, fps: float | None = None) -> dict:
     }
 
 
-def check_visual_defects(mp4_path: Path) -> dict:
-    """Detect black frames, frozen frames, and broadcast out-of-gamut clipping."""
+def check_visual_defects(
+    mp4_path: Path,
+    *,
+    duration_s: float | None = None,
+    min_freeze_s: float = 2.0,
+    brng_threshold: float = 0.02,
+) -> dict:
+    """Detect black frames, frozen frames (including freezes reaching EOF), and broadcast out-of-gamut clipping."""
     cmd = [
         "ffmpeg",
         "-hide_banner",
         "-i",
         str(mp4_path),
         "-vf",
-        "blackdetect=d=0.15:pix_th=0.05,freezedetect=n=0.001:d=2.0,signalstats=stat=brng",
+        f"blackdetect=d=0.15:pix_th=0.05,freezedetect=n=0.001:d={min_freeze_s},signalstats=stat=brng,metadata=mode=print:file=-:key=lavfi.signalstats.BRNG",
         "-f",
         "null",
         "-",
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     stderr = proc.stderr
+    stdout = proc.stdout
     blacks = [
         {"start_s": float(m.group("start")), "end_s": float(m.group("end")), "duration_s": float(m.group("dur"))}
         for m in _BLACK_RE.finditer(stderr)
@@ -235,9 +249,24 @@ def check_visual_defects(mp4_path: Path) -> dict:
         {"start_s": s, "duration_s": d}
         for s, d in zip(freeze_starts, freeze_durs)
     ]
+    if len(freeze_starts) > len(freeze_durs):
+        clip_dur = duration_s
+        if clip_dur is None:
+            clip_dur = check_container_and_color(mp4_path).get("duration_s")
+        if clip_dur is not None:
+            tail_start = freeze_starts[-1]
+            tail_dur = max(0.0, float(clip_dur) - tail_start)
+            if tail_dur >= min_freeze_s - 1e-3:
+                freezes.append({"start_s": tail_start, "duration_s": round(tail_dur, 4), "to_eof": True})
+
+    brng_vals = [float(m.group("brng")) for m in _BRNG_RE.finditer(stdout)]
+    max_brng = max(brng_vals) if brng_vals else 0.0
+    out_of_gamut_frames = sum(1 for v in brng_vals if v > brng_threshold)
     return {
         "black_intervals": blacks,
         "freeze_intervals": freezes,
+        "max_brng_ratio": round(max_brng, 5),
+        "out_of_gamut_frames": out_of_gamut_frames,
     }
 
 
@@ -486,7 +515,7 @@ def run_studio_qc(
     """Execute full studio QC battery and emit structured report with hard_failures & advisories."""
     container = check_container_and_color(mp4_path)
     pse = check_pse_flashes(mp4_path, fps=container.get("fps") or 30.0)
-    defects = check_visual_defects(mp4_path)
+    defects = check_visual_defects(mp4_path, duration_s=container.get("duration_s"))
     audio = check_audio_profile(
         mp4_path, audio_profile, stems=stems, allow_no_audio=allow_no_audio
     )
@@ -536,6 +565,18 @@ def run_studio_qc(
             "rule": "FROZEN_FRAME_DEFECT",
             "detail": f"Frozen interval at {frz['start_s']:.2f}s ({frz['duration_s']:.2f}s).",
         })
+    if defects.get("out_of_gamut_frames", 0) > 0:
+        entry = {
+            "rule": "OUT_OF_GAMUT_CLIPPING",
+            "detail": (
+                f"Broadcast-range clipping detected on {defects['out_of_gamut_frames']} frame(s) "
+                f"(max BRNG ratio {defects['max_brng_ratio']:.3f})."
+            ),
+        }
+        if defects.get("max_brng_ratio", 0.0) >= 0.05:
+            hard_failures.append(entry)
+        else:
+            advisories.append(entry)
     for av in audio.get("violations", []):
         hard_failures.append({"rule": av["rule"], "detail": av["detail"]})
     if perceptual is not None and perceptual["ssim"] < min_ssim:

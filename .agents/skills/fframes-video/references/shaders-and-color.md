@@ -14,8 +14,8 @@ use fframes_studio_kit::shaders::{post_fx, color_grade::{self, PrimaryGrade, Ton
 let grade = color_grade::primary_grade(PrimaryGrade {
     exposure_ev: 0.15,
     contrast: 1.08,
+    gain: [1.02, 1.0, 0.98],
     saturation: 1.04,
-    temperature: 0.05,
     tone_map: ToneMapCurve::AgxPunchy,
     ..PrimaryGrade::default()
 });
@@ -36,8 +36,8 @@ Available `post_fx` presets:
 
 ## 2. Color Grading & `.cube` 3D LUTs (`fframes_studio_kit::shaders::color_grade`)
 
-- `PrimaryGrade`: exposure (EV), contrast, pivot, saturation, temperature, tint, lift/gamma/gain,
-  and selectable `ToneMapCurve::{None, AcesFitted, AgxPunchy}`.
+- `PrimaryGrade`: `exposure_ev`, `contrast`, `pivot`, `lift`, `gamma`, `gain`, `offset`,
+  `saturation`, `dither_lsb`, and selectable `ToneMapCurve::{None, AcesFitted, AgxPunchy}`.
 - `CubeLut::parse(text)` parses standard Adobe/DaVinci `.cube` 3D LUTs (supports `LUT_3D_SIZE`,
   `DOMAIN_MIN`/`DOMAIN_MAX`), evaluates `sample_trilinear([r, g, b])` on CPU, or packs a 2D
   unwrapped strip via `to_rgba_strip()` for GPU grading with `lut3d_backdrop(&strip, size, intensity)`.
@@ -46,8 +46,8 @@ Available `post_fx` presets:
 
 ## 3. Procedural SkSL, Particles & Parametric Variants
 
-- `shaders::procedural_sksl`: `sdf_rounded_box(radius, feather)`, `fbm_noise(scale, warp, speed)`,
-  and `chroma_luma_key(key_rgb, similarity, smoothness, spill_suppress)` for green/blue/luma keying.
+- `shaders::procedural_sksl`: `sdf_rounded_box(corner_radius, feather)`, `fbm_noise(scale, warp_strength, speed)`,
+  and `chroma_luma_key(key_rgb, similarity, smoothness, spill_suppress, edge_choke)` for keying.
 - `fframes_studio_kit::procedural`: closed-form stateless `eval_particles_at(&ParticleSpec, time_s)`
   (seeded with `SplitMix64`, safe for out-of-order multi-threaded `render_frame`),
   `PrecomputedTrajectory` for baked physics curves, and `load_parametric_variants_json` for
@@ -60,12 +60,12 @@ Available `post_fx` presets:
 Preprocess raw/archival clips into edit-ready CFR BT.709 intermediates before importing into `media/`:
 
 ```bash
-# Convert VFR / speed-ramp footage to clean CFR BT.709
-python3 studio/pipeline/media_prep.py retime raw.mp4 --fps 30 --speed 1.0 --out media/clip_cfr.mp4
-# Deinterlace (bwdif), deflicker, and denoise (hqdn3d) archival footage
-python3 studio/pipeline/media_prep.py restore archival.mov --deinterlace --deflicker --denoise --out media/archival_clean.mp4
-# Zero-stretch aspect fitting (pillarbox_blur, cover_crop, or letterbox_black)
-python3 studio/pipeline/media_prep.py fit-aspect source_16x9.mp4 --width 1080 --height 1920 --mode pillarbox_blur --out media/vertical_fit.mp4
+# Convert VFR / speed-ramp footage to clean CFR BT.709 (syncs audio via atempo when speed != 1.0)
+python3 studio/pipeline/media_prep.py retime raw.mp4 media/clip_cfr.mp4 --fps 30 --speed 1.0
+# Deinterlace (bwdif), deflicker, and denoise (hqdn3d) archival footage (all on by default; disable via --no-*)
+python3 studio/pipeline/media_prep.py restore archival.mov media/archival_clean.mp4
+# Zero-stretch aspect fitting (mode: pillarbox_blur or cover_crop; normalizes non-square SAR first)
+python3 studio/pipeline/media_prep.py fit-aspect source_16x9.mp4 media/vertical_fit.mp4 --width 1080 --height 1920 --mode pillarbox_blur
 ```
 
-Or via `just media-prep <subcommand> <args...>`.
+Add `--dry-run` to print the FFmpeg command without executing. Or run via `just media-prep <subcommand> <args...>`.

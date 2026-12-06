@@ -87,7 +87,8 @@ const H264_HIGH_PARAMS: &[(&str, &str)] = &[
 const H265_MAIN10_PARAMS: &[(&str, &str)] = &[
     ("crf", "20"),
     ("preset", "medium"),
-    ("x265-params", "open-gop=0:scenecut=0:profile=main10"),
+    ("profile", "main10"),
+    ("x265-params", "open-gop=0:scenecut=0"),
 ];
 const AV1_PARAMS: &[(&str, &str)] = &[("crf", "24"), ("preset", "6")];
 
@@ -239,6 +240,14 @@ mod tests {
         let hevc = encoder_options_for_codec(DeliveryCodec::H265Main10, 24);
         assert_eq!(hevc.pixel_format, AVPixelFormat::AV_PIX_FMT_YUV420P10LE);
         assert_eq!(hevc.gop_size, 48);
+        let hevc_params = hevc.codec_params.expect("hevc codec_params");
+        assert!(hevc_params.contains(&("profile", "main10")));
+        assert!(
+            hevc_params
+                .iter()
+                .find(|(k, _)| *k == "x265-params")
+                .is_some_and(|(_, v)| !v.contains("profile="))
+        );
 
         let av1 = encoder_options_for_codec(DeliveryCodec::Av1, 30);
         assert_eq!(av1.preferred_encoder, Some("libsvtav1"));

@@ -119,8 +119,10 @@ def _resolve_beat_ids(
     finding: dict,
     spans: list[tuple[str, str, int, int, bool]],
     trace_index_base: int = 0,
+    prior_frozen: set[str] | None = None,
 ) -> list[str]:
     valid_ids = {bid for bid, _, _, _, _ in spans}
+    frozen_set = prior_frozen or set()
     explicit = finding.get("beat_id") or finding.get("beat")
     if isinstance(explicit, str) and explicit in valid_ids:
         return [explicit]
@@ -138,7 +140,11 @@ def _resolve_beat_ids(
 
     act_ref = explicit if (isinstance(explicit, str) and explicit) else finding.get("act_id")
     if isinstance(act_ref, str) and act_ref:
-        act_beats = [bid for bid, aid, _, _, is_frz in spans if aid == act_ref and not is_frz]
+        act_beats = [
+            bid
+            for bid, aid, _, _, is_frz in spans
+            if aid == act_ref and not is_frz and bid not in frozen_set
+        ]
         if act_beats:
             return act_beats
         any_act_beats = [bid for bid, aid, _, _, _ in spans if aid == act_ref]
@@ -176,7 +182,12 @@ def evaluate_critic(
 
     def _emit(finding: dict, rule: str, detail: str, idx_base: int = 0) -> None:
         ftype = classify_fault(rule, rule_map)
-        for bid in _resolve_beat_ids(finding, spans, trace_index_base=idx_base):
+        for bid in _resolve_beat_ids(
+            finding,
+            spans,
+            trace_index_base=idx_base,
+            prior_frozen=prior_frozen,
+        ):
             raw_events.append({
                 "beat_id": bid,
                 "rule": rule,

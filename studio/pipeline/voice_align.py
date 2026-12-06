@@ -61,23 +61,39 @@ def parse_subtitle_with_cues(path: Path) -> dict:
         payload = json.loads(raw)
         words = normalize_word_timestamps(payload)
         clause_onsets: list[float] = []
+        json_cues: list[dict] = []
         if isinstance(payload, dict) and isinstance(payload.get("cues"), list):
             for cue in payload["cues"]:
                 if isinstance(cue, dict) and "start" in cue:
                     clause_onsets.append(round(float(cue["start"]), 4))
+                    text_val = str(cue.get("text", "")).strip()
+                    if not text_val and isinstance(cue.get("words"), list):
+                        text_val = " ".join(str(w.get("text", "")) for w in cue["words"] if isinstance(w, dict)).strip()
+                    json_cues.append({
+                        "start": round(float(cue["start"]), 4),
+                        "end": round(float(cue.get("end", float(cue["start"]) + 0.02)), 4),
+                        "text": text_val,
+                    })
         elif isinstance(payload, dict) and isinstance(payload.get("segments"), list):
             for seg in payload["segments"]:
                 if isinstance(seg, dict) and "start" in seg:
                     clause_onsets.append(round(float(seg["start"]), 4))
+                    json_cues.append({
+                        "start": round(float(seg["start"]), 4),
+                        "end": round(float(seg.get("end", float(seg["start"]) + 0.02)), 4),
+                        "text": str(seg.get("text", "")).strip(),
+                    })
         elif words:
             clause_onsets.append(float(words[0]["start"]))
         return {
             "words": words,
+            "cues": json_cues,
             "clause_onsets_s": clause_onsets,
             "timing_granularity": "word",
         }
 
     words: list[dict] = []
+    cues_out: list[dict] = []
     clause_onsets: list[float] = []
     saw_inline_word_ts = False
     prev_tail_lines: list[str] = []
@@ -113,6 +129,15 @@ def parse_subtitle_with_cues(path: Path) -> dict:
         body_raw = " ".join(body_lines).strip()
         if not body_raw:
             continue
+        clean_multiline = "\n".join(
+            _TAG_STRIP_RE.sub("", ln).strip() for ln in body_lines if _TAG_STRIP_RE.sub("", ln).strip()
+        )
+        if clean_multiline:
+            cues_out.append({
+                "start": round(cue_start, 4),
+                "end": round(cue_end, 4),
+                "text": clean_multiline,
+            })
 
         inline_matches = list(_VTT_INLINE_TS_RE.finditer(body_raw))
         if inline_matches:
@@ -157,6 +182,7 @@ def parse_subtitle_with_cues(path: Path) -> dict:
 
     return {
         "words": normalize_word_timestamps(words),
+        "cues": cues_out,
         "clause_onsets_s": clause_onsets,
         "timing_granularity": "word" if saw_inline_word_ts else "cue",
     }
@@ -534,13 +560,22 @@ def snap_cues_to_shot_changes(
         if end_f <= start_f:
             end_f = start_f + 1
 
+        min_start_f = 0
+        if snapped:
+            prev_end_f = int(round(float(snapped[-1]["end"]) * fps))
+            min_start_f = prev_end_f + min_gap_f
+            if start_f < min_start_f:
+                start_f = min_start_f
+
         for cut in cuts:
             # In-time just before cut: red zone 1..7f -> snap forward to cut; green zone 8..11f -> pull to cut-12
             delta_in = cut - start_f
             if 0 < delta_in <= 7 and cut < end_f:
                 start_f = cut
             elif 8 <= delta_in <= 11:
-                start_f = max(0, cut - 12)
+                candidate = max(min_start_f, cut - 12)
+                # Only pull back if it does not land inside the red zone
+                start_f = cut if (0 < cut - candidate <= 7 and cut < end_f) else candidate
 
             # Out-time just after cut: red zone 1..7f -> snap back to cut-2; green zone 8..11f -> extend to cut+12
             delta_out = end_f - cut
@@ -549,15 +584,35 @@ def snap_cues_to_shot_changes(
             elif 8 <= delta_out <= 11:
                 end_f = cut + 12
 
-        if snapped:
-            prev_end_f = int(round(float(snapped[-1]["end"]) * fps))
-            if start_f < prev_end_f + min_gap_f:
-                start_f = prev_end_f + min_gap_f
+        if start_f < min_start_f:
+            start_f = min_start_f
         if end_f <= start_f:
             end_f = start_f + 1
 
-        item["start"] = round(start_f / float(fps), 4)
-        item["end"] = round(end_f / float(fps), 4)
+        new_start = round(start_f / float(fps), 4)
+        new_end = round(end_f / float(fps), 4)
+        item["start"] = new_start
+        item["end"] = new_end
+
+        raw_words = item.get("words")
+        if isinstance(raw_words, list) and raw_words:
+            clamped_words: list[dict] = []
+            prev_w_end = new_start
+            n_w = len(raw_words)
+            for w_idx, w in enumerate(raw_words):
+                wc = dict(w)
+                ws = max(prev_w_end, min(new_end, float(wc.get("start", new_start))))
+                we = max(ws, min(new_end, float(wc.get("end", new_end))))
+                if we <= ws:
+                    rem = max(1e-4, new_end - ws)
+                    step = rem / float(max(1, n_w - w_idx))
+                    we = min(new_end, ws + step)
+                wc["start"] = round(ws, 4)
+                wc["end"] = round(we, 4)
+                prev_w_end = wc["end"]
+                clamped_words.append(wc)
+            item["words"] = clamped_words
+
         snapped.append(item)
     return snapped
 
@@ -642,10 +697,13 @@ def main() -> int:
     parser.add_argument("--keep-trailing-period", action="store_true", help="Do not strip trailing periods before QC")
     args = parser.parse_args()
 
+    parsed_subtitle_cues: list[dict] | None = None
     if args.words_json is not None:
         words = normalize_word_timestamps(json.loads(args.words_json.read_text(encoding="utf-8")))
     elif args.subtitle is not None:
-        words = parse_subtitle_with_cues(args.subtitle)["words"]
+        parsed_sub = parse_subtitle_with_cues(args.subtitle)
+        words = parsed_sub["words"]
+        parsed_subtitle_cues = parsed_sub["cues"]
     elif args.aligner_cmd and args.audio:
         words = _run_external_aligner(args.aligner_cmd, args.audio)
     else:
@@ -666,23 +724,46 @@ def main() -> int:
         if isinstance(brand_root, dict):
             aud_prelap = float(brand_root["audio"]["av_sync"]["transition_prelap_frames"]["$value"])
 
-    doc = build_fframes_captions_document(
-        words,
-        strip_trailing_period=not args.keep_trailing_period,
-    )
     cuts = json.loads(args.cut_frames.read_text(encoding="utf-8")) if args.cut_frames else []
-    if args.broadcast_mode and cuts:
-        doc["cues"] = snap_cues_to_shot_changes(doc["cues"], cuts, fps=args.fps)
-
-    qc = evaluate_voice_qc(doc["cues"], words, tokens_dir=tokens_dir, brand=args.brand)
-    if args.broadcast_mode:
+    if args.broadcast_mode and parsed_subtitle_cues is not None:
+        doc = {
+            "cues": [
+                {
+                    "start": round(float(c["start"]), 4),
+                    "end": round(float(c["end"]), 4),
+                    "text": str(c.get("text", "")),
+                }
+                for c in parsed_subtitle_cues
+            ]
+        }
+        if cuts:
+            doc["cues"] = snap_cues_to_shot_changes(doc["cues"], cuts, fps=args.fps)
         b_qc = evaluate_broadcast_subtitle_qc(
             doc["cues"], fps=args.fps, max_cps=args.max_cps, cut_frames=cuts
         )
-        qc["broadcast_qc"] = b_qc
-        if b_qc["status"] != "PASS":
-            qc["findings"].extend(b_qc["findings"])
-            qc["status"] = "FAIL"
+        qc = {
+            "status": b_qc["status"],
+            "mode": "broadcast_subtitle",
+            "findings": list(b_qc["findings"]),
+            "broadcast_qc": b_qc,
+        }
+    else:
+        doc = build_fframes_captions_document(
+            words,
+            strip_trailing_period=not args.keep_trailing_period,
+        )
+        if args.broadcast_mode and cuts:
+            doc["cues"] = snap_cues_to_shot_changes(doc["cues"], cuts, fps=args.fps)
+
+        qc = evaluate_voice_qc(doc["cues"], words, tokens_dir=tokens_dir, brand=args.brand)
+        if args.broadcast_mode:
+            b_qc = evaluate_broadcast_subtitle_qc(
+                doc["cues"], fps=args.fps, max_cps=args.max_cps, cut_frames=cuts
+            )
+            qc["broadcast_qc"] = b_qc
+            if b_qc["status"] != "PASS":
+                qc["findings"].extend(b_qc["findings"])
+                qc["status"] = "FAIL"
 
     kw_list = [k.strip() for k in args.keywords.split(",") if k.strip()]
     anchors = build_keyword_anchors(words, kw_list, fps=args.fps, visual_lead_f=vis_lead, audio_prelap_f=aud_prelap)

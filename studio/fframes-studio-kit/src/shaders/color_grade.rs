@@ -64,11 +64,13 @@ uniform float uToneMap;
 uniform float uDitherLsb;
 
 float3 srgbToLinear(float3 c) {
-    return pow(max(c, float3(0.0)), float3(2.2));
+    float3 clamped = max(c, float3(1e-5));
+    return step(float3(1e-5), c) * pow(clamped, float3(2.2));
 }
 
 float3 linearToSrgb(float3 c) {
-    return pow(max(c, float3(0.0)), float3(1.0 / 2.2));
+    float3 clamped = max(c, float3(1e-5));
+    return step(float3(1e-5), c) * pow(clamped, float3(1.0 / 2.2));
 }
 
 float3 acesFitted(float3 x) {
@@ -106,12 +108,17 @@ float ign(float2 p) {
 
 half4 main(float2 coord) {
     half4 src = uBackdrop.eval(coord);
-    float3 lin = srgbToLinear(float3(src.rgb));
+    if (src.a <= 1e-5) {
+        return src;
+    }
+    float a = float(src.a);
+    float3 straight = clamp(float3(src.rgb) / a, 0.0, 1.0);
+    float3 lin = srgbToLinear(straight);
     lin *= exp2(uExposureEv);
     float piv = max(uPivot, 0.01);
-    lin = piv * pow(max(lin / piv, float3(1e-5)), float3(max(uContrast, 0.05)));
+    lin = piv * step(float3(1e-5), lin) * pow(max(lin / piv, float3(1e-5)), float3(max(uContrast, 0.05)));
     lin = max(lin * uGain + uLift + uOffset, float3(0.0));
-    lin = pow(max(lin, float3(0.0)), float3(1.0) / max(uGamma, float3(0.05)));
+    lin = step(float3(1e-5), lin) * pow(max(lin, float3(1e-5)), float3(1.0) / max(uGamma, float3(0.05)));
     float luma = dot(lin, float3(0.2126, 0.7152, 0.0722));
     lin = max(mix(float3(luma), lin, max(uSaturation, 0.0)), float3(0.0));
     if (uToneMap > 0.5 && uToneMap < 1.5) {
@@ -121,7 +128,8 @@ half4 main(float2 coord) {
     }
     float3 srgb = linearToSrgb(clamp(lin, 0.0, 1.0));
     float dither = (ign(coord + float2(mod(iFrame, 64.0) * 5.588238)) - 0.5) * 2.0 * (uDitherLsb / 255.0);
-    return half4(half3(clamp(srgb + float3(dither), 0.0, 1.0)), src.a);
+    float3 outRgb = clamp(srgb + float3(dither), 0.0, 1.0);
+    return half4(half3(outRgb * a), src.a);
 }
 ";
 
@@ -139,8 +147,12 @@ float3 sampleSlice(float r, float g, float bSlice, float n) {
 
 half4 main(float2 coord) {
     half4 src = uBackdrop.eval(coord);
+    if (src.a <= 1e-5) {
+        return src;
+    }
+    float a = float(src.a);
     float n = max(floor(uLutSize), 2.0);
-    float3 rgb = clamp(float3(src.rgb), 0.0, 1.0);
+    float3 rgb = clamp(float3(src.rgb) / a, 0.0, 1.0);
     float bScaled = rgb.b * (n - 1.0);
     float b0 = floor(bScaled);
     float b1 = min(b0 + 1.0, n - 1.0);
@@ -149,7 +161,7 @@ half4 main(float2 coord) {
     float3 c1 = sampleSlice(rgb.r, rgb.g, b1, n);
     float3 graded = mix(c0, c1, bf);
     float3 outRgb = mix(rgb, graded, clamp(uIntensity, 0.0, 1.0));
-    return half4(half3(clamp(outRgb, 0.0, 1.0)), src.a);
+    return half4(half3(clamp(outRgb, 0.0, 1.0) * a), src.a);
 }
 ";
 

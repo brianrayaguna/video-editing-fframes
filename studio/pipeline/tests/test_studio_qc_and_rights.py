@@ -286,6 +286,126 @@ class CriticAndOrchestratorIntegrationTests(unittest.TestCase):
         self.assertEqual(by_beat["b1"]["fault_type"], "F_timing")
         self.assertEqual(by_beat["__global__"]["fault_type"], "F_retrieval")
 
+    def test_review_fixes_eof_freeze_brng_broadcast_vtt_rights_and_prior_frozen(self) -> None:
+        import subprocess
+        from studio.pipeline import critic_loop, rights_audit, studio_qc, voice_align
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            # 1. EOF freeze + out-of-range BRNG clipping detection in studio_qc
+            freeze_mp4 = td_path / "eof_freeze.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "color=c=0x4080c0:s=160x90:d=3.0:r=30",
+                    "-vf", "format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(freeze_mp4),
+                ],
+                check=True,
+            )
+            defects = studio_qc.check_visual_defects(freeze_mp4, min_freeze_s=2.0)
+            self.assertTrue(len(defects["freeze_intervals"]) >= 1, defects)
+            self.assertTrue(defects["freeze_intervals"][0].get("to_eof"))
+
+            clip_mp4 = td_path / "clipped_brng.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "color=c=white:s=160x90:d=0.5:r=30",
+                    "-vf", "format=yuv420p,geq=lum=255:cb=128:cr=128",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-color_range", "pc", str(clip_mp4),
+                ],
+                check=True,
+            )
+            qc_clip = studio_qc.run_studio_qc(clip_mp4, allow_no_audio=True)
+            self.assertGreater(qc_clip["visual_defects"]["max_brng_ratio"], 0.5)
+            self.assertIn("OUT_OF_GAMUT_CLIPPING", {h["rule"] for h in qc_clip["hard_failures"]})
+
+            # 2. voice_align --subtitle + --broadcast-mode preserves multi-line cues & clamps nested words
+            vtt_path = td_path / "netflix.vtt"
+            vtt_path.write_text(
+                "WEBVTT\n\n00:00:00.500 --> 00:00:02.500\nFirst calm line here.\nSecond clean line.\n",
+                encoding="utf-8",
+            )
+            out_cap = td_path / "out_cap.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "studio/pipeline/voice_align.py"),
+                    "--subtitle", str(vtt_path),
+                    "--brand", "studio-default",
+                    "--broadcast-mode",
+                    "--out-captions", str(out_cap),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            cap_doc = json.loads(out_cap.read_text(encoding="utf-8"))
+            self.assertIn("\n", cap_doc["cues"][0]["text"])
+
+            snapped = voice_align.snap_cues_to_shot_changes(
+                [{
+                    "start": 0.9, "end": 2.1, "text": "hello world",
+                    "words": [
+                        {"text": "hello", "start": 0.9, "end": 1.4},
+                        {"text": "world", "start": 1.4, "end": 2.1},
+                    ],
+                }],
+                cut_frames=[30, 60],
+                fps=30,
+            )
+            c0 = snapped[0]
+            self.assertGreaterEqual(c0["words"][0]["start"], c0["start"])
+            self.assertLessEqual(c0["words"][-1]["end"], c0["end"])
+
+            # 3. rights_audit rejects unlisted SIL OFL font without proof & geopolitical_borders_verified=False
+            bad_manifest = td_path / "bad_rights.json"
+            bad_manifest.write_text(
+                json.dumps({
+                    "episode_id": "ep-bad",
+                    "chain_of_title_owner": "Studio",
+                    "pii_and_trademark_cleared": True,
+                    "fonts": [{"family": "UnlistedMysteryFont", "license": "SIL OFL 1.1"}],
+                    "music": [],
+                    "archival_media": [],
+                    "cartographic_datasets": [],
+                    "fact_checks": [{
+                        "claim": "Border runs north",
+                        "source_url": "https://example.org/treaty",
+                        "verified": True,
+                        "geopolitical_borders_verified": False,
+                    }],
+                }),
+                encoding="utf-8",
+            )
+            r_rep = rights_audit.audit_rights_manifest(bad_manifest)
+            r_rules = {h["rule"] for h in r_rep["hard_failures"]}
+            self.assertIn("FONT_LICENSE_UNVERIFIED", r_rules)
+            self.assertIn("MAP_BORDERS_UNVERIFIED", r_rules)
+
+            # 4. critic_loop preserves prior_frozen beats when routing act-level faults
+            ir = {
+                "episode_id": "studio-ep002",
+                "fps": 30,
+                "beats": [
+                    {"id": "b1", "act_id": "act1", "range": {"start": {"value": 0, "rate": 30}, "duration": {"value": 30, "rate": 30}}, "frozen": False},
+                    {"id": "b2", "act_id": "act1", "range": {"start": {"value": 30, "rate": 30}, "duration": {"value": 30, "rate": 30}}, "frozen": False},
+                ],
+            }
+            rep = critic_loop.evaluate_critic(
+                ir=ir,
+                craft_findings=[{"rule": "camera_calm_during_read", "beat_id": "act1", "detail": "Act1 fast"}],
+                lint_findings=[],
+                ground_truth_qc=None,
+                voice_qc=None,
+                prev_report={"iteration": 1, "frozen_beats": ["b1"]},
+                brand="studio-default",
+            )
+            self.assertIn("b1", rep["frozen_beats"])
+            self.assertEqual([s["beat_id"] for s in rep["repair_signals"]], ["b2"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 //! Brand-neutral pre-production studio blueprint (AV two-column script, styleframes,
 //! color script, motion language spec, asset manifest, acts & beats) compiled into `DirectorTimeline` IR.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -124,6 +124,15 @@ pub enum BlueprintError {
     EmptyAvScriptColumn(String),
     #[error("blueprint must include at least one AV script row")]
     EmptyAvScript,
+    #[error("blueprint must include at least one color script band")]
+    EmptyColorScript,
+    #[error("blueprint {section} references unknown act '{act_id}'")]
+    UnknownActReference {
+        section: &'static str,
+        act_id: String,
+    },
+    #[error("blueprint av_script references unknown beat '{0}'")]
+    UnknownAvScriptBeat(String),
     #[error("invalid time range on '{owner_id}' ({start_s}..{end_s})")]
     InvalidTimeRange {
         owner_id: String,
@@ -177,9 +186,33 @@ pub fn compile_blueprint_to_ir(
     if blueprint.av_script.is_empty() {
         return Err(BlueprintError::EmptyAvScript);
     }
+    if blueprint.color_script.is_empty() {
+        return Err(BlueprintError::EmptyColorScript);
+    }
+    let known_acts: HashSet<&str> = blueprint.acts.iter().map(|a| a.id.as_str()).collect();
+    let known_beats: HashSet<&str> = blueprint.beats.iter().map(|b| b.id.as_str()).collect();
+    for sf in &blueprint.styleframes {
+        if !known_acts.contains(sf.act_id.as_str()) {
+            return Err(BlueprintError::UnknownActReference {
+                section: "styleframes",
+                act_id: sf.act_id.clone(),
+            });
+        }
+    }
+    for cs in &blueprint.color_script {
+        if !known_acts.contains(cs.act_id.as_str()) {
+            return Err(BlueprintError::UnknownActReference {
+                section: "color_script",
+                act_id: cs.act_id.clone(),
+            });
+        }
+    }
     for row in &blueprint.av_script {
         if row.audio.trim().is_empty() || row.visual.trim().is_empty() {
             return Err(BlueprintError::EmptyAvScriptColumn(row.beat_id.clone()));
+        }
+        if !known_beats.contains(row.beat_id.as_str()) {
+            return Err(BlueprintError::UnknownAvScriptBeat(row.beat_id.clone()));
         }
     }
 
@@ -344,8 +377,29 @@ mod tests {
         bad.styleframes.truncate(2);
         assert!(compile_blueprint_to_ir(&bad).is_err());
 
-        let mut empty_av = bp;
+        let mut empty_av = bp.clone();
         empty_av.av_script[0].visual = "   ".to_string();
         assert!(compile_blueprint_to_ir(&empty_av).is_err());
+
+        let mut empty_cs = bp.clone();
+        empty_cs.color_script.clear();
+        assert!(matches!(
+            compile_blueprint_to_ir(&empty_cs),
+            Err(BlueprintError::EmptyColorScript)
+        ));
+
+        let mut bad_av_beat = bp.clone();
+        bad_av_beat.av_script[0].beat_id = "missing_beat".to_string();
+        assert!(matches!(
+            compile_blueprint_to_ir(&bad_av_beat),
+            Err(BlueprintError::UnknownAvScriptBeat(_))
+        ));
+
+        let mut bad_sf_act = bp;
+        bad_sf_act.styleframes[0].act_id = "missing_act".to_string();
+        assert!(matches!(
+            compile_blueprint_to_ir(&bad_sf_act),
+            Err(BlueprintError::UnknownActReference { section: "styleframes", .. })
+        ));
     }
 }

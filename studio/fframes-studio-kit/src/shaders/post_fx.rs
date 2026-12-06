@@ -19,10 +19,15 @@ float ign(float2 p) {
 
 half4 main(float2 coord) {
     half4 c = uBackdrop.eval(coord);
+    if (c.a <= 1e-5) {
+        return c;
+    }
+    float a = float(c.a);
+    float3 baseRgb = float3(c.rgb) / a;
     float2 jittered = coord + float2(mod(iFrame, 64.0) * 5.588238, mod(iFrame, 64.0) * 5.588238);
     float n = (ign(jittered) - 0.5) * 2.0 * (uStrengthLsb / 255.0);
-    half3 rgb = clamp(c.rgb + half3(n), half3(0.0), half3(1.0));
-    return half4(rgb, c.a);
+    float3 rgb = clamp(baseRgb + float3(n), 0.0, 1.0);
+    return half4(half3(rgb * a), c.a);
 }
 ";
 
@@ -41,6 +46,11 @@ float hash21(float2 p) {
 
 half4 main(float2 coord) {
     half4 c = uBackdrop.eval(coord);
+    if (c.a <= 1e-5) {
+        return c;
+    }
+    float a = float(c.a);
+    float3 baseRgb = float3(c.rgb) / a;
     float sz = max(uSizePx, 0.5);
     float2 cell = floor(coord / sz);
     float seed = mod(iFrame, 1024.0) * 17.13;
@@ -48,10 +58,10 @@ half4 main(float2 coord) {
     float gG = hash21(cell + float2(seed + 19.1, 7.91)) - 0.5;
     float gB = hash21(cell + float2(seed + 41.7, 3.19)) - 0.5;
     float3 grain = mix(float3(gR, gG, gB), float3(gR), clamp(uMono, 0.0, 1.0));
-    float luma = dot(float3(c.rgb), float3(0.2126, 0.7152, 0.0722));
+    float luma = dot(baseRgb, float3(0.2126, 0.7152, 0.0722));
     float midWeight = 1.0 - abs(luma - 0.5) * 1.4;
-    float3 outRgb = clamp(float3(c.rgb) + grain * uIntensity * max(midWeight, 0.25), 0.0, 1.0);
-    return half4(half3(outRgb), c.a);
+    float3 outRgb = clamp(baseRgb + grain * uIntensity * max(midWeight, 0.25), 0.0, 1.0);
+    return half4(half3(outRgb * a), c.a);
 }
 ";
 
@@ -63,6 +73,11 @@ uniform float uIntensity;
 
 half4 main(float2 coord) {
     half4 base = uBackdrop.eval(coord);
+    if (base.a <= 1e-5) {
+        return base;
+    }
+    float a = float(base.a);
+    float3 baseRgb = float3(base.rgb) / a;
     float r = max(uRadiusPx, 1.0);
     float3 accum = float3(0.0);
     float weightSum = 0.0;
@@ -73,15 +88,18 @@ half4 main(float2 coord) {
             float rad = r * (float(ring) * 0.5);
             float w = 1.0 / float(ring);
             half4 s = uBackdrop.eval(coord + dir * rad);
-            float lum = dot(float3(s.rgb), float3(0.2126, 0.7152, 0.0722));
-            float hi = smoothstep(uThreshold, 1.0, lum);
-            accum += float3(s.rgb) * hi * w;
+            if (s.a > 1e-5) {
+                float3 sRgb = float3(s.rgb) / float(s.a);
+                float lum = dot(sRgb, float3(0.2126, 0.7152, 0.0722));
+                float hi = smoothstep(uThreshold, 1.0, lum);
+                accum += float3(s.rgb) * hi * w;
+            }
             weightSum += w;
         }
     }
     float3 glow = (accum / max(weightSum, 1.0)) * float3(1.0, 0.32, 0.08) * uIntensity;
-    float3 outRgb = clamp(float3(base.rgb) + glow, 0.0, 1.0);
-    return half4(half3(outRgb), base.a);
+    float3 outRgb = clamp(baseRgb + glow, 0.0, 1.0);
+    return half4(half3(outRgb * a), base.a);
 }
 ";
 
@@ -91,15 +109,25 @@ uniform float3 iResolution;
 uniform float uStrengthPx;
 
 half4 main(float2 coord) {
+    half4 g = uBackdrop.eval(coord);
+    if (g.a <= 1e-5) {
+        return g;
+    }
+    float a = float(g.a);
+    float3 baseRgb = float3(g.rgb) / a;
     float2 center = iResolution.xy * 0.5;
     float2 delta = coord - center;
+    float len = length(delta);
+    float2 dir = (len > 1e-5) ? (delta / len) : float2(0.0, 0.0);
     float2 norm = delta / max(min(iResolution.x, iResolution.y) * 0.5, 1.0);
     float edge = clamp(dot(norm, norm), 0.0, 1.5);
-    float2 offset = normalize(delta + float2(1e-4, 0.0)) * (uStrengthPx * edge);
-    half r = uBackdrop.eval(coord + offset).r;
-    half4 g = uBackdrop.eval(coord);
-    half b = uBackdrop.eval(coord - offset).b;
-    return half4(r, g.g, b, g.a);
+    float2 offset = dir * (uStrengthPx * edge);
+    half4 sr = uBackdrop.eval(coord + offset);
+    half4 sb = uBackdrop.eval(coord - offset);
+    float r = (sr.a > 1e-5) ? (float(sr.r) / float(sr.a)) : baseRgb.r;
+    float b = (sb.a > 1e-5) ? (float(sb.b) / float(sb.a)) : baseRgb.b;
+    float3 outRgb = clamp(float3(r, baseRgb.g, b), 0.0, 1.0);
+    return half4(half3(outRgb * a), g.a);
 }
 ";
 
@@ -170,13 +198,18 @@ float hash21(float2 p) {
 
 half4 main(float2 coord) {
     half4 c = uBackdrop.eval(coord);
+    if (c.a <= 1e-5) {
+        return c;
+    }
+    float a = float(c.a);
+    float3 baseRgb = float3(c.rgb) / a;
     float fiber = (hash21(floor(coord * 0.5)) - 0.5) * 0.6
         + (hash21(floor(float2(coord.x * 0.15, coord.y * 0.8))) - 0.5) * 0.4;
-    float3 paper = float3(c.rgb) + float3(fiber * uPaperStrength);
+    float3 paper = baseRgb + float3(fiber * uPaperStrength);
     float dustSeed = hash21(floor(coord * 0.25) + float2(mod(iFrame, 300.0) * 13.7, 9.2));
     float dust = step(1.0 - clamp(uDustDensity * 0.05, 0.0, 0.05), dustSeed);
     float3 outRgb = clamp(mix(paper, float3(0.95, 0.92, 0.85), dust * 0.35), 0.0, 1.0);
-    return half4(half3(outRgb), c.a);
+    return half4(half3(outRgb * a), c.a);
 }
 ";
 

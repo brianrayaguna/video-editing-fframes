@@ -21,6 +21,7 @@ STUDIO_BASE_RULE_TO_FAULT: dict[str, str] = {
     "MUSIC_CLEARANCE_MISSING": "F_retrieval",
     "ARCHIVAL_LICENSE_MISSING": "F_retrieval",
     "MAP_ATTRIBUTION_MISSING": "F_retrieval",
+    "MAP_BORDERS_UNVERIFIED": "F_retrieval",
     "FACT_CHECK_UNVERIFIED": "F_retrieval",
     "PII_TRADEMARK_UNCLEARED": "F_retrieval",
     # F_script — narrative structure, subtitle reading speed, spoken pacing, prosody

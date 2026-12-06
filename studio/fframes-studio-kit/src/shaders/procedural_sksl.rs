@@ -85,7 +85,10 @@ float2 rgbToCbCr(float3 c) {
 
 half4 main(float2 coord) {
     half4 src = uBackdrop.eval(coord);
-    float3 rgb = float3(src.rgb);
+    if (src.a <= 1e-5) {
+        return src;
+    }
+    float3 rgb = clamp(float3(src.rgb) / float(src.a), 0.0, 1.0);
     float dist = distance(rgbToCbCr(rgb), rgbToCbCr(uKeyRgb));
     float baseAlpha = smoothstep(uSimilarity, uSimilarity + max(uSmoothness, 0.01), dist);
     float alpha = clamp((baseAlpha - uEdgeChoke) / max(1.0 - uEdgeChoke, 0.05), 0.0, 1.0) * float(src.a);

@@ -88,7 +88,56 @@
         }
       }
     },
-    "acts": { "type": "array", "minItems": 1 },
-    "beats": { "type": "array" }
+    "acts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "start_s", "end_s", "world", "value_shift", "transition_out"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "start_s": { "type": "number", "minimum": 0 },
+          "end_s": { "type": "number", "exclusiveMinimum": 0 },
+          "world": { "type": "string", "minLength": 1 },
+          "transition_out": { "type": "string" },
+          "causality": { "type": "string", "enum": ["but", "therefore", "setup", "payoff"] },
+          "value_shift": {
+            "type": "object",
+            "required": ["story_value", "start_charge", "end_charge", "turning_point_s", "information_gap"],
+            "properties": {
+              "story_value": { "type": "string", "minLength": 1 },
+              "start_charge": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+              "end_charge": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+              "turning_point_s": { "type": "number", "minimum": 0 },
+              "information_gap": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "beats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "act_id", "start_s", "end_s", "world", "camera_regime", "pattern_interrupt_kind"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "act_id": { "type": "string", "minLength": 1 },
+          "start_s": { "type": "number", "minimum": 0 },
+          "end_s": { "type": "number", "exclusiveMinimum": 0 },
+          "world": { "type": "string", "minLength": 1 },
+          "camera_regime": { "type": "string", "minLength": 1 },
+          "pattern_interrupt_kind": { "type": "string" },
+          "visual_anticipation_lead_f": { "type": "integer" },
+          "audio_prelap_f": { "type": "integer" },
+          "focal_labels_max": { "type": "integer", "minimum": 0 },
+          "narration_anchor_word": { "type": ["string", "null"] },
+          "transition_out": { "type": "string" },
+          "frozen": { "type": "boolean" },
+          "edit_grammar": { "type": ["object", "null"] }
+        }
+      }
+    }
   }
 }

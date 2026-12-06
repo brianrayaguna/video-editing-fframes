@@ -67,12 +67,12 @@ def audit_rights_manifest(manifest_path: Path, *, repo_root: Path = REPO_ROOT) -
     for font in payload.get("fonts", []):
         fam = str(font.get("family", "")).strip()
         lic = str(font.get("license", "")).strip().lower()
-        receipt = str(font.get("commercial_receipt", "")).strip()
+        receipt = str(font.get("commercial_receipt", "")).strip() or str(font.get("license_receipt", "")).strip()
         in_ofl = fam.lower() in ofl_fonts
-        if not in_ofl and not (lic.startswith("sil ofl") or receipt):
+        if not in_ofl and not receipt:
             hard_failures.append({
                 "rule": "FONT_LICENSE_UNVERIFIED",
-                "detail": f"Font '{fam}' ({lic}) is not in assets/fonts/MANIFEST.json and lacks commercial_receipt.",
+                "detail": f"Font '{fam}' ({lic}) is not in assets/fonts/MANIFEST.json and lacks commercial_receipt/license_receipt proof.",
             })
 
     for track in payload.get("music", []):
@@ -128,6 +128,11 @@ def audit_rights_manifest(manifest_path: Path, *, repo_root: Path = REPO_ROOT) -
             hard_failures.append({
                 "rule": "FACT_CHECK_UNVERIFIED",
                 "detail": f"Fact claim '{claim[:60]}' is unverified or missing source_url.",
+            })
+        if fc.get("geopolitical_borders_verified") is False:
+            hard_failures.append({
+                "rule": "MAP_BORDERS_UNVERIFIED",
+                "detail": f"Fact claim '{claim[:60]}' has geopolitical_borders_verified=False.",
             })
 
     return {

@@ -8,14 +8,18 @@ shorts with `studio/fframes-director` and `studio/fframes-studio-kit`.
 Author a brand-neutral `studio_blueprint.json` validated against
 `studio/schemas/studio_blueprint.schema.json` before writing Rust scene code. Required sections:
 
-- `creative_brief`: `premise`, `audience`, `platform`, `duration_s`, `aspect_ratio`, `tone`.
-- `story_structure`: ordered `acts` with Robert McKee value shifts (`story_value`,
-  `start_charge` != `end_charge`, `turning_point_s`, `information_gap`) and explicit causal
-  links (`Therefore` / `But`, avoiding disconnected `"and then"` sequences).
-- `shot_list`: per-beat `shot_size` (`ECU`..`EWS`), `camera_angle`, `camera_regime`,
-  `edit_grammar` (`cut_kind`, `axis_side`, `camera_angle_delta_deg`, `murch_primary_priority`),
-  and optional `pattern_interrupt_kind`.
-- `color_script`: hex palette progression across acts (`color_script_palette`).
+- Header & canvas: `episode_id`, `title`, `brand`, `fps`, `width`, `height`.
+- `styleframes` (3–5 key visual anchors referencing valid `act_id`s), `color_script` (`>= 1`
+  band with `act_id`, `palette`, `primary_hex`, `accent_hex`), and `motion_language`
+  (`entrance_ease`, `exit_ease`, `spring_damping_ratio`, `camera_rules`).
+- `av_script`: two-column `[{beat_id, audio, visual}]` referencing valid `beats[].id`s.
+- `acts`: ordered acts (`start_s`, `end_s`, `world`, `transition_out`) with Robert McKee
+  `value_shift` (`story_value`, `start_charge != end_charge`, `turning_point_s`, `information_gap`)
+  and optional `causality` (`CausalityLink::{Setup, But, Therefore, Payoff}`).
+- `beats`: per-beat `camera_regime`, `pattern_interrupt_kind`, `visual_anticipation_lead_f`,
+  `audio_prelap_f`, `focal_labels_max`, and optional `edit_grammar` (`cut_in`, `audio_postlap_f`,
+  `shot_size` in `ShotSize::{Ews, Ws, Ms, Cu, Ecu, Insert}`, `camera_angle_deg`, `axis_side`,
+  `axis_cross_motivated`, `eye_trace_xy`, `hold_breath_f`, `energy`).
 
 Compile a blueprint into validated `DirectorTimeline` IR (`studio/schemas/director_ir.schema.json`):
 
@@ -38,9 +42,9 @@ structural and editorial invariants before rendering:
 - **180-degree axis rule:** adjacent shots inside the same world cannot flip `axis_side`
   (`Left` <-> `Right`) unless motivated by a neutral cut or explicit transition
   (`UnmotivatedAxisCrossing`).
-- **30-degree / jump-cut guard:** consecutive `HardCut` beats with identical `shot_size` and
-  `< 30°` camera angle change trigger `AccidentalJumpCut` unless explicitly marked
-  `CutKind::JumpCutIntentional`.
+- **30-degree / jump-cut guard:** consecutive beats with identical `shot_size` and
+  `< 30°` wrapped camera angle change trigger `AccidentalJumpCut` unless `cut_in` is explicitly
+  `CutKind::{JumpIntentional, Cutaway, CrossCut}`.
 - **Pattern-interrupt pacing:** consecutive non-`"none"` pattern interrupts respect both a
   maximum staleness interval and `min_interval_s` (`PatternInterruptHyperactive` prevents
   hyperactive beat spam).
@@ -50,12 +54,12 @@ structural and editorial invariants before rendering:
 Prioritize cuts in order: **Emotion (51%) > Story (23%) > Rhythm (10%) > Eye-trace (7%) >
 2D plane of screen (5%) > 3D space of action (4%)**.
 
-- `CutKind::{HardCut, JCut, LCut, MatchCut, ActionCut, Dissolve, Wipe, SmashCut, JumpCutIntentional}`.
+- `CutKind::{Hard, Smash, GraphicMatch, MotionMatch, AudioBridge, ConceptualMatch, JumpIntentional, Cutaway, CrossCut, Invisible}`.
 - **J-cut / L-cut:** use `audio_prelap_f` (negative frames) so the incoming voice or whoosh
-  leads the picture cut by 3–6 frames; keep outgoing ambience trailing briefly on L-cuts.
+  leads the picture cut by 3–6 frames; set `edit_grammar.audio_postlap_f` for L-cut tails.
 - **Spatial & motion transitions (`fframes_studio_kit::transitions`):**
   `cross_dissolve_opacities`, `dip_to_black_opacity`, `parallax_slide_offsets`,
-  `push_through_scale_opacity`, `mask_reveal_progress`, and `luma_wipe_alpha`.
+  `push_through_scale_opacity`, `mask_reveal_clip`, and `luma_wipe_mask`.
 
 ## 4. Camera, Motion Physics & Layout Primitives
 

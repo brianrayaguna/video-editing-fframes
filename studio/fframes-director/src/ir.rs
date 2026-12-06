@@ -461,7 +461,7 @@ impl DirectorTimeline {
                     });
                 }
                 if let (Some(a_deg), Some(b_deg)) = (prev_g.camera_angle_deg, curr_g.camera_angle_deg) {
-                    let delta = (b_deg - a_deg).abs();
+                    let delta = ((b_deg - a_deg + 180.0).rem_euclid(360.0) - 180.0).abs();
                     let same_shot_size = prev_g.shot_size.is_none()
                         || curr_g.shot_size.is_none()
                         || prev_g.shot_size == curr_g.shot_size;
@@ -751,5 +751,39 @@ mod tests {
         assert!(tl.beats[0].edit_grammar.is_none());
         let compiled = CompiledTimeline::from_timeline_with_limits(&tl, CadenceLimits::default()).unwrap();
         assert_eq!(compiled.total_frames(), 90);
+    }
+
+    #[test]
+    fn camera_angle_jump_cut_wraps_across_plus_minus_180() {
+        let mut tl = sample_valid_timeline();
+        tl.beats[0].edit_grammar = Some(EditGrammar {
+            cut_in: None,
+            audio_postlap_f: 0,
+            shot_size: Some(ShotSize::Ms),
+            camera_angle_deg: Some(-170.0),
+            axis_side: Some(AxisSide::Left),
+            axis_cross_motivated: false,
+            eye_trace_xy: None,
+            hold_breath_f: 6,
+            energy: None,
+        });
+        tl.beats[1].world = tl.beats[0].world.clone();
+        tl.beats[1].edit_grammar = Some(EditGrammar {
+            cut_in: Some(CutKind::Hard),
+            audio_postlap_f: 0,
+            shot_size: Some(ShotSize::Ms),
+            camera_angle_deg: Some(170.0),
+            axis_side: Some(AxisSide::Left),
+            axis_cross_motivated: false,
+            eye_trace_xy: None,
+            hold_breath_f: 6,
+            energy: None,
+        });
+        let errs = tl.validate().unwrap_err();
+        assert!(errs.iter().any(|e| matches!(
+            e,
+            IrValidationError::AccidentalJumpCut { beat_id, delta_deg }
+            if beat_id == "b2" && (delta_deg - 20.0).abs() < 1e-6
+        )));
     }
 }

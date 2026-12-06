@@ -6,11 +6,11 @@ OTIO handoff, cloud GPU rendering, and the studio critic-loop orchestrator.
 ## 1. Multi-Pass & Codec Delivery (`fframes_studio_kit::delivery`)
 
 - `RenderPass::from_env()` reads `FFRAMES_RENDER_PASS`:
-  - `full`: complete composite (`H264Master`, `HevcMain10`, or `Av1Master`).
+  - `full`: complete composite (`H264High`, `H265Main10`, or `Av1`).
   - `clean_plate`: textless 10-bit BT.709 ProRes 422 HQ (`.mov`) for grading and localization.
   - `overlay_alpha`: Straight Alpha ProRes 4444 (`.mov`) for titles/HUD overlays in Resolve.
-- `encoder_options_for_codec(DeliveryCodec::{H264Master, HevcMain10, Av1Master, ProRes422Hq, ProRes4444Alpha}, fps)`:
-  explicit `YuvMatrix::Bt709`, closed GOPs (`2 * fps`), and `prores_ks` vendor tags.
+- `encoder_options_for_codec(DeliveryCodec::{H264High, H265Main10, Av1, ProRes422Hq, ProRes4444Alpha}, fps)`:
+  explicit `YuvMatrix::Bt709`, closed GOPs (`2 * fps`), top-level `profile=main10` for HEVC, and `prores_ks` vendor tags.
 - `audio_encoder_options_48khz(pcm_24bit)`: 48 kHz PCM 24-bit (`.mov`) or 256k AAC (`.mp4`).
 - `format_smpte_timecode(frame, fps)` + `render_burn_in_overlay(...)`: review/WIP burn-in HUD.
 

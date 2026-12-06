@@ -459,28 +459,33 @@ fn is_dissolve_transition(name: &str) -> bool {
 
 fn make_smpte_dissolve(
     name: String,
-    prev_dur: usize,
-    next_dur: usize,
+    prev_available: usize,
+    next_available: usize,
     requested_total: i64,
     fps: u32,
-) -> Option<OtioTransition> {
+) -> Option<(OtioTransition, usize, usize)> {
     if requested_total < 2 {
         return None;
     }
-    let max_half = prev_dur.min(next_dur) / 2;
-    let half = ((requested_total / 2) as usize).min(max_half);
-    if half == 0 {
+    let req = requested_total as usize;
+    let req_in = req / 2;
+    let req_out = req - req_in;
+    // Cap each side to at most half the neighbor's remaining unconsumed duration so consecutive transitions never overlap.
+    let in_f = req_in.min(prev_available / 2);
+    let out_f = req_out.min(next_available / 2);
+    if in_f == 0 || out_f == 0 {
         return None;
     }
     let rate = f64::from(fps);
-    Some(OtioTransition {
+    let tr = OtioTransition {
         schema: "Transition.1".to_string(),
         name,
         transition_type: "SMPTE_Dissolve".to_string(),
-        in_offset: OtioRationalTime::new(half as f64, rate),
-        out_offset: OtioRationalTime::new(half as f64, rate),
+        in_offset: OtioRationalTime::new(in_f as f64, rate),
+        out_offset: OtioRationalTime::new(out_f as f64, rate),
         metadata: Map::new(),
-    })
+    };
+    Some((tr, in_f, out_f))
 }
 
 fn build_video_track(
@@ -501,6 +506,7 @@ fn build_video_track(
     match config.split_by {
         SplitGranularity::Act => {
             let acts = compiled.act_windows();
+            let mut prev_consumed_out = 0usize;
             for (idx, act_win) in acts.iter().enumerate() {
                 let raw_act = timeline.acts.get(idx);
                 let mut clip_meta = Map::new();
@@ -523,18 +529,21 @@ fn build_video_track(
                     clip_meta,
                 )));
 
+                let prev_avail = act_win.duration_frames().saturating_sub(prev_consumed_out);
+                prev_consumed_out = 0;
                 if config.emit_transitions
                     && is_dissolve_transition(&act_win.transition_out)
                     && let Some(next_act) = acts.get(idx + 1)
                     && next_act.start_frame == act_win.end_frame
-                    && let Some(tr) = make_smpte_dissolve(
+                    && let Some((tr, _in_f, out_f)) = make_smpte_dissolve(
                         format!("dissolve_{}_to_{}", act_win.id, next_act.id),
-                        act_win.duration_frames(),
+                        prev_avail,
                         next_act.duration_frames(),
                         config.default_dissolve_frames,
                         fps,
                     )
                 {
+                    prev_consumed_out = out_f;
                     children.push(OtioTrackItem::Transition(tr));
                 }
             }
@@ -567,6 +576,7 @@ fn build_video_track(
         }
         SplitGranularity::Beat => {
             let mut cursor = 0usize;
+            let mut prev_consumed_out = 0usize;
             let beats = compiled.beat_windows();
             let raw_by_id: BTreeMap<&str, &str> = timeline
                 .beats
@@ -575,6 +585,7 @@ fn build_video_track(
                 .collect();
             for (idx, beat) in beats.iter().enumerate() {
                 if beat.start_frame > cursor {
+                    prev_consumed_out = 0;
                     children.push(OtioTrackItem::Gap(OtioGap {
                         schema: "Gap.1".to_string(),
                         name: format!("gap_{cursor}_{}", beat.start_frame),
@@ -615,19 +626,22 @@ fn build_video_track(
                     clip_meta,
                 )));
 
+                let prev_avail = dur.saturating_sub(prev_consumed_out);
+                prev_consumed_out = 0;
                 let trans_out = raw_by_id.get(beat.id.as_str()).copied().unwrap_or("none");
                 if config.emit_transitions
                     && is_dissolve_transition(trans_out)
                     && let Some(next_beat) = beats.get(idx + 1)
                     && next_beat.start_frame == beat.end_frame
-                    && let Some(tr) = make_smpte_dissolve(
+                    && let Some((tr, _in_f, out_f)) = make_smpte_dissolve(
                         format!("dissolve_{}_to_{}", beat.id, next_beat.id),
-                        dur,
+                        prev_avail,
                         next_beat.end_frame.saturating_sub(next_beat.start_frame),
                         config.default_dissolve_frames,
                         fps,
                     )
                 {
+                    prev_consumed_out = out_f;
                     children.push(OtioTrackItem::Transition(tr));
                 }
                 cursor = beat.end_frame;
@@ -679,13 +693,23 @@ fn build_audio_track(
         }));
     }
 
-    let remaining = total_frames.saturating_sub(stem.start_frame).max(1);
-    let requested = stem.duration_frames.unwrap_or(remaining).max(1);
+    let remaining = total_frames.saturating_sub(stem.start_frame);
+    let requested = stem.duration_frames.unwrap_or(remaining);
+    if requested == 0 || stem.available_frames == Some(0) {
+        return OtioTrack {
+            schema: "Track.1".to_string(),
+            name: stem.track_name.clone(),
+            kind: "Audio".to_string(),
+            source_range: None,
+            effects: Vec::new(),
+            markers: Vec::new(),
+            enabled: stem.enabled,
+            children,
+            metadata: Map::new(),
+        };
+    }
     let (dur, avail) = match stem.available_frames {
-        Some(avail_f) => {
-            let safe_avail = avail_f.max(1);
-            (requested.min(safe_avail), safe_avail)
-        }
+        Some(avail_f) => (requested.min(avail_f), avail_f),
         None => (requested, requested),
     };
 
@@ -1122,5 +1146,27 @@ mod tests {
         let a1 = &otio.tracks.children[1];
         assert!(!a1.enabled);
         assert!(matches!(a1.children[0], OtioTrackItem::Gap(_)));
+
+        // Odd dissolve length preserves full requested frames (7 + 8 = 15) and zero-duration audio stem omits ghost clip.
+        let mut zero_stem = AudioStemSpec::new("A2_Zero", "/tmp/empty.wav");
+        zero_stem.duration_frames = Some(0);
+        let odd_cfg = OtioExportConfig {
+            split_by: SplitGranularity::Act,
+            emit_transitions: true,
+            default_dissolve_frames: 15,
+            audio_stems: vec![zero_stem],
+            ..Default::default()
+        };
+        let odd_otio = build_otio_timeline(&compiled, &tl, &odd_cfg);
+        match &odd_otio.tracks.children[0].children[1] {
+            OtioTrackItem::Transition(tr) => {
+                assert_eq!(tr.in_offset.value + tr.out_offset.value, 15.0);
+            }
+            other => panic!("expected Transition.1, got {other:?}"),
+        }
+        assert!(
+            odd_otio.tracks.children[1].children.is_empty(),
+            "zero-duration audio stem should not emit a 1-frame ghost clip"
+        );
     }
 }
