@@ -110,6 +110,16 @@ pub struct OtioExportConfig {
     pub overlay_alpha: Option<MediaAssetSpec>,
     /// Synchronized audio stems (`A1..An`).
     pub audio_stems: Vec<AudioStemSpec>,
+    /// Emit Resolve-compatible `Transition.1` (`SMPTE_Dissolve`) between adjacent clips on dissolve cuts.
+    #[serde(default)]
+    pub emit_transitions: bool,
+    /// Total dissolve length in frames (split symmetrically into `in_offset` and `out_offset`).
+    #[serde(default = "default_dissolve_frames")]
+    pub default_dissolve_frames: i64,
+}
+
+const fn default_dissolve_frames() -> i64 {
+    12
 }
 
 impl Default for OtioExportConfig {
@@ -121,6 +131,8 @@ impl Default for OtioExportConfig {
             video_master: None,
             overlay_alpha: None,
             audio_stems: Vec::new(),
+            emit_transitions: false,
+            default_dissolve_frames: default_dissolve_frames(),
         }
     }
 }
@@ -438,6 +450,39 @@ fn make_clip(
     }
 }
 
+fn is_dissolve_transition(name: &str) -> bool {
+    matches!(
+        name.trim().to_ascii_lowercase().as_str(),
+        "cross_dissolve" | "dissolve" | "crossfade"
+    )
+}
+
+fn make_smpte_dissolve(
+    name: String,
+    prev_dur: usize,
+    next_dur: usize,
+    requested_total: i64,
+    fps: u32,
+) -> Option<OtioTransition> {
+    if requested_total < 2 {
+        return None;
+    }
+    let max_half = prev_dur.min(next_dur) / 2;
+    let half = ((requested_total / 2) as usize).min(max_half);
+    if half == 0 {
+        return None;
+    }
+    let rate = f64::from(fps);
+    Some(OtioTransition {
+        schema: "Transition.1".to_string(),
+        name,
+        transition_type: "SMPTE_Dissolve".to_string(),
+        in_offset: OtioRationalTime::new(half as f64, rate),
+        out_offset: OtioRationalTime::new(half as f64, rate),
+        metadata: Map::new(),
+    })
+}
+
 fn build_video_track(
     track_name: &str,
     compiled: &CompiledTimeline,
@@ -455,7 +500,8 @@ fn build_video_track(
 
     match config.split_by {
         SplitGranularity::Act => {
-            for (idx, act_win) in compiled.act_windows().iter().enumerate() {
+            let acts = compiled.act_windows();
+            for (idx, act_win) in acts.iter().enumerate() {
                 let raw_act = timeline.acts.get(idx);
                 let mut clip_meta = Map::new();
                 let mut director_meta = Map::new();
@@ -476,6 +522,21 @@ fn build_video_track(
                     Vec::new(),
                     clip_meta,
                 )));
+
+                if config.emit_transitions
+                    && is_dissolve_transition(&act_win.transition_out)
+                    && let Some(next_act) = acts.get(idx + 1)
+                    && next_act.start_frame == act_win.end_frame
+                    && let Some(tr) = make_smpte_dissolve(
+                        format!("dissolve_{}_to_{}", act_win.id, next_act.id),
+                        act_win.duration_frames(),
+                        next_act.duration_frames(),
+                        config.default_dissolve_frames,
+                        fps,
+                    )
+                {
+                    children.push(OtioTrackItem::Transition(tr));
+                }
             }
 
             if include_beat_markers {
@@ -506,7 +567,13 @@ fn build_video_track(
         }
         SplitGranularity::Beat => {
             let mut cursor = 0usize;
-            for beat in compiled.beat_windows() {
+            let beats = compiled.beat_windows();
+            let raw_by_id: BTreeMap<&str, &str> = timeline
+                .beats
+                .iter()
+                .map(|b| (b.id.as_str(), b.transition_out.as_str()))
+                .collect();
+            for (idx, beat) in beats.iter().enumerate() {
                 if beat.start_frame > cursor {
                     children.push(OtioTrackItem::Gap(OtioGap {
                         schema: "Gap.1".to_string(),
@@ -547,6 +614,22 @@ fn build_video_track(
                     Vec::new(),
                     clip_meta,
                 )));
+
+                let trans_out = raw_by_id.get(beat.id.as_str()).copied().unwrap_or("none");
+                if config.emit_transitions
+                    && is_dissolve_transition(trans_out)
+                    && let Some(next_beat) = beats.get(idx + 1)
+                    && next_beat.start_frame == beat.end_frame
+                    && let Some(tr) = make_smpte_dissolve(
+                        format!("dissolve_{}_to_{}", beat.id, next_beat.id),
+                        dur,
+                        next_beat.end_frame.saturating_sub(next_beat.start_frame),
+                        config.default_dissolve_frames,
+                        fps,
+                    )
+                {
+                    children.push(OtioTrackItem::Transition(tr));
+                }
                 cursor = beat.end_frame;
             }
 
@@ -899,6 +982,7 @@ mod tests {
                     ..AudioStemSpec::new("A2_SFX", "/tmp/render/a2_sfx.wav")
                 },
             ],
+            ..Default::default()
         };
 
         validate_otio_config(&compiled, &cfg).unwrap();
@@ -977,6 +1061,7 @@ mod tests {
             video_master: None,
             overlay_alpha: None,
             audio_stems: Vec::new(),
+            ..Default::default()
         };
 
         let otio = build_otio_timeline(&compiled, &tl, &cfg);
@@ -999,5 +1084,43 @@ mod tests {
             format_target_url("/Users/test/My Video.mov", OtioPathMode::FileUrl),
             "file:///Users/test/My%20Video.mov"
         );
+    }
+
+    #[test]
+    fn otio_emits_resolve_compatible_smpte_dissolve_and_audio_stem_offsets() {
+        let mut tl = sample_timeline();
+        tl.acts[0].transition_out = "cross_dissolve".to_string();
+        let compiled = CompiledTimeline::from_timeline(&tl).unwrap();
+        let mut stem = AudioStemSpec::new("A1_Voice", "/tmp/vo.wav");
+        stem.start_frame = 30;
+        stem.duration_frames = Some(60);
+        stem.enabled = false;
+
+        let cfg = OtioExportConfig {
+            split_by: SplitGranularity::Act,
+            emit_transitions: true,
+            default_dissolve_frames: 12,
+            audio_stems: vec![stem],
+            ..Default::default()
+        };
+        let otio = build_otio_timeline(&compiled, &tl, &cfg);
+        let v1 = &otio.tracks.children[0];
+        assert_eq!(v1.children.len(), 3);
+        assert!(matches!(v1.children[0], OtioTrackItem::Clip(_)));
+        match &v1.children[1] {
+            OtioTrackItem::Transition(tr) => {
+                assert_eq!(tr.schema, "Transition.1");
+                assert_eq!(tr.transition_type, "SMPTE_Dissolve");
+                assert_eq!(tr.in_offset.value, 6.0);
+                assert_eq!(tr.out_offset.value, 6.0);
+                assert_eq!(tr.in_offset.rate, 30.0);
+            }
+            other => panic!("expected Transition.1 between clips, got {other:?}"),
+        }
+        assert!(matches!(v1.children[2], OtioTrackItem::Clip(_)));
+
+        let a1 = &otio.tracks.children[1];
+        assert!(!a1.enabled);
+        assert!(matches!(a1.children[0], OtioTrackItem::Gap(_)));
     }
 }

@@ -24,6 +24,11 @@ fn print_usage() {
            --overlay-alpha <path>            Optional V2 ProRes 4444 alpha overlay path\n  \
            --audio-stem <name>=<path>        Repeatable audio stem (e.g. A1_Voice=vo.wav)\n  \
            --audio-stem-frames <name>=<f>    Optional available frame count for a named audio stem\n  \
+           --audio-stem-start <name>=<f>     Optional start frame offset for a named audio stem\n  \
+           --audio-stem-duration <name>=<f>  Optional explicit duration for a named audio stem\n  \
+           --audio-stem-disabled <name>      Mark a named audio stem disabled in the timeline\n  \
+           --emit-transitions                Emit Resolve-compatible SMPTE_Dissolve transitions\n  \
+           --dissolve-frames <frames>        Default dissolve length in frames (default: 12)\n  \
            --media-frames <frames>           Exact available frame count for V1 video track\n  \
            --overlay-frames <frames>         Exact available frame count for V2 overlay track\n  \
            --global-start-frame <frames>     Timeline start offset in frames (default: 0)\n  \
@@ -148,6 +153,9 @@ fn run_export_otio(raw: &str, opts: &[String]) -> ExitCode {
     let mut media_frames: Option<usize> = None;
     let mut overlay_frames: Option<usize> = None;
     let mut audio_stem_frames: BTreeMap<String, usize> = BTreeMap::new();
+    let mut audio_stem_starts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut audio_stem_durations: BTreeMap<String, usize> = BTreeMap::new();
+    let mut audio_stem_disabled: Vec<String> = Vec::new();
     let mut config = OtioExportConfig::default();
 
     let mut i = 0;
@@ -193,6 +201,38 @@ fn run_export_otio(raw: &str, opts: &[String]) -> ExitCode {
                     .map_err(|_| format!("invalid frame count in --audio-stem-frames '{v}'"))?;
                 audio_stem_frames.insert(name.to_string(), frames);
                 Ok(())
+            }),
+            "--audio-stem-start" => next_arg(opts, &mut i, flag).and_then(|v| {
+                let (name, val) = v.split_once('=').ok_or_else(|| {
+                    format!("invalid --audio-stem-start '{v}', expected <TrackName>=<Frame>")
+                })?;
+                let frame = val
+                    .parse::<usize>()
+                    .map_err(|_| format!("invalid frame offset in --audio-stem-start '{v}'"))?;
+                audio_stem_starts.insert(name.to_string(), frame);
+                Ok(())
+            }),
+            "--audio-stem-duration" => next_arg(opts, &mut i, flag).and_then(|v| {
+                let (name, val) = v.split_once('=').ok_or_else(|| {
+                    format!("invalid --audio-stem-duration '{v}', expected <TrackName>=<Frames>")
+                })?;
+                let dur = val
+                    .parse::<usize>()
+                    .map_err(|_| format!("invalid duration in --audio-stem-duration '{v}'"))?;
+                audio_stem_durations.insert(name.to_string(), dur);
+                Ok(())
+            }),
+            "--audio-stem-disabled" => next_arg(opts, &mut i, flag).map(|v| {
+                audio_stem_disabled.push(v.to_string());
+            }),
+            "--emit-transitions" => {
+                config.emit_transitions = true;
+                Ok(())
+            }
+            "--dissolve-frames" => next_arg(opts, &mut i, flag).and_then(|v| {
+                v.parse::<i64>()
+                    .map(|n| config.default_dissolve_frames = n)
+                    .map_err(|_| format!("invalid --dissolve-frames '{v}'"))
             }),
             "--media-frames" => next_arg(opts, &mut i, flag).and_then(|v| {
                 v.parse::<usize>()
@@ -244,10 +284,35 @@ fn run_export_otio(raw: &str, opts: &[String]) -> ExitCode {
             name: None,
         });
     }
+    let declared_stems: std::collections::HashSet<&str> = config
+        .audio_stems
+        .iter()
+        .map(|s| s.track_name.as_str())
+        .collect();
+    for name in audio_stem_frames
+        .keys()
+        .chain(audio_stem_starts.keys())
+        .chain(audio_stem_durations.keys())
+        .chain(audio_stem_disabled.iter())
+    {
+        if !declared_stems.contains(name.as_str()) {
+            eprintln!("error: audio stem option references undeclared stem '{name}'");
+            return ExitCode::from(2);
+        }
+    }
     for stem in &mut config.audio_stems {
         stem.path = absolutize_if_file_url(&stem.path, config.path_mode);
         if let Some(&frames) = audio_stem_frames.get(&stem.track_name) {
             stem.available_frames = Some(frames);
+        }
+        if let Some(&start_f) = audio_stem_starts.get(&stem.track_name) {
+            stem.start_frame = start_f;
+        }
+        if let Some(&dur_f) = audio_stem_durations.get(&stem.track_name) {
+            stem.duration_frames = Some(dur_f);
+        }
+        if audio_stem_disabled.iter().any(|n| n == &stem.track_name) {
+            stem.enabled = false;
         }
     }
 
