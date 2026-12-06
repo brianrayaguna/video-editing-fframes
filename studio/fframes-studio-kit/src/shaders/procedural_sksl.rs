@@ -1,4 +1,4 @@
-//! Procedural SkSL shaders: Signed Distance Fields (SDF), FBM/domain-warped noise,
+//! Procedural `SkSL` shaders: Signed Distance Fields (SDF), FBM/domain-warped noise,
 //! and spill-suppressed chroma/luma keying with edge choking.
 
 use std::sync::OnceLock;
@@ -140,11 +140,10 @@ pub fn chroma_luma_key(
     StudioShader::new(shader, uniforms)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "skia_tests"))]
 mod tests {
     use super::*;
 
-    #[cfg(feature = "skia_tests")]
     #[test]
     fn procedural_and_keying_shaders_compile_in_skia() {
         let items = [

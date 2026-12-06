@@ -3,12 +3,14 @@
 //! All `render_frame`-callable helpers are pure, deterministic, panic-free, and free of runtime I/O.
 
 pub mod audio;
+pub mod audio_reactive;
 pub mod camera;
 pub mod cartography;
 pub mod delivery;
 pub mod drone3d;
 pub mod layout;
 pub mod motion;
+pub mod procedural;
 pub mod shaders;
 pub mod transitions;
 pub mod typography;

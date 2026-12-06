@@ -1,5 +1,5 @@
 //! Primary color grading (linear-light exposure/contrast/pivot/lift/gamma/gain/offset/saturation),
-//! ACES/AgX filmic tone-mapping curves, `.cube` 3D LUT parsing, and 3D LUT SkSL `uBackdrop` application.
+//! ACES/AgX filmic tone-mapping curves, `.cube` 3D LUT parsing, and 3D LUT `SkSL` `uBackdrop` application.
 
 use std::fmt;
 use std::sync::OnceLock;

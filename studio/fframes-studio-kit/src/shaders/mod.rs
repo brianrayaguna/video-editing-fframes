@@ -1,4 +1,4 @@
-//! SkSL GPU shader catalog for post-FX, color science, procedural noise/SDF, and keying.
+//! `SkSL` GPU shader catalog for post-FX, color science, procedural noise/SDF, and keying.
 //!
 //! Each factory caches its compiled [`fframes::Shader`] in a `OnceLock` so Skia's `RuntimeEffect`
 //! program cache hits on every frame while callers pass dynamic per-frame uniforms.

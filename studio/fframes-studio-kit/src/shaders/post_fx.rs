@@ -1,4 +1,4 @@
-//! `uBackdrop` post-processing SkSL shaders: IGN dithering, film grain, halation,
+//! `uBackdrop` post-processing `SkSL` shaders: IGN dithering, film grain, halation,
 //! radial chromatic aberration, natural vignette, 2D directional motion blur, heat haze, and archival texture.
 
 use std::sync::OnceLock;
