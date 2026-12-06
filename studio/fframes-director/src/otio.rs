@@ -790,6 +790,8 @@ mod tests {
                         information_gap: "Why is Bali ahead of Pontianak?".to_string(),
                     },
                     transition_out: "white_bar_wipe".to_string(),
+                    causality: None,
+                    color_script_palette: None,
                 },
                 SpineAct {
                     id: "act2_reveal".to_string(),
@@ -806,6 +808,8 @@ mod tests {
                         information_gap: "Keppres 41/1987 shifted borders".to_string(),
                     },
                     transition_out: "none".to_string(),
+                    causality: None,
+                    color_script_palette: None,
                 },
             ],
             beats: vec![
@@ -825,6 +829,7 @@ mod tests {
                     narration_anchor_word: Some("Bali".to_string()),
                     transition_out: "cut".to_string(),
                     frozen: false,
+                    edit_grammar: None,
                 },
                 EditorialBeat {
                     id: "b02".to_string(),
@@ -842,6 +847,7 @@ mod tests {
                     narration_anchor_word: Some("Pontianak".to_string()),
                     transition_out: "white_bar_wipe".to_string(),
                     frozen: true,
+                    edit_grammar: None,
                 },
                 EditorialBeat {
                     id: "b03".to_string(),
@@ -859,6 +865,7 @@ mod tests {
                     narration_anchor_word: Some("1988".to_string()),
                     transition_out: "none".to_string(),
                     frozen: false,
+                    edit_grammar: None,
                 },
             ],
         }

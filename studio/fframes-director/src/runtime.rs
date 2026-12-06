@@ -1,6 +1,6 @@
 //! Deterministic O(1)/O(log N) compiled timeline runtime bridging continuous camera rigs and discrete `fframes::Scene` acts.
 
-use crate::ir::{DirectorTimeline, IrValidationError};
+use crate::ir::{CadenceLimits, DirectorTimeline, IrValidationError};
 use crate::rational_time::TimeRange;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -83,7 +83,14 @@ fn offset_clamped(frame: usize, delta_f: i32) -> usize {
 
 impl CompiledTimeline {
     pub fn from_timeline(tl: &DirectorTimeline) -> Result<Self, Vec<IrValidationError>> {
-        tl.validate()?;
+        Self::from_timeline_with_limits(tl, CadenceLimits::default())
+    }
+
+    pub fn from_timeline_with_limits(
+        tl: &DirectorTimeline,
+        limits: CadenceLimits,
+    ) -> Result<Self, Vec<IrValidationError>> {
+        tl.validate_with_limits(limits)?;
 
         let mut acts = Vec::with_capacity(tl.acts.len());
         let mut total_frames = 0usize;
@@ -195,6 +202,8 @@ mod tests {
                         information_gap: "gap1".to_string(),
                     },
                     transition_out: "camera_swoosh".to_string(),
+                    causality: None,
+                    color_script_palette: None,
                 },
                 SpineAct {
                     id: "act2".to_string(),
@@ -208,6 +217,8 @@ mod tests {
                         information_gap: "gap2".to_string(),
                     },
                     transition_out: "none".to_string(),
+                    causality: None,
+                    color_script_palette: None,
                 },
             ],
             beats: vec![
@@ -224,6 +235,7 @@ mod tests {
                     narration_anchor_word: Some("first".to_string()),
                     transition_out: "camera_swoosh".to_string(),
                     frozen: false,
+                    edit_grammar: None,
                 },
                 EditorialBeat {
                     id: "b2".to_string(),
@@ -238,6 +250,7 @@ mod tests {
                     narration_anchor_word: Some("second".to_string()),
                     transition_out: "none".to_string(),
                     frozen: true,
+                    edit_grammar: None,
                 },
             ],
         };

@@ -3,7 +3,7 @@
 use crate::rational_time::TimeRange;
 use crate::runtime::CompiledTimeline;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use thiserror::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,6 +23,72 @@ pub struct NarrativeValueShift {
     pub information_gap: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CausalityLink {
+    But,
+    Therefore,
+    Setup,
+    Payoff,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CutKind {
+    Hard,
+    Smash,
+    GraphicMatch,
+    MotionMatch,
+    AudioBridge,
+    ConceptualMatch,
+    JumpIntentional,
+    Cutaway,
+    CrossCut,
+    Invisible,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShotSize {
+    Ews,
+    Ws,
+    Ms,
+    Cu,
+    Ecu,
+    Insert,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AxisSide {
+    Left,
+    Right,
+    Neutral,
+}
+
+/// Optional Walter Murch / spatial-continuity editorial grammar attached to an [`EditorialBeat`].
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct EditGrammar {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cut_in: Option<CutKind>,
+    #[serde(default)]
+    pub audio_postlap_f: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shot_size: Option<ShotSize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera_angle_deg: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub axis_side: Option<AxisSide>,
+    #[serde(default)]
+    pub axis_cross_motivated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eye_trace_xy: Option<(f32, f32)>,
+    #[serde(default)]
+    pub hold_breath_f: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub energy: Option<f32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpineAct {
     pub id: String,
@@ -30,6 +96,10 @@ pub struct SpineAct {
     pub world: String,
     pub value_shift: NarrativeValueShift,
     pub transition_out: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub causality: Option<CausalityLink>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_script_palette: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -47,6 +117,8 @@ pub struct EditorialBeat {
     pub transition_out: String,
     #[serde(default)]
     pub frozen: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edit_grammar: Option<EditGrammar>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -58,6 +130,7 @@ pub struct CadenceLimits {
     pub max_audio_prelap_f: i32,
     pub min_visual_lead_f: i32,
     pub max_visual_lead_f: i32,
+    pub require_beats: bool,
 }
 
 impl Default for CadenceLimits {
@@ -70,6 +143,7 @@ impl Default for CadenceLimits {
             max_audio_prelap_f: 0,
             min_visual_lead_f: -8,
             max_visual_lead_f: 0,
+            require_beats: false,
         }
     }
 }
@@ -141,6 +215,38 @@ pub enum IrValidationError {
         gap_s: f64,
         max_s: f64,
     },
+    #[error("duplicate act id '{act_id}'")]
+    DuplicateActId { act_id: String },
+    #[error("duplicate beat id '{beat_id}'")]
+    DuplicateBeatId { beat_id: String },
+    #[error("beat '{beat_id}' span [{beat_start}, {beat_end}) exceeds parent act '{act_id}' [{act_start}, {act_end})")]
+    BeatOutsideAct {
+        beat_id: String,
+        act_id: String,
+        beat_start: usize,
+        beat_end: usize,
+        act_start: usize,
+        act_end: usize,
+    },
+    #[error("act '{act_id}' turning_point_s={turning_point_s:.2}s outside [{act_start_s:.2}s, {act_end_s:.2}s]")]
+    TurningPointOutOfAct {
+        act_id: String,
+        turning_point_s: f64,
+        act_start_s: f64,
+        act_end_s: f64,
+    },
+    #[error("pattern interrupt interval {gap_s:.2}s at beat '{beat_id}' is shorter than min {min_s:.2}s")]
+    PatternInterruptHyperactive {
+        beat_id: String,
+        gap_s: f64,
+        min_s: f64,
+    },
+    #[error("beat '{beat_id}' crosses 180-degree axis without motivation")]
+    UnmotivatedAxisCrossing { beat_id: String },
+    #[error("beat '{beat_id}' shifts camera angle by {delta_deg:.1} deg (< 30 deg) without intentional jump cut")]
+    AccidentalJumpCut { beat_id: String, delta_deg: f32 },
+    #[error("timeline must define at least one beat when require_beats is enabled")]
+    EmptyBeats,
 }
 
 fn rescaled_span(range: TimeRange, fps: u32) -> (usize, usize) {
@@ -173,12 +279,16 @@ impl DirectorTimeline {
             return Err(errors);
         }
 
-        let mut act_ids = HashSet::with_capacity(self.acts.len());
+        let mut act_spans: HashMap<&str, (usize, usize)> = HashMap::with_capacity(self.acts.len());
         let mut expected_start = 0usize;
         let mut prev_act_id: Option<&str> = None;
 
         for act in &self.acts {
-            act_ids.insert(act.id.as_str());
+            if act_spans.contains_key(act.id.as_str()) {
+                errors.push(IrValidationError::DuplicateActId {
+                    act_id: act.id.clone(),
+                });
+            }
             if act.value_shift.start_charge == act.value_shift.end_charge {
                 errors.push(IrValidationError::NarrativeNonevent {
                     act_id: act.id.clone(),
@@ -201,6 +311,21 @@ impl DirectorTimeline {
                 });
                 continue;
             }
+            act_spans.entry(act.id.as_str()).or_insert((start, end));
+
+            let act_start_s = start as f64 / f64::from(self.fps);
+            let act_end_s = end as f64 / f64::from(self.fps);
+            if act.value_shift.turning_point_s < act_start_s - 1e-6
+                || act.value_shift.turning_point_s > act_end_s + 1e-6
+            {
+                errors.push(IrValidationError::TurningPointOutOfAct {
+                    act_id: act.id.clone(),
+                    turning_point_s: act.value_shift.turning_point_s,
+                    act_start_s,
+                    act_end_s,
+                });
+            }
+
             if start < expected_start {
                 errors.push(IrValidationError::ActOverlap {
                     prev_act_id: prev_act_id.unwrap_or("").to_string(),
@@ -217,6 +342,10 @@ impl DirectorTimeline {
             prev_act_id = Some(act.id.as_str());
         }
 
+        if limits.require_beats && self.beats.is_empty() {
+            errors.push(IrValidationError::EmptyBeats);
+        }
+
         let total_s = expected_start as f64 / f64::from(self.fps);
         let mut sorted_beats: Vec<(&EditorialBeat, usize, usize)> = self
             .beats
@@ -228,11 +357,36 @@ impl DirectorTimeline {
             .collect();
         sorted_beats.sort_by_key(|&(_, s, e)| (s, e));
 
+        let mut seen_beat_ids = HashSet::with_capacity(self.beats.len());
         let mut last_interrupt_s = 0.0_f64;
+        let mut prev_interrupt_s: Option<f64> = None;
         let mut prev_beat_end = 0usize;
         let mut prev_beat_id: Option<&str> = None;
+        let mut prev_beat_ref: Option<&EditorialBeat> = None;
+
         for &(beat, start, end) in &sorted_beats {
-            if !act_ids.contains(beat.act_id.as_str()) {
+            if !seen_beat_ids.insert(beat.id.as_str()) {
+                errors.push(IrValidationError::DuplicateBeatId {
+                    beat_id: beat.id.clone(),
+                });
+            }
+            if let Some(&(act_start, act_end)) = act_spans.get(beat.act_id.as_str()) {
+                if beat.range.start.rate > 0
+                    && beat.range.duration.rate > 0
+                    && beat.range.start.value >= 0
+                    && beat.range.duration.value > 0
+                    && (start < act_start || end > act_end)
+                {
+                    errors.push(IrValidationError::BeatOutsideAct {
+                        beat_id: beat.id.clone(),
+                        act_id: beat.act_id.clone(),
+                        beat_start: start,
+                        beat_end: end,
+                        act_start,
+                        act_end,
+                    });
+                }
+            } else {
                 errors.push(IrValidationError::UnknownActReference {
                     beat_id: beat.id.clone(),
                     act_id: beat.act_id.clone(),
@@ -291,6 +445,40 @@ impl DirectorTimeline {
                 });
             }
 
+            if let (Some(prev), Some(curr_g)) = (prev_beat_ref, &beat.edit_grammar)
+                && prev.world == beat.world
+                && let Some(prev_g) = &prev.edit_grammar
+            {
+                if let (Some(a_side), Some(b_side)) = (prev_g.axis_side, curr_g.axis_side)
+                    && matches!(
+                        (a_side, b_side),
+                        (AxisSide::Left, AxisSide::Right) | (AxisSide::Right, AxisSide::Left)
+                    )
+                    && !curr_g.axis_cross_motivated
+                {
+                    errors.push(IrValidationError::UnmotivatedAxisCrossing {
+                        beat_id: beat.id.clone(),
+                    });
+                }
+                if let (Some(a_deg), Some(b_deg)) = (prev_g.camera_angle_deg, curr_g.camera_angle_deg) {
+                    let delta = (b_deg - a_deg).abs();
+                    let same_shot_size = prev_g.shot_size.is_none()
+                        || curr_g.shot_size.is_none()
+                        || prev_g.shot_size == curr_g.shot_size;
+                    let intentional = matches!(
+                        curr_g.cut_in,
+                        Some(CutKind::JumpIntentional | CutKind::Cutaway | CutKind::CrossCut)
+                    );
+                    if same_shot_size && !intentional && delta < 30.0 {
+                        errors.push(IrValidationError::AccidentalJumpCut {
+                            beat_id: beat.id.clone(),
+                            delta_deg: delta,
+                        });
+                    }
+                }
+            }
+            prev_beat_ref = Some(beat);
+
             let start_s = start as f64 / f64::from(self.fps);
             let kind = beat.pattern_interrupt_kind.trim();
             if !kind.is_empty() && kind != "none" {
@@ -302,7 +490,18 @@ impl DirectorTimeline {
                         max_s: limits.max_interval_s,
                     });
                 }
+                if let Some(prev_s) = prev_interrupt_s {
+                    let interval = start_s - prev_s;
+                    if limits.min_interval_s > 0.0 && interval < limits.min_interval_s - 1e-6 {
+                        errors.push(IrValidationError::PatternInterruptHyperactive {
+                            beat_id: beat.id.clone(),
+                            gap_s: interval,
+                            min_s: limits.min_interval_s,
+                        });
+                    }
+                }
                 last_interrupt_s = start_s;
+                prev_interrupt_s = Some(start_s);
             }
         }
 
@@ -326,6 +525,13 @@ impl DirectorTimeline {
 
     pub fn compile(&self) -> Result<CompiledTimeline, Vec<IrValidationError>> {
         CompiledTimeline::from_timeline(self)
+    }
+
+    pub fn compile_with_limits(
+        &self,
+        limits: CadenceLimits,
+    ) -> Result<CompiledTimeline, Vec<IrValidationError>> {
+        CompiledTimeline::from_timeline_with_limits(self, limits)
     }
 }
 
@@ -355,6 +561,8 @@ mod tests {
                         information_gap: "Why do planes bend north?".to_string(),
                     },
                     transition_out: "camera_swoosh".to_string(),
+                    causality: None,
+                    color_script_palette: None,
                 },
                 SpineAct {
                     id: "act2".to_string(),
@@ -368,6 +576,8 @@ mod tests {
                         information_gap: "Mercator hides the straight geodesic".to_string(),
                     },
                     transition_out: "none".to_string(),
+                    causality: None,
+                    color_script_palette: None,
                 },
             ],
             beats: vec![
@@ -384,6 +594,7 @@ mod tests {
                     narration_anchor_word: Some("planes".to_string()),
                     transition_out: "camera_swoosh".to_string(),
                     frozen: false,
+                    edit_grammar: None,
                 },
                 EditorialBeat {
                     id: "b2".to_string(),
@@ -398,6 +609,7 @@ mod tests {
                     narration_anchor_word: Some("globe".to_string()),
                     transition_out: "none".to_string(),
                     frozen: false,
+                    edit_grammar: None,
                 },
             ],
         }
@@ -467,5 +679,77 @@ mod tests {
             errs.iter().any(|e| matches!(e, IrValidationError::BeatOverlap { beat_id, .. } if beat_id == "b2")),
             "expected BeatOverlap, got: {errs:?}"
         );
+    }
+
+    #[test]
+    fn enforces_min_interval_duplicate_ids_beat_bounds_and_axis_rules() {
+        let mut dup = sample_valid_timeline();
+        dup.acts[1].id = "act1".to_string();
+        dup.beats[1].id = "b1".to_string();
+        let errs = dup.validate().unwrap_err();
+        assert!(errs.iter().any(|e| matches!(e, IrValidationError::DuplicateActId { act_id } if act_id == "act1")));
+        assert!(errs.iter().any(|e| matches!(e, IrValidationError::DuplicateBeatId { beat_id } if beat_id == "b1")));
+
+        let mut oob = sample_valid_timeline();
+        oob.beats[0].range.duration = RationalTime::new(61, 30).unwrap();
+        oob.beats[1].range.start = RationalTime::new(61, 30).unwrap();
+        oob.beats[1].range.duration = RationalTime::new(59, 30).unwrap();
+        oob.acts[0].value_shift.turning_point_s = 2.5;
+        let errs = oob.validate().unwrap_err();
+        assert!(errs.iter().any(|e| matches!(e, IrValidationError::BeatOutsideAct { beat_id, .. } if beat_id == "b1")));
+        assert!(errs.iter().any(|e| matches!(e, IrValidationError::TurningPointOutOfAct { act_id, .. } if act_id == "act1")));
+
+        let mut hyper = sample_valid_timeline();
+        hyper.beats[0].range.duration = RationalTime::new(12, 30).unwrap();
+        hyper.beats.insert(1, EditorialBeat {
+            id: "b1b".to_string(),
+            act_id: "act1".to_string(),
+            range: TimeRange { start: RationalTime::new(12, 30).unwrap(), duration: RationalTime::new(48, 30).unwrap() },
+            world: "satellite".to_string(),
+            camera_regime: "hold".to_string(),
+            pattern_interrupt_kind: "hard_cut".to_string(),
+            visual_anticipation_lead_f: -3,
+            audio_prelap_f: -3,
+            focal_labels_max: 1,
+            narration_anchor_word: None,
+            transition_out: "none".to_string(),
+            frozen: false,
+            edit_grammar: Some(EditGrammar {
+                cut_in: Some(CutKind::Hard),
+                audio_postlap_f: 0,
+                shot_size: Some(ShotSize::Ms),
+                camera_angle_deg: Some(15.0),
+                axis_side: Some(AxisSide::Right),
+                axis_cross_motivated: false,
+                eye_trace_xy: Some((0.5, 0.5)),
+                hold_breath_f: 6,
+                energy: Some(0.6),
+            }),
+        });
+        hyper.beats[0].edit_grammar = Some(EditGrammar {
+            cut_in: None,
+            audio_postlap_f: 0,
+            shot_size: Some(ShotSize::Ms),
+            camera_angle_deg: Some(5.0),
+            axis_side: Some(AxisSide::Left),
+            axis_cross_motivated: false,
+            eye_trace_xy: Some((0.5, 0.5)),
+            hold_breath_f: 6,
+            energy: Some(0.4),
+        });
+        let errs = hyper.validate().unwrap_err();
+        assert!(errs.iter().any(|e| matches!(e, IrValidationError::PatternInterruptHyperactive { beat_id, .. } if beat_id == "b1b")));
+        assert!(errs.iter().any(|e| matches!(e, IrValidationError::UnmotivatedAxisCrossing { beat_id, .. } if beat_id == "b1b")));
+        assert!(errs.iter().any(|e| matches!(e, IrValidationError::AccidentalJumpCut { beat_id, .. } if beat_id == "b1b")));
+    }
+
+    #[test]
+    fn v1_ir_json_deserializes_with_default_grammar_and_custom_limits() {
+        let v1_json = r#"{"episode_id":"ep1","brand":"studio","fps":30,"width":1920,"height":1080,"acts":[{"id":"a1","range":{"start":{"value":0,"rate":30},"duration":{"value":90,"rate":30}},"world":"w1","value_shift":{"story_value":"v","start_charge":"negative","end_charge":"positive","turning_point_s":1.0,"information_gap":"g"},"transition_out":"none"}],"beats":[{"id":"b1","act_id":"a1","range":{"start":{"value":0,"rate":30},"duration":{"value":90,"rate":30}},"world":"w1","camera_regime":"hold","pattern_interrupt_kind":"cut","visual_anticipation_lead_f":0,"audio_prelap_f":0,"focal_labels_max":1,"narration_anchor_word":null,"transition_out":"none"}]}"#;
+        let tl: DirectorTimeline = serde_json::from_str(v1_json).unwrap();
+        assert!(tl.acts[0].causality.is_none());
+        assert!(tl.beats[0].edit_grammar.is_none());
+        let compiled = CompiledTimeline::from_timeline_with_limits(&tl, CadenceLimits::default()).unwrap();
+        assert_eq!(compiled.total_frames(), 90);
     }
 }
