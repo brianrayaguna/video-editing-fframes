@@ -1,4 +1,4 @@
-//! Studio mastering, broadcast delivery, and DaVinci Resolve ProRes encoder presets.
+//! Studio mastering, broadcast delivery, and `DaVinci` Resolve `ProRes` encoder presets.
 //!
 //! All video presets explicitly set `YuvMatrix::Bt709` (never relying on `fframes`'s `Bt601`
 //! default), and audio presets default to 48 kHz studio sample rate.
@@ -60,9 +60,9 @@ impl RenderPass {
 /// Studio archive & platform delivery codec presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeliveryCodec {
-    /// Apple ProRes 422 HQ 10-bit 4:2:2 intra-frame `.mov` archive/grading master.
+    /// Apple `ProRes` 422 HQ 10-bit 4:2:2 intra-frame `.mov` archive/grading master.
     ProRes422Hq,
-    /// Apple ProRes 4444 10-bit 4:4:4 + 16-bit Straight Alpha `.mov` overlay master.
+    /// Apple `ProRes` 4444 10-bit 4:4:4 + 16-bit Straight Alpha `.mov` overlay master.
     ProRes4444Alpha,
     /// H.264 High Profile 8-bit 4:2:0 closed-GOP `.mp4` delivery master.
     H264High,
@@ -147,7 +147,7 @@ pub fn encoder_options_for_codec(codec: DeliveryCodec, fps: usize) -> EncoderOpt
             color_matrix: YuvMatrix::Bt709,
             gop_size: closed_gop,
             codec_params: Some(H265_MAIN10_PARAMS),
-            tag: Some(MKTAG!('h', 'v', 'c', '1') as isize),
+            tag: Some(MKTAG!('h', 'v', 'c', '1')),
             ..Default::default()
         },
         DeliveryCodec::Av1 => EncoderOptions {

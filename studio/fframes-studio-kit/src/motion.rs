@@ -2,6 +2,7 @@
 //! cubic Bezier path animation/morphing, and stroke draw-on helpers.
 
 use fframes::animation::Easing;
+use std::fmt::Write as _;
 
 /// Critically damped spring ($\zeta \approx 1.0$, zero bounce) for typography, opacity, and cameras.
 pub const SPRING_CRITICAL: Easing = Easing::Spring {
@@ -119,10 +120,11 @@ pub fn morph_cubic_chains(a: &[BezierCubic2D], b: &[BezierCubic2D], t: f32) -> S
     );
     for i in 1..n {
         let seg = a[i].lerp(b[i], u);
-        out.push_str(&format!(
+        let _ = write!(
+            out,
             " C {:.2} {:.2}, {:.2} {:.2}, {:.2} {:.2}",
             seg.p1.0, seg.p1.1, seg.p2.0, seg.p2.1, seg.p3.0, seg.p3.1
-        ));
+        );
     }
     out
 }
