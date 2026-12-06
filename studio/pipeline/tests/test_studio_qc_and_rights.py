@@ -86,5 +86,62 @@ class BrandProfileAndVoiceBroadcastTests(unittest.TestCase):
         self.assertEqual(anchors[0]["word_frame"], int(round(0.48 * 30)))
 
 
+class StudioQcTests(unittest.TestCase):
+    def test_studio_qc_clean_clip_strobe_pse_hazard_perceptual_and_scopes(self) -> None:
+        import subprocess
+        from studio.pipeline import studio_qc
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            clean_mp4 = td_path / "clean.mp4"
+            # Generate 2s 30fps BT.709 clip with moving gradient + -14 LUFS-ish 48kHz audio
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=2.0",
+                    "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2.0,volume=-11dB",
+                    "-vf", "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", "60",
+                    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                    str(clean_mp4),
+                ],
+                check=True,
+            )
+
+            scopes_dir = td_path / "scopes"
+            report = studio_qc.run_studio_qc(
+                clean_mp4,
+                audio_profile="social_youtube",
+                reference_mp4=clean_mp4,
+                render_scopes_dir=scopes_dir,
+            )
+            self.assertEqual(report["pse"]["violations"], [], report["pse"])
+            self.assertTrue(report["container_color"]["color_ok"], report["container_color"])
+            self.assertTrue(report["container_color"]["cfr_ok"], report["container_color"])
+            self.assertEqual(report["container_color"]["audio_sample_rate"], 48000)
+            self.assertGreaterEqual(report["perceptual"]["ssim"], 0.999)
+            self.assertIsInstance(report["perceptual"]["vmaf_available"], bool)
+            self.assertTrue((scopes_dir / "scopes.png").exists())
+            self.assertGreater((scopes_dir / "scopes.png").stat().st_size, 1024)
+
+            # Generate 2s 30fps 10Hz full-screen strobe hazard (black/white alternating every 1-2 frames)
+            strobe_mp4 = td_path / "strobe.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=c=white:s=160x90:r=30:d=2.0,geq=lum='if(mod(N,2),255,0)':cb=128:cr=128",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    str(strobe_mp4),
+                ],
+                check=True,
+            )
+            pse = studio_qc.check_pse_flashes(strobe_mp4, fps=30.0)
+            self.assertTrue(
+                any(v["rule"] == "PSE_LUMINANCE_FLASH_VIOLATION" for v in pse["violations"]),
+                pse,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
