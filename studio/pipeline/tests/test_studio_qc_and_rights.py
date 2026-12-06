@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Unit and integration tests for brand_profile, broadcast voice_align, studio_qc, rights_audit, critic & orchestrator."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+
+class BrandProfileAndVoiceBroadcastTests(unittest.TestCase):
+    def test_brand_profile_resolves_studio_default_and_geoverum(self) -> None:
+        from studio.pipeline.brand_profile import load_brand_profile
+
+        default_prof = load_brand_profile("studio-default", repo_root=REPO_ROOT)
+        self.assertEqual(default_prof.brand_id, "studio-default")
+        self.assertIsNone(default_prof.analysis_dir)
+        self.assertEqual(default_prof.loudness_profile, "social_youtube")
+
+        geo_prof = load_brand_profile("geoverum", repo_root=REPO_ROOT)
+        self.assertEqual(geo_prof.brand_id, "geoverum")
+        self.assertIsNotNone(geo_prof.tokens_dir)
+        self.assertTrue((geo_prof.tokens_dir / "motion.tokens.json").exists())
+        self.assertEqual(geo_prof.loudness_profile, "geoverum")
+
+    def test_broadcast_subtitle_qc_cps_lines_gap_sdh_and_shot_snap(self) -> None:
+        from studio.pipeline import voice_align
+
+        bad_cues = [
+            {
+                "start": 0.0,
+                "end": 0.5,
+                "text": "This line is way too long to read within half a second flat",
+            },
+            {
+                "start": 0.51,  # < 2 frames gap at 30 fps (0.066s)
+                "end": 3.0,
+                "text": "Line one\nLine two\nLine three",
+            },
+        ]
+        qc = voice_align.evaluate_broadcast_subtitle_qc(bad_cues, fps=30, max_cps=20.0)
+        rules = {f["rule"] for f in qc["findings"]}
+        self.assertIn("subtitle_reading_speed_cps", rules)
+        self.assertIn("subtitle_max_lines", rules)
+        self.assertIn("subtitle_max_chars_per_line", rules)
+        self.assertIn("subtitle_min_frame_gap", rules)
+
+        sdh_cues = [
+            {"start": 0.0, "end": 2.0, "text": "[thunder rumbles]\nWe cross the strait"},
+            {"start": 2.2, "end": 4.2, "text": "(engine roars)\nHold the heading"},
+        ]
+        sdh_qc = voice_align.evaluate_broadcast_subtitle_qc(sdh_cues, fps=30, max_cps=20.0, preserve_sdh=True)
+        self.assertEqual(sdh_qc["status"], "PASS", sdh_qc)
+
+        # Shot change at frame 60 (2.0s): cue starting at frame 56 (4f before cut -> <=7f red zone) snaps forward to cut 60
+        cues_to_snap = [
+            {"start": round(56 / 30.0, 4), "end": round(90 / 30.0, 4), "text": "Snap forward"},
+        ]
+        snapped = voice_align.snap_cues_to_shot_changes(cues_to_snap, cut_frames=[60], fps=30)
+        self.assertEqual(int(round(snapped[0]["start"] * 30)), 60)
+        self.assertGreater(snapped[0]["end"], snapped[0]["start"])
+
+    def test_voice_align_flags_one_word_cue_and_matches_multiword_keywords(self) -> None:
+        from studio.pipeline import voice_align
+
+        words = [
+            {"text": "Across", "start": 0.0, "end": 0.22},
+            {"text": "the", "start": 0.25, "end": 0.42},
+            {"text": "Red", "start": 0.48, "end": 0.72},
+            {"text": "Sea", "start": 0.75, "end": 1.05},
+            {"text": "shipping", "start": 1.35, "end": 1.72},
+            {"text": "corridor", "start": 1.75, "end": 2.05},
+        ]
+        one_word_cues = [{"start": 0.0, "end": 0.22, "words": [words[0]]}]
+        qc = voice_align.evaluate_voice_qc(one_word_cues, words, brand="studio-default")
+        self.assertTrue(any(f["rule"] == "phrase_word_count" for f in qc["findings"]), qc)
+
+        anchors = voice_align.build_keyword_anchors(words, keywords=["red sea"], fps=30, visual_lead_f=-3, audio_prelap_f=-3.5)
+        self.assertEqual(len(anchors), 1)
+        self.assertEqual(anchors[0]["word_frame"], int(round(0.48 * 30)))
+
+
+if __name__ == "__main__":
+    unittest.main()

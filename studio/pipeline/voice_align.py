@@ -20,6 +20,11 @@ from pathlib import Path
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from studio.pipeline.brand_profile import load_brand_profile
+
 DEFAULT_TOKENS_DIR = REPO_ROOT / "brands" / "geoverum" / "tokens"
 
 _CLEAN_TOKEN_RE = re.compile(r"[^a-z0-9]+")
@@ -305,15 +310,33 @@ def _max_zero_breath_stretch_s(words: list[dict], breath_gap_s: float = 0.25) ->
     return round(max_stretch, 3)
 
 
+def _resolve_wpm_bounds(tokens_dir: Path | None, brand: str) -> tuple[float, float]:
+    prof = load_brand_profile(brand)
+    t_dir = tokens_dir if tokens_dir is not None else prof.tokens_dir
+    if t_dir is not None and (t_dir / "motion.tokens.json").exists():
+        motion = json.loads((t_dir / "motion.tokens.json").read_text(encoding="utf-8"))
+        brand_root = motion.get(prof.brand_id) or next(
+            (v for k, v in motion.items() if isinstance(v, dict) and "motion" in v),
+            None,
+        )
+        if isinstance(brand_root, dict):
+            sub_tok = brand_root.get("motion", {}).get("subtitle_editorial", {})
+            if "narration_wpm_target" in sub_tok:
+                wpm_target = float(sub_tok["narration_wpm_target"]["$value"])
+                return (wpm_target - 13.0, wpm_target + 23.0)
+    return prof.wpm_range
+
+
 def evaluate_voice_qc(
     cues: list[dict],
     words: list[dict],
-    tokens_dir: Path = DEFAULT_TOKENS_DIR,
+    tokens_dir: Path | None = None,
+    *,
+    brand: str = "geoverum",
+    min_words: int = 2,
+    max_words: int = 5,
 ) -> dict:
-    motion = json.loads((tokens_dir / "motion.tokens.json").read_text(encoding="utf-8"))
-    sub_tok = motion["geoverum"]["motion"]["subtitle_editorial"]
-    wpm_target = float(sub_tok["narration_wpm_target"]["$value"])
-    wpm_min, wpm_max = wpm_target - 13.0, wpm_target + 23.0  # [179.0, 215.0]
+    wpm_min, wpm_max = _resolve_wpm_bounds(tokens_dir, brand)
 
     findings: list[dict] = []
     if not words:
@@ -338,7 +361,7 @@ def evaluate_voice_qc(
         findings.append({
             "rule": "narration_wpm_range",
             "severity": "high",
-            "detail": f"Narration rate {wpm:.1f} WPM outside Geoverum target [{wpm_min:.0f}, {wpm_max:.0f}] WPM.",
+            "detail": f"Narration rate {wpm:.1f} WPM outside target [{wpm_min:.0f}, {wpm_max:.0f}] WPM.",
         })
 
     cue_lengths: list[int] = []
@@ -346,17 +369,23 @@ def evaluate_voice_qc(
         c_words = cue.get("words", [])
         if isinstance(c_words, list) and c_words:
             cue_lengths.append(len(c_words))
-            if len(c_words) < 1 or len(c_words) > 5:
+            if len(c_words) < min_words or len(c_words) > max_words:
                 findings.append({
                     "rule": "phrase_word_count",
                     "severity": "medium",
-                    "detail": f"Cue {idx} has {len(c_words)} words (expected 2-5 words).",
+                    "detail": f"Cue {idx} has {len(c_words)} words (expected {min_words}-{max_words} words).",
                 })
             last_txt = str(c_words[-1].get("text", "")).strip()
         else:
             txt = str(cue.get("text", "")).strip()
             parts = txt.split()
             cue_lengths.append(len(parts))
+            if len(parts) < min_words or len(parts) > max_words:
+                findings.append({
+                    "rule": "phrase_word_count",
+                    "severity": "medium",
+                    "detail": f"Cue {idx} has {len(parts)} words (expected {min_words}-{max_words} words).",
+                })
             last_txt = parts[-1] if parts else ""
 
         if last_txt.endswith(".") and not last_txt.endswith("..."):
@@ -384,6 +413,155 @@ def evaluate_voice_qc(
     }
 
 
+def _cue_text(cue: dict) -> str:
+    if isinstance(cue.get("text"), str):
+        return cue["text"]
+    words = cue.get("words", [])
+    if isinstance(words, list):
+        return " ".join(str(w.get("text", "")).strip() for w in words if str(w.get("text", "")).strip())
+    return ""
+
+
+def evaluate_broadcast_subtitle_qc(
+    cues: list[dict],
+    *,
+    fps: int = 30,
+    max_cps: float = 20.0,
+    max_lines: int = 2,
+    max_chars_per_line: int = 42,
+    cut_frames: list[int] | None = None,
+    preserve_sdh: bool = True,
+) -> dict:
+    """Validate subtitles against Netflix Timed Text Style Guide rules (CPS, 2-line cap, gaps, shot cuts, SDH)."""
+    findings: list[dict] = []
+    min_dur_s = 20.0 / 24.0
+    max_dur_s = 7.0
+    min_gap_f = 2
+    cuts = sorted(int(c) for c in (cut_frames or []))
+
+    prev_end_f: int | None = None
+    max_observed_cps = 0.0
+    for idx, cue in enumerate(cues):
+        start_s = float(cue.get("start", 0.0))
+        end_s = float(cue.get("end", start_s))
+        dur_s = max(end_s - start_s, 1e-4)
+        text = _cue_text(cue).strip()
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()] or ([text] if text else [])
+
+        if len(lines) > max_lines:
+            findings.append({
+                "rule": "subtitle_max_lines",
+                "severity": "high",
+                "detail": f"Cue {idx} has {len(lines)} lines (max {max_lines}).",
+            })
+        for li, line in enumerate(lines):
+            if len(line) > max_chars_per_line:
+                findings.append({
+                    "rule": "subtitle_max_chars_per_line",
+                    "severity": "medium",
+                    "detail": f"Cue {idx} line {li} has {len(line)} chars (max {max_chars_per_line}).",
+                })
+
+        # Count readable characters (preserve SDH cues like [music] / (engine roars) without false rejection)
+        readable_chars = sum(len(ln) for ln in lines)
+        cps = readable_chars / dur_s
+        max_observed_cps = max(max_observed_cps, cps)
+        if cps > max_cps + 1e-6:
+            findings.append({
+                "rule": "subtitle_reading_speed_cps",
+                "severity": "high",
+                "detail": f"Cue {idx} reading speed {cps:.1f} CPS exceeds {max_cps:.1f} CPS.",
+            })
+
+        if dur_s < min_dur_s - 1e-3 or dur_s > max_dur_s + 1e-3:
+            findings.append({
+                "rule": "subtitle_duration_bounds",
+                "severity": "medium",
+                "detail": f"Cue {idx} duration {dur_s:.2f}s outside [{min_dur_s:.2f}s, {max_dur_s:.1f}s].",
+            })
+
+        start_f = int(round(start_s * fps))
+        end_f = int(round(end_s * fps))
+        if prev_end_f is not None and (start_f - prev_end_f) < min_gap_f:
+            findings.append({
+                "rule": "subtitle_min_frame_gap",
+                "severity": "medium",
+                "detail": f"Cue {idx} gap {start_f - prev_end_f}f from prior cue (< {min_gap_f}f minimum).",
+            })
+        prev_end_f = end_f
+
+        for cut in cuts:
+            # Red zone: cue starts 1..7 frames before a cut or ends 1..7 frames after a cut
+            if 0 < (cut - start_f) <= 7 or 0 < (end_f - cut) <= 7:
+                findings.append({
+                    "rule": "subtitle_shot_change_crossing",
+                    "severity": "medium",
+                    "detail": f"Cue {idx} [{start_f}..{end_f}] falls in 1..7f red zone around cut frame {cut}.",
+                })
+                break
+
+        if not preserve_sdh and (text.startswith("[") or text.startswith("(")):
+            findings.append({
+                "rule": "subtitle_sdh_unexpected",
+                "severity": "low",
+                "detail": f"Cue {idx} contains SDH tag while preserve_sdh=False.",
+            })
+
+    return {
+        "status": "FAIL" if findings else "PASS",
+        "cue_count": len(cues),
+        "max_cps": round(max_observed_cps, 2),
+        "findings": findings,
+    }
+
+
+def snap_cues_to_shot_changes(
+    cues: list[dict],
+    cut_frames: list[int],
+    fps: int = 30,
+) -> list[dict]:
+    """Snap subtitle cue boundaries out of Netflix 1..7f shot-change red zones safely (never inverting start/end)."""
+    cuts = sorted(int(c) for c in cut_frames)
+    if not cuts or fps <= 0:
+        return [dict(c) for c in cues]
+
+    snapped: list[dict] = []
+    min_gap_f = 2
+    for idx, cue in enumerate(cues):
+        item = dict(cue)
+        start_f = int(round(float(item.get("start", 0.0)) * fps))
+        end_f = int(round(float(item.get("end", 0.0)) * fps))
+        if end_f <= start_f:
+            end_f = start_f + 1
+
+        for cut in cuts:
+            # In-time just before cut: red zone 1..7f -> snap forward to cut; green zone 8..11f -> pull to cut-12
+            delta_in = cut - start_f
+            if 0 < delta_in <= 7 and cut < end_f:
+                start_f = cut
+            elif 8 <= delta_in <= 11:
+                start_f = max(0, cut - 12)
+
+            # Out-time just after cut: red zone 1..7f -> snap back to cut-2; green zone 8..11f -> extend to cut+12
+            delta_out = end_f - cut
+            if 0 < delta_out <= 7 and (cut - min_gap_f) > start_f:
+                end_f = cut - min_gap_f
+            elif 8 <= delta_out <= 11:
+                end_f = cut + 12
+
+        if snapped:
+            prev_end_f = int(round(float(snapped[-1]["end"]) * fps))
+            if start_f < prev_end_f + min_gap_f:
+                start_f = prev_end_f + min_gap_f
+        if end_f <= start_f:
+            end_f = start_f + 1
+
+        item["start"] = round(start_f / float(fps), 4)
+        item["end"] = round(end_f / float(fps), 4)
+        snapped.append(item)
+    return snapped
+
+
 def build_keyword_anchors(
     words: list[dict],
     keywords: list[str],
@@ -391,29 +569,39 @@ def build_keyword_anchors(
     visual_lead_f: int = -3,
     audio_prelap_f: float = -3.5,
 ) -> list[dict]:
-    """Map target narration keywords to frame indices with anticipation lead and whoosh pre-lap."""
-    targets = {_CLEAN_TOKEN_RE.sub("", kw.lower()) for kw in keywords if kw.strip()}
-    if not targets:
+    """Map single-word or multi-word narration keywords to frame indices with anticipation lead and pre-lap."""
+    parsed_targets: list[tuple[str, list[str]]] = []
+    for raw_kw in keywords:
+        parts = [_CLEAN_TOKEN_RE.sub("", p.lower()) for p in raw_kw.strip().split()]
+        parts = [p for p in parts if p]
+        if parts:
+            parsed_targets.append((" ".join(parts), parts))
+    if not parsed_targets:
         return []
 
+    norm_words = [_CLEAN_TOKEN_RE.sub("", str(w["text"]).lower()) for w in words]
     anchors: list[dict] = []
     matched: set[str] = set()
-    for w in words:
-        norm = _CLEAN_TOKEN_RE.sub("", str(w["text"]).lower())
-        if norm in targets and norm not in matched:
-            start_s = float(w["start"])
-            word_frame = int(round(start_s * fps))
-            vis_frame = max(0, word_frame + int(visual_lead_f))
-            aud_frame = max(0, int(math.floor(word_frame + float(audio_prelap_f))))
-            anchors.append({
-                "keyword": norm,
-                "word_text": str(w["text"]),
-                "word_start_s": round(start_s, 4),
-                "word_frame": word_frame,
-                "visual_lead_frame": vis_frame,
-                "audio_prelap_frame": aud_frame,
-            })
-            matched.add(norm)
+    for i, w in enumerate(words):
+        for label, seq in parsed_targets:
+            if label in matched:
+                continue
+            seq_len = len(seq)
+            if i + seq_len <= len(norm_words) and norm_words[i : i + seq_len] == seq:
+                start_s = float(w["start"])
+                word_frame = int(round(start_s * fps))
+                vis_frame = max(0, word_frame + int(visual_lead_f))
+                aud_frame = max(0, int(math.floor(word_frame + float(audio_prelap_f))))
+                matched_text = " ".join(str(words[i + k]["text"]) for k in range(seq_len))
+                anchors.append({
+                    "keyword": label,
+                    "word_text": matched_text,
+                    "word_start_s": round(start_s, 4),
+                    "word_frame": word_frame,
+                    "visual_lead_frame": vis_frame,
+                    "audio_prelap_frame": aud_frame,
+                })
+                matched.add(label)
     return anchors
 
 
@@ -433,6 +621,7 @@ def _run_external_aligner(aligner_cmd: str, audio_path: Path) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate word timestamps and build fframes-strict captions.json.")
     parser.add_argument("--words-json", type=Path, default=None, help="Pre-aligned word-timestamp JSON")
+    parser.add_argument("--subtitle", type=Path, default=None, help="Input .vtt, .srt, or JSON subtitle file")
     parser.add_argument("--audio", type=Path, default=None, help="Audio file (used with --aligner-cmd)")
     parser.add_argument(
         "--aligner-cmd",
@@ -440,9 +629,13 @@ def main() -> int:
         default=None,
         help="Optional external aligner command template with {audio} and {out} placeholders",
     )
-    parser.add_argument("--keywords", type=str, default="", help="Comma-separated anchor keywords")
-    parser.add_argument("--tokens", type=Path, default=DEFAULT_TOKENS_DIR, help="Brand tokens directory")
+    parser.add_argument("--keywords", type=str, default="", help="Comma-separated anchor keywords/phrases")
+    parser.add_argument("--brand", type=str, default="geoverum", help="Brand profile id (or 'studio-default')")
+    parser.add_argument("--tokens", type=Path, default=None, help="Optional override tokens directory")
     parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--broadcast-mode", action="store_true", help="Run Netflix Timed Text CPS/2-line/shot-snap QC")
+    parser.add_argument("--cut-frames", type=Path, default=None, help="Optional JSON list of cut frame indices")
+    parser.add_argument("--max-cps", type=float, default=20.0, help="Max reading speed CPS in broadcast mode")
     parser.add_argument("--out-captions", type=Path, default=None, help="Output path for fframes-strict captions.json")
     parser.add_argument("--out-anchors", type=Path, default=None, help="Output path for keyword_anchors.json")
     parser.add_argument("--out-qc", type=Path, default=None, help="Output path for voice_qc.json")
@@ -451,21 +644,46 @@ def main() -> int:
 
     if args.words_json is not None:
         words = normalize_word_timestamps(json.loads(args.words_json.read_text(encoding="utf-8")))
+    elif args.subtitle is not None:
+        words = parse_subtitle_with_cues(args.subtitle)["words"]
     elif args.aligner_cmd and args.audio:
         words = _run_external_aligner(args.aligner_cmd, args.audio)
     else:
-        parser.error("Provide --words-json <path> or both --audio and --aligner-cmd")
+        parser.error("Provide --words-json <path>, --subtitle <path>, or both --audio and --aligner-cmd")
 
-    motion = json.loads((args.tokens / "motion.tokens.json").read_text(encoding="utf-8"))
-    audio_tok = json.loads((args.tokens / "audio.tokens.json").read_text(encoding="utf-8"))
-    vis_lead = int(motion["geoverum"]["motion"]["visual_anticipation_lead_frames"]["$value"])
-    aud_prelap = float(audio_tok["geoverum"]["audio"]["av_sync"]["transition_prelap_frames"]["$value"])
+    profile = load_brand_profile(args.brand)
+    tokens_dir = args.tokens if args.tokens is not None else profile.tokens_dir
+    vis_lead = profile.visual_lead_f
+    aud_prelap = profile.audio_prelap_f
+    if tokens_dir is not None and (tokens_dir / "motion.tokens.json").exists():
+        motion = json.loads((tokens_dir / "motion.tokens.json").read_text(encoding="utf-8"))
+        brand_root = motion.get(profile.brand_id)
+        if isinstance(brand_root, dict):
+            vis_lead = int(brand_root["motion"]["visual_anticipation_lead_frames"]["$value"])
+    if tokens_dir is not None and (tokens_dir / "audio.tokens.json").exists():
+        audio_tok = json.loads((tokens_dir / "audio.tokens.json").read_text(encoding="utf-8"))
+        brand_root = audio_tok.get(profile.brand_id)
+        if isinstance(brand_root, dict):
+            aud_prelap = float(brand_root["audio"]["av_sync"]["transition_prelap_frames"]["$value"])
 
     doc = build_fframes_captions_document(
         words,
         strip_trailing_period=not args.keep_trailing_period,
     )
-    qc = evaluate_voice_qc(doc["cues"], words, tokens_dir=args.tokens)
+    cuts = json.loads(args.cut_frames.read_text(encoding="utf-8")) if args.cut_frames else []
+    if args.broadcast_mode and cuts:
+        doc["cues"] = snap_cues_to_shot_changes(doc["cues"], cuts, fps=args.fps)
+
+    qc = evaluate_voice_qc(doc["cues"], words, tokens_dir=tokens_dir, brand=args.brand)
+    if args.broadcast_mode:
+        b_qc = evaluate_broadcast_subtitle_qc(
+            doc["cues"], fps=args.fps, max_cps=args.max_cps, cut_frames=cuts
+        )
+        qc["broadcast_qc"] = b_qc
+        if b_qc["status"] != "PASS":
+            qc["findings"].extend(b_qc["findings"])
+            qc["status"] = "FAIL"
+
     kw_list = [k.strip() for k in args.keywords.split(",") if k.strip()]
     anchors = build_keyword_anchors(words, kw_list, fps=args.fps, visual_lead_f=vis_lead, audio_prelap_f=aud_prelap)
 
