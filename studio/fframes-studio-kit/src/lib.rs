@@ -5,6 +5,9 @@
 pub mod camera;
 pub mod delivery;
 pub mod drone3d;
+pub mod layout;
+pub mod motion;
+pub mod transitions;
 
 /// Fast, deterministic, zero-allocation 64-bit SplitMix64 PRNG for seeded procedural effects and SFX variation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
