@@ -2,7 +2,8 @@
 
 use fframes_director::{
     AudioStemSpec, CompileError, CompiledTimeline, DirectorTimeline, MediaAssetSpec,
-    OtioExportConfig, OtioPathMode, SplitGranularity, build_otio_timeline, validate_otio_config,
+    OtioExportConfig, OtioPathMode, SplitGranularity, StudioBlueprint, build_otio_timeline,
+    compile_blueprint_to_ir, validate_otio_config,
 };
 use std::collections::BTreeMap;
 use std::env;
@@ -15,6 +16,7 @@ fn print_usage() {
         "Usage:\n  \
          fframes-director validate <director_ir.json>\n  \
          fframes-director inspect <director_ir.json> [--json]\n  \
+         fframes-director from-spec <studio_blueprint.json> --out <director_ir.json>\n  \
          fframes-director export-otio <director_ir.json> --out <output.otio> [options]\n\n\
          export-otio options:\n  \
            --split-by act|beat               Cut granularity for video tracks (default: act)\n  \
@@ -51,6 +53,73 @@ fn absolutize_if_file_url(path: &str, mode: OtioPathMode) -> String {
         Ok(cwd) => cwd.join(p).to_string_lossy().into_owned(),
         Err(_) => path.to_string(),
     }
+}
+
+fn run_from_spec(raw: &str, opts: &[String]) -> ExitCode {
+    let mut out_path: Option<String> = None;
+    let mut i = 0;
+    while i < opts.len() {
+        match opts[i].as_str() {
+            "--out" => match next_arg(opts, &mut i, "--out") {
+                Ok(v) => out_path = Some(v.to_string()),
+                Err(msg) => {
+                    eprintln!("error: {msg}");
+                    return ExitCode::from(2);
+                }
+            },
+            "--validate" => {}
+            other => {
+                eprintln!("error: unknown option '{other}'");
+                return ExitCode::from(2);
+            }
+        }
+        i += 1;
+    }
+    let Some(out_path) = out_path else {
+        eprintln!("error: --out <director_ir.json> is required");
+        return ExitCode::from(2);
+    };
+    let bp: StudioBlueprint = match serde_json::from_str(raw) {
+        Ok(b) => b,
+        Err(err) => {
+            eprintln!("error parsing StudioBlueprint JSON: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let ir = match compile_blueprint_to_ir(&bp) {
+        Ok(t) => t,
+        Err(err) => {
+            eprintln!("blueprint compilation failed: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let json = match serde_json::to_string_pretty(&ir) {
+        Ok(s) => s,
+        Err(err) => {
+            eprintln!("failed to serialize DirectorTimeline JSON: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Some(parent) = Path::new(&out_path).parent()
+        && !parent.as_os_str().is_empty()
+        && let Err(err) = fs::create_dir_all(parent)
+    {
+        eprintln!("failed to create directory {}: {err}", parent.display());
+        return ExitCode::FAILURE;
+    }
+    if let Err(err) = fs::write(&out_path, format!("{json}\n")) {
+        eprintln!("failed to write {out_path}: {err}");
+        return ExitCode::FAILURE;
+    }
+    let summary = serde_json::json!({
+        "status": "PASS",
+        "out": out_path,
+        "episode_id": ir.episode_id,
+        "acts": ir.acts.len(),
+        "beats": ir.beats.len(),
+    });
+    println!("{summary}");
+    ExitCode::SUCCESS
 }
 
 fn run_export_otio(raw: &str, opts: &[String]) -> ExitCode {
@@ -324,6 +393,7 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        "from-spec" => run_from_spec(&raw, &args[2..]),
         "export-otio" => run_export_otio(&raw, &args[2..]),
         _ => {
             print_usage();

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fframes.local/studio/schemas/studio_blueprint.schema.json",
+  "title": "Brand-Neutral Studio Pre-Production Blueprint",
+  "type": "object",
+  "required": [
+    "episode_id",
+    "title",
+    "brand",
+    "fps",
+    "width",
+    "height",
+    "styleframes",
+    "color_script",
+    "motion_language",
+    "av_script",
+    "acts",
+    "beats"
+  ],
+  "properties": {
+    "episode_id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "brand": { "type": "string", "minLength": 1 },
+    "fps": { "type": "integer", "minimum": 1 },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "styleframes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["id", "act_id", "description"],
+        "properties": {
+          "id": { "type": "string" },
+          "act_id": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "color_script": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["act_id", "palette", "primary_hex", "accent_hex"],
+        "properties": {
+          "act_id": { "type": "string" },
+          "palette": { "type": "string" },
+          "primary_hex": { "type": "string" },
+          "accent_hex": { "type": "string" }
+        }
+      }
+    },
+    "motion_language": {
+      "type": "object",
+      "required": ["entrance_ease", "exit_ease", "spring_damping_ratio", "camera_rules"],
+      "properties": {
+        "entrance_ease": { "type": "string" },
+        "exit_ease": { "type": "string" },
+        "spring_damping_ratio": { "type": "number", "minimum": 0.3, "maximum": 2.0 },
+        "camera_rules": { "type": "string" }
+      }
+    },
+    "av_script": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["beat_id", "audio", "visual"],
+        "properties": {
+          "beat_id": { "type": "string" },
+          "audio": { "type": "string", "minLength": 1 },
+          "visual": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "asset_manifest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "path", "license"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string" },
+          "path": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      }
+    },
+    "acts": { "type": "array", "minItems": 1 },
+    "beats": { "type": "array" }
+  }
+}

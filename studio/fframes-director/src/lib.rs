@@ -1,13 +1,18 @@
 //! Brand-neutral timeline Intermediate Representation (IR) and deterministic runtime for `fframes`.
 
+pub mod blueprint;
 pub mod ir;
 pub mod otio;
 pub mod rational_time;
 pub mod runtime;
 
+pub use blueprint::{
+    AssetEntry, AvScriptRow, BlueprintAct, BlueprintBeat, BlueprintError, ColorScriptBand,
+    MotionLanguageSpec, StudioBlueprint, StyleframeSpec, compile_blueprint_to_ir,
+};
 pub use ir::{
-    CadenceLimits, DirectorTimeline, EditorialBeat, IrValidationError, NarrativeValueShift,
-    SpineAct, StoryCharge,
+    AxisSide, CadenceLimits, CausalityLink, CutKind, DirectorTimeline, EditGrammar, EditorialBeat,
+    IrValidationError, NarrativeValueShift, ShotSize, SpineAct, StoryCharge,
 };
 pub use otio::{
     AudioStemSpec, MediaAssetSpec, OtioExportConfig, OtioExportError, OtioMarkerColor,
