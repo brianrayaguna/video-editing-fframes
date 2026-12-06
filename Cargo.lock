@@ -1132,6 +1132,7 @@ name = "fframes-geoverum-kit"
 version = "0.1.0"
 dependencies = [
  "fframes",
+ "fframes-studio-kit",
  "fframes_native_player",
  "fframes_skia_renderer",
  "image",
@@ -1171,6 +1172,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.100",
+]
+
+[[package]]
+name = "fframes-studio-kit"
+version = "0.1.0"
+dependencies = [
+ "fframes",
+ "fframes_skia_renderer",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
