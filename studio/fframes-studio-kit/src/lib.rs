@@ -9,6 +9,7 @@ pub mod delivery;
 pub mod drone3d;
 pub mod layout;
 pub mod motion;
+pub mod shaders;
 pub mod transitions;
 pub mod typography;
 
