@@ -5,7 +5,9 @@
 
 use fframes::{Frame, Shader, ShaderUniforms, media::ImageData};
 
+pub mod color_grade;
 pub mod post_fx;
+pub mod procedural_sksl;
 
 /// Bundled compile-once [`Shader`] and per-frame [`ShaderUniforms`] ready for `.draw(frame)`.
 #[derive(Debug, Clone)]
