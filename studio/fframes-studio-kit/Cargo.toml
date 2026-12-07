@@ -1,0 +1,29 @@
+[package]
+name = "fframes-studio-kit"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = []
+three_d = ["fframes/3d", "fframes/wgpu"]
+skia_tests = ["dep:fframes_skia_renderer"]
+
+[dependencies]
+fframes = { workspace = true, features = ["compile-time-svgtree"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+fframes_skia_renderer = { workspace = true, features = ["metal"], optional = true }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+fframes_skia_renderer = { workspace = true, features = ["vulkan"], optional = true }
+
+[lib]
+name = "fframes_studio_kit"
+path = "src/lib.rs"
+doctest = false
+
+[lints]
+workspace = true

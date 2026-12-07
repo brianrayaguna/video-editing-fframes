@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fframes.local/studio/schemas/rights_manifest.schema.json",
+  "title": "Episode Rights, Licensing, Provenance & Fact-Check Manifest",
+  "type": "object",
+  "required": [
+    "episode_id",
+    "chain_of_title_owner",
+    "pii_and_trademark_cleared",
+    "fonts",
+    "music",
+    "archival_media",
+    "cartographic_datasets",
+    "fact_checks"
+  ],
+  "properties": {
+    "episode_id": { "type": "string", "minLength": 1 },
+    "chain_of_title_owner": { "type": "string", "minLength": 1 },
+    "pii_and_trademark_cleared": { "type": "boolean" },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["family", "license"],
+        "properties": {
+          "family": { "type": "string", "minLength": 1 },
+          "license": { "type": "string", "minLength": 1 },
+          "commercial_receipt": { "type": "string" }
+        }
+      }
+    },
+    "music": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "provider", "sync_cleared", "master_cleared", "content_id_status"],
+        "properties": {
+          "title": { "type": "string" },
+          "provider": { "type": "string" },
+          "sync_cleared": { "type": "boolean" },
+          "master_cleared": { "type": "boolean" },
+          "content_id_status": { "enum": ["cleared", "whitelisted", "royalty_free", "uncleared", "pending"] }
+        }
+      }
+    },
+    "archival_media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset", "license_type", "attribution"],
+        "properties": {
+          "asset": { "type": "string" },
+          "license_type": { "enum": ["public_domain", "creative_commons", "fair_use", "licensed", "unknown"] },
+          "attribution": { "type": "string" }
+        }
+      }
+    },
+    "cartographic_datasets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["dataset_id", "credit_on_screen"],
+        "properties": {
+          "dataset_id": { "type": "string" },
+          "credit_on_screen": { "type": "string" }
+        }
+      }
+    },
+    "fact_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source_url", "verified"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source_url": { "type": "string" },
+          "verified": { "type": "boolean" },
+          "geopolitical_borders_verified": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

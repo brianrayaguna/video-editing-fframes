@@ -1,0 +1,146 @@
+{
+  "version": 8,
+  "name": "Editorial Paper",
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#e4dfd3"
+      }
+    },
+    {
+      "id": "landcover-wood",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "filter": ["in", ["get", "class"], ["literal", ["wood", "forest", "grass"]]],
+      "paint": {
+        "fill-color": "#d4dcc9",
+        "fill-opacity": 0.55
+      }
+    },
+    {
+      "id": "landcover-sand-ice",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "filter": ["in", ["get", "class"], ["literal", ["sand", "ice"]]],
+      "paint": {
+        "fill-color": ["match", ["get", "class"], "ice", "#eef2f4", "#e8dec6"],
+        "fill-opacity": 0.7
+      }
+    },
+    {
+      "id": "landuse-urban",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landuse",
+      "filter": ["in", ["get", "class"], ["literal", ["residential", "commercial", "industrial"]]],
+      "paint": {
+        "fill-color": "#d7d1c4",
+        "fill-opacity": 0.5
+      }
+    },
+    {
+      "id": "water-fill",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#1c4a5c"
+      }
+    },
+    {
+      "id": "water-coastline-edge",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "paint": {
+        "line-color": "#123442",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.8, 8, 1.4, 12, 2.0],
+        "line-opacity": 0.85
+      }
+    },
+    {
+      "id": "waterway-rivers",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "waterway",
+      "paint": {
+        "line-color": "#2b6378",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 10, 1.4, 14, 2.6],
+        "line-opacity": 0.72
+      }
+    },
+    {
+      "id": "roads-secondary",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 8,
+      "filter": ["in", ["get", "class"], ["literal", ["secondary", "tertiary", "minor"]]],
+      "paint": {
+        "line-color": "#c9c1b0",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.4, 13, 1.4],
+        "line-opacity": 0.65
+      }
+    },
+    {
+      "id": "roads-major",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 6,
+      "filter": ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
+      "paint": {
+        "line-color": "#b88a56",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 10, 1.5, 14, 3.0],
+        "line-opacity": 0.78
+      }
+    },
+    {
+      "id": "buildings-footprint",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "building",
+      "minzoom": 13,
+      "paint": {
+        "fill-color": "#c7bfb0",
+        "fill-opacity": 0.7
+      }
+    },
+    {
+      "id": "boundary-admin-state",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "boundary",
+      "minzoom": 4,
+      "filter": ["all", ["==", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
+      "paint": {
+        "line-color": "#7b7466",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.6, 10, 1.2],
+        "line-dasharray": [3, 2],
+        "line-opacity": 0.65
+      }
+    },
+    {
+      "id": "boundary-admin-country",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "boundary",
+      "filter": ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
+      "paint": {
+        "line-color": "#3d382f",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.9, 6, 1.8, 10, 2.6],
+        "line-opacity": 0.9
+      }
+    }
+  ]
+}

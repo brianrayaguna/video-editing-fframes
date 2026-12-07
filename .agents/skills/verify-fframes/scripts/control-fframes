@@ -1,0 +1,897 @@
+#!/usr/bin/env python3
+"""Isolated verification control harness for video-editing-fframes.
+
+Manages per-run disposable scratch workspaces, shadow Brand registries,
+seeded fixtures, structured proof capture, and safe teardown that preserves
+proof artifacts in a separate evidence directory.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+from typing import Any
+
+SCRIPT_PATH = Path(__file__).resolve()
+REPO_ROOT = SCRIPT_PATH.parents[4]
+STATE_FILE_NAME = "state.json"
+RUN_PREFIX = "fframes-verify-"
+EVIDENCE_PREFIX = "fframes-verify-evidence-"
+SLUG_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$")
+
+
+def _utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _validate_slug(value: str, label: str) -> str:
+    if not SLUG_RE.match(value):
+        raise ValueError(f"Invalid {label} {value!r}: expected ^[a-zA-Z0-9][a-zA-Z0-9_-]{{0,47}}$")
+    return value
+
+
+def _run_dir_for(run_id: str) -> Path:
+    return Path("/tmp") / f"{RUN_PREFIX}{run_id}"
+
+
+def _default_evidence_dir_for(run_id: str) -> Path:
+    return Path("/tmp") / f"{EVIDENCE_PREFIX}{run_id}"
+
+
+def _git_head(repo_root: Path) -> str:
+    proc = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return proc.stdout.strip() if proc.returncode == 0 else "unknown"
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _load_state(run_id: str) -> dict[str, Any]:
+    _validate_slug(run_id, "run-id")
+    state_path = _run_dir_for(run_id) / STATE_FILE_NAME
+    if not state_path.is_file():
+        raise FileNotFoundError(
+            f"No verification run state found at {state_path}. Run `control-fframes launch --run-id {run_id}` first."
+        )
+    return json.loads(state_path.read_text(encoding="utf-8"))
+
+
+def _save_state(state: dict[str, Any]) -> None:
+    state_path = Path(state["run_dir"]) / STATE_FILE_NAME
+    state_path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _build_workspace_clis(repo_root: Path) -> dict[str, Any]:
+    cmd = ["cargo", "build", "-p", "fframes-director", "-p", "cargo-fframes", "--offline"]
+    proc = subprocess.run(cmd, cwd=str(repo_root), capture_output=True, text=True, check=False)
+    used_offline = True
+    if proc.returncode != 0:
+        used_offline = False
+        cmd = ["cargo", "build", "-p", "fframes-director", "-p", "cargo-fframes"]
+        proc = subprocess.run(cmd, cwd=str(repo_root), capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"Failed to build workspace CLI binaries ({' '.join(cmd)}):\n{proc.stderr.strip()}"
+        )
+    return {
+        "offline": used_offline,
+        "fframes_director": str(repo_root / "target" / "debug" / "fframes-director"),
+        "cargo_fframes": str(repo_root / "target" / "debug" / "cargo-fframes"),
+    }
+
+
+def _make_blueprint(
+    episode_id: str,
+    *,
+    brand: str = "verify-atlas",
+    dominant_hex: str = "#1B4D3E",
+    accent_hex: str = "#F59E0B",
+    palette_family: str = "emerald-ochre",
+    visual_treatment: str = "clean-vector-relief",
+    hook_mechanic: str = "split-comparison",
+    pacing_archetype: str = "measured-explainer",
+    structural_motif: str = "corridor-zoom",
+    rationale: str | None = None,
+    styleframe_count: int = 3,
+) -> dict[str, Any]:
+    styleframes = [
+        {"id": "sf1", "act_id": "act1", "description": "Opening coastal elevation overview"},
+        {"id": "sf2", "act_id": "act2", "description": "Cross-section pressure diagram"},
+        {"id": "sf3", "act_id": "act2", "description": "Closing balanced map thesis"},
+    ][:styleframe_count]
+
+    payload: dict[str, Any] = {
+        "episode_id": episode_id,
+        "title": "Verification Sample Episode",
+        "brand": brand,
+        "fps": 30,
+        "width": 1080,
+        "height": 1920,
+        "visual_signature": {
+            "dominant_hex": dominant_hex,
+            "accent_hex": accent_hex,
+            "palette_family": palette_family,
+            "visual_treatment": visual_treatment,
+            "hook_mechanic": hook_mechanic,
+            "pacing_archetype": pacing_archetype,
+            "structural_motif": structural_motif,
+        },
+        "styleframes": styleframes,
+        "color_script": [
+            {
+                "act_id": "act1",
+                "palette": palette_family,
+                "primary_hex": dominant_hex,
+                "accent_hex": accent_hex,
+            },
+            {
+                "act_id": "act2",
+                "palette": "warm_slate",
+                "primary_hex": "#233044",
+                "accent_hex": "#FACC15",
+            },
+        ],
+        "motion_language": {
+            "entrance_ease": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "exit_ease": "cubic-bezier(0.3, 0, 0.8, 0.15)",
+            "spring_damping_ratio": 0.85,
+            "camera_rules": "Avoid linear pans; ease into every hold.",
+        },
+        "av_script": [
+            {
+                "beat_id": "b1",
+                "audio": "Two coastlines share a strait yet experience opposite tides.",
+                "visual": "Wide relief camera push onto the strait with clean distance bracket.",
+            },
+            {
+                "beat_id": "b2",
+                "audio": "Subsurface sill geometry redirects the deeper current northward.",
+                "visual": "Cross-section diagram animating flow arrows and depth callouts.",
+            },
+        ],
+        "acts": [
+            {
+                "id": "act1",
+                "start_s": 0.0,
+                "end_s": 2.0,
+                "world": "satellite_atlas",
+                "causality": "setup",
+                "value_shift": {
+                    "story_value": "mystery_to_curiosity",
+                    "start_charge": "negative",
+                    "end_charge": "positive",
+                    "turning_point_s": 1.1,
+                    "information_gap": "Why do neighboring coasts diverge?",
+                },
+                "transition_out": "cross_dissolve",
+            },
+            {
+                "id": "act2",
+                "start_s": 2.0,
+                "end_s": 4.0,
+                "world": "engineering_blueprint",
+                "causality": "therefore",
+                "value_shift": {
+                    "story_value": "curiosity_to_clarity",
+                    "start_charge": "positive",
+                    "end_charge": "negative",
+                    "turning_point_s": 3.1,
+                    "information_gap": "The underwater ridge deflects cold flow.",
+                },
+                "transition_out": "none",
+            },
+        ],
+        "beats": [
+            {
+                "id": "b1",
+                "act_id": "act1",
+                "start_s": 0.0,
+                "end_s": 2.0,
+                "world": "satellite_atlas",
+                "camera_regime": "slow_drift",
+                "pattern_interrupt_kind": "camera_push",
+                "visual_anticipation_lead_f": -3,
+                "audio_prelap_f": -4,
+                "focal_labels_max": 2,
+                "transition_out": "cross_dissolve",
+            },
+            {
+                "id": "b2",
+                "act_id": "act2",
+                "start_s": 2.0,
+                "end_s": 4.0,
+                "world": "engineering_blueprint",
+                "camera_regime": "hold",
+                "pattern_interrupt_kind": "cutaway",
+                "visual_anticipation_lead_f": -3,
+                "audio_prelap_f": -4,
+                "focal_labels_max": 2,
+                "transition_out": "none",
+            },
+        ],
+    }
+    if rationale is not None:
+        payload["visual_variety_rationale"] = rationale
+    return payload
+
+
+def _make_natural_words(count: int = 36, wpm: float = 175.0) -> list[dict[str, Any]]:
+    vocab = [
+        "Across", "the", "narrow", "strait", "deep", "cold", "currents", "climb", "over", "the", "ridge", "slowly",
+        "while", "warmer", "surface", "waters", "drift", "eastward", "past", "both", "coastal", "harbors", "every", "night",
+        "shaping", "local", "weather", "shipping", "lanes", "and", "tidal", "ranges", "along", "the", "whole", "basin",
+    ]
+    base_dur = 60.0 / wpm
+    pattern = [0.72, 1.18, 0.88, 1.32, 0.90]
+    words: list[dict[str, Any]] = []
+    t = 0.0
+    for i in range(count):
+        dur = round(base_dur * pattern[i % len(pattern)] * 0.86, 4)
+        gap = 0.32 if (i > 0 and i % 12 == 0) else 0.04
+        start = round(t + gap, 4)
+        end = round(start + dur, 4)
+        words.append({"text": vocab[i % len(vocab)], "start": start, "end": end})
+        t = end
+    return words
+
+
+def _seed_shadow_and_fixtures(repo_root: Path, run_dir: Path) -> dict[str, str]:
+    shadow_root = run_dir / "shadow_root"
+    fixtures_dir = run_dir / "fixtures"
+    tmp_dir = run_dir / "tmp"
+    work_dir = run_dir / "work"
+    for d in (shadow_root, fixtures_dir, tmp_dir, work_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # Seed shadow Brand via the real brand.py CLI
+    init_proc = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "studio" / "pipeline" / "brand.py"),
+            "init",
+            "verify-atlas",
+            "--display-name",
+            "Verify Atlas",
+            "--aspect",
+            "9:16",
+            "--width",
+            "1080",
+            "--height",
+            "1920",
+            "--fps",
+            "30",
+            "--loudness-profile",
+            "social_youtube",
+            "--repo-root",
+            str(shadow_root),
+        ],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if init_proc.returncode != 0:
+        raise RuntimeError(f"Failed seeding shadow brand: {init_proc.stderr.strip()}")
+
+    # Seed 1 historical episode in verify-atlas Visual Ledger via visual_ledger.py
+    seed_entry = {
+        "episode_id": "verify-ep001-baseline",
+        "released_at": "2026-12-01",
+        "dominant_hex": "#1B2A4A",
+        "accent_hex": "#E84A27",
+        "palette_family": "navy-vermilion",
+        "visual_treatment": "3d-bathymetry-dark",
+        "hook_mechanic": "zoom-reveal",
+        "pacing_archetype": "brisk-explainer",
+        "structural_motif": "map-journey",
+    }
+    seed_entry_path = fixtures_dir / "ledger_entry_seed.json"
+    seed_entry_path.write_text(json.dumps(seed_entry, indent=2) + "\n", encoding="utf-8")
+
+    rec_proc = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "studio" / "pipeline" / "visual_ledger.py"),
+            "record",
+            "--brand",
+            "verify-atlas",
+            "--entry-json",
+            str(seed_entry_path),
+            "--repo-root",
+            str(shadow_root),
+        ],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if rec_proc.returncode != 0:
+        raise RuntimeError(f"Failed seeding shadow ledger: {rec_proc.stderr.strip()}")
+
+    # Blueprints: distinct (PASS), echo (ADVISORY), acknowledged (ACKNOWLEDGED), invalid (FAIL)
+    bp_valid = fixtures_dir / "episode_blueprint_valid.json"
+    bp_valid.write_text(
+        json.dumps(_make_blueprint("verify-ep002-coastal-shift"), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    bp_echo = fixtures_dir / "episode_blueprint_echo.json"
+    bp_echo.write_text(
+        json.dumps(
+            _make_blueprint(
+                "verify-ep002-echo",
+                dominant_hex="#1B2A4A",
+                accent_hex="#E84A27",
+                palette_family="navy-vermilion",
+                visual_treatment="3d-bathymetry-dark",
+                hook_mechanic="zoom-reveal",
+                pacing_archetype="brisk-explainer",
+                structural_motif="map-journey",
+            ),
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    bp_ack = fixtures_dir / "episode_blueprint_acknowledged.json"
+    bp_ack.write_text(
+        json.dumps(
+            _make_blueprint(
+                "verify-ep002-ack",
+                dominant_hex="#1B2A4A",
+                accent_hex="#E84A27",
+                palette_family="navy-vermilion",
+                visual_treatment="3d-bathymetry-dark",
+                hook_mechanic="zoom-reveal",
+                pacing_archetype="brisk-explainer",
+                structural_motif="map-journey",
+                rationale="Direct Part 2 continuation reusing the same coastal map visual world.",
+            ),
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    bp_invalid = fixtures_dir / "episode_blueprint_invalid.json"
+    bp_invalid.write_text(
+        json.dumps(_make_blueprint("verify-ep002-invalid", styleframe_count=2), indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    # New ledger entry for record verification
+    ledger_new = fixtures_dir / "ledger_entry_new.json"
+    ledger_new.write_text(
+        json.dumps(
+            {
+                "episode_id": "verify-ep002-coastal-shift",
+                "released_at": "2026-12-07",
+                "dominant_hex": "#1B4D3E",
+                "accent_hex": "#F59E0B",
+                "palette_family": "emerald-ochre",
+                "visual_treatment": "clean-vector-relief",
+                "hook_mechanic": "split-comparison",
+                "pacing_archetype": "measured-explainer",
+                "structural_motif": "corridor-zoom",
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    # Natural vs uniform word timing fixtures
+    words_natural = fixtures_dir / "words_natural.json"
+    words_natural.write_text(json.dumps(_make_natural_words(), indent=2) + "\n", encoding="utf-8")
+
+    words_uniform = fixtures_dir / "words_uniform.json"
+    words_uniform.write_text(
+        json.dumps(
+            [
+                {"text": f"word{i}", "start": round(i * 0.30, 4), "end": round((i + 1) * 0.30, 4)}
+                for i in range(10)
+            ],
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    # Valid vs invalid rights manifests referencing real assets/fonts/MANIFEST.json & assets/maps/CREDITS.json
+    rights_valid = fixtures_dir / "rights_manifest_valid.json"
+    rights_valid.write_text(
+        json.dumps(
+            {
+                "episode_id": "verify-ep002-coastal-shift",
+                "chain_of_title_owner": "Verification Studio",
+                "pii_and_trademark_cleared": True,
+                "fonts": [{"family": "DM Sans", "license": "SIL OFL 1.1"}],
+                "music": [
+                    {
+                        "title": "Synthetic Verification Tone",
+                        "provider": "In-House",
+                        "sync_cleared": True,
+                        "master_cleared": True,
+                        "content_id_status": "royalty_free",
+                    }
+                ],
+                "archival_media": [
+                    {
+                        "asset": "public_domain_chart.png",
+                        "license_type": "public_domain",
+                        "attribution": "NOAA Historic Coast Survey (Public Domain)",
+                    }
+                ],
+                "cartographic_datasets": [
+                    {
+                        "dataset_id": "natural-earth-10m-vector",
+                        "credit_on_screen": "Map data: Natural Earth",
+                    }
+                ],
+                "fact_checks": [
+                    {
+                        "claim": "Strait depth influences subsurface exchange.",
+                        "source_url": "https://www.naturalearthdata.com/",
+                        "verified": True,
+                        "geopolitical_borders_verified": True,
+                    }
+                ],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    rights_invalid = fixtures_dir / "rights_manifest_invalid.json"
+    rights_invalid.write_text(
+        json.dumps(
+            {
+                "episode_id": "verify-ep002-invalid-rights",
+                "chain_of_title_owner": "Verification Studio",
+                "pii_and_trademark_cleared": False,
+                "fonts": [{"family": "Unregistered Commercial Font", "license": "Proprietary"}],
+                "music": [],
+                "archival_media": [],
+                "cartographic_datasets": [],
+                "fact_checks": [],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    # Synthetic 4.0s 1080x1920 @ 30fps BT.709 clip with 48kHz ~-14 LUFS stereo audio (matches blueprint & verify-atlas)
+    sample_mp4 = fixtures_dir / "sample_bt709_9x16.mp4"
+    ff_proc = subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "gradients=size=1800x1920:rate=30:duration=4.0:c0=#1B4D3E:c1=#233044:x0=0:y0=0:x1=1800:y1=1920:speed=0",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=48000:duration=4.0,pan=stereo|c0=c0|c1=c0,volume=+5dB",
+            "-vf",
+            "drawgrid=w=96:h=96:t=6:c=#E0C088@0.35,crop=1080:1920:x='6*n':y='0',setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-pix_fmt",
+            "yuv420p",
+            "-g",
+            "60",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            "-color_range",
+            "tv",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "48000",
+            str(sample_mp4),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if ff_proc.returncode != 0:
+        raise RuntimeError(f"Failed generating sample_bt709_9x16.mp4: {ff_proc.stderr.strip()}")
+
+    return {
+        "shadow_root": str(shadow_root),
+        "fixtures_dir": str(fixtures_dir),
+        "tmp_dir": str(tmp_dir),
+        "work_dir": str(work_dir),
+        "blueprint_valid": str(bp_valid),
+        "blueprint_echo": str(bp_echo),
+        "blueprint_acknowledged": str(bp_ack),
+        "blueprint_invalid": str(bp_invalid),
+        "ledger_entry_new": str(ledger_new),
+        "words_natural": str(words_natural),
+        "words_uniform": str(words_uniform),
+        "rights_valid": str(rights_valid),
+        "rights_invalid": str(rights_invalid),
+        "sample_mp4": str(sample_mp4),
+    }
+
+
+def _cmd_launch(args: argparse.Namespace) -> int:
+    run_id = args.run_id or f"run-{uuid.uuid4().hex[:8]}"
+    _validate_slug(run_id, "run-id")
+    run_dir = _run_dir_for(run_id)
+    evidence_dir = Path(args.evidence_dir).resolve() if args.evidence_dir else _default_evidence_dir_for(run_id)
+
+    if run_dir.exists():
+        raise RuntimeError(
+            f"Run directory {run_dir} already exists. Use a fresh --run-id or run cleanup first."
+        )
+    if evidence_dir == run_dir or run_dir in evidence_dir.parents:
+        raise RuntimeError(
+            f"evidence_dir ({evidence_dir}) must live outside run_dir ({run_dir}) so cleanup never removes proof artifacts."
+        )
+
+    build_info: dict[str, Any]
+    if args.skip_build:
+        build_info = {
+            "offline": None,
+            "fframes_director": str(REPO_ROOT / "target" / "debug" / "fframes-director"),
+            "cargo_fframes": str(REPO_ROOT / "target" / "debug" / "cargo-fframes"),
+        }
+    else:
+        build_info = _build_workspace_clis(REPO_ROOT)
+
+    run_dir.mkdir(parents=True, exist_ok=False)
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    paths = _seed_shadow_and_fixtures(REPO_ROOT, run_dir)
+
+    state: dict[str, Any] = {
+        "run_id": run_id,
+        "created_at": _utc_now(),
+        "repo_root": str(REPO_ROOT),
+        "git_head": _git_head(REPO_ROOT),
+        "run_dir": str(run_dir),
+        "evidence_dir": str(evidence_dir),
+        "binaries": build_info,
+        "paths": paths,
+        "owned_binaries": [],
+    }
+    _save_state(state)
+    print(json.dumps({"status": "READY", **state}, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    state = _load_state(args.run_id)
+    checks: list[dict[str, Any]] = []
+    ok = True
+
+    def record(name: str, passed: bool, detail: Any) -> None:
+        nonlocal ok
+        if not passed:
+            ok = False
+        checks.append({"check": name, "ok": passed, "detail": detail})
+
+    current_head = _git_head(REPO_ROOT)
+    record(
+        "git_head_matches",
+        current_head == state["git_head"],
+        {"expected": state["git_head"], "actual": current_head},
+    )
+
+    for key in ("fframes_director", "cargo_fframes"):
+        bin_path = Path(state["binaries"][key])
+        exists_exec = bin_path.is_file() and os.access(bin_path, os.X_OK)
+        record(f"binary_{key}", exists_exec, str(bin_path))
+
+    for tool in ("python3", "ffmpeg", "ffprobe", "cargo"):
+        resolved = shutil.which(tool)
+        version_line = None
+        if resolved:
+            vp = subprocess.run([resolved, "--version" if tool in ("python3", "cargo") else "-version"], capture_output=True, text=True, check=False)
+            version_line = (vp.stdout or vp.stderr).splitlines()[0] if (vp.stdout or vp.stderr) else ""
+        record(f"tool_{tool}", resolved is not None, {"path": resolved, "version": version_line})
+
+    shadow_root = Path(state["paths"]["shadow_root"])
+    shadow_brand = shadow_root / "brands" / "verify-atlas" / "brand.json"
+    record(
+        "shadow_brand_isolated",
+        shadow_brand.is_file() and shadow_root.resolve() != REPO_ROOT.resolve(),
+        str(shadow_brand),
+    )
+
+    sample_mp4 = Path(state["paths"]["sample_mp4"])
+    record("seeded_sample_mp4", sample_mp4.is_file() and sample_mp4.stat().st_size > 1024, str(sample_mp4))
+
+    run_dir = Path(state["run_dir"]).resolve()
+    evidence_dir = Path(state["evidence_dir"]).resolve()
+    separate = evidence_dir != run_dir and run_dir not in evidence_dir.parents and evidence_dir.is_dir()
+    record("evidence_dir_separate", separate, str(evidence_dir))
+
+    report = {
+        "ok": ok,
+        "run_id": state["run_id"],
+        "repo_root": state["repo_root"],
+        "run_dir": state["run_dir"],
+        "evidence_dir": state["evidence_dir"],
+        "checks": checks,
+    }
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if ok else 1
+
+
+def _cmd_env(args: argparse.Namespace) -> int:
+    state = _load_state(args.run_id)
+    mapping = {
+        "FFRAMES_VERIFY_RUN_ID": state["run_id"],
+        "FFRAMES_REPO": state["repo_root"],
+        "FFRAMES_RUN_DIR": state["run_dir"],
+        "FFRAMES_SHADOW_ROOT": state["paths"]["shadow_root"],
+        "FFRAMES_FIXTURES": state["paths"]["fixtures_dir"],
+        "FFRAMES_WORK_DIR": state["paths"]["work_dir"],
+        "FFRAMES_EVIDENCE_DIR": state["evidence_dir"],
+        "FFRAMES_DIRECTOR": state["binaries"]["fframes_director"],
+        "CARGO_FFRAMES": state["binaries"]["cargo_fframes"],
+    }
+    if args.json:
+        print(json.dumps(mapping, indent=2, ensure_ascii=False))
+    else:
+        for k, v in mapping.items():
+            print(f"{k}={v}")
+    return 0
+
+
+def _copy_artifact(evidence_dir: Path, feature: str, src: Path, dest_name: str | None = None) -> dict[str, Any]:
+    if not src.exists():
+        raise FileNotFoundError(f"Artifact source not found: {src}")
+    feat_dir = evidence_dir / feature
+    feat_dir.mkdir(parents=True, exist_ok=True)
+    target_name = dest_name or src.name
+    dest = feat_dir / target_name
+    if src.is_dir():
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(src, dest)
+        entry = {
+            "recorded_at": _utc_now(),
+            "feature": feature,
+            "kind": "directory",
+            "src": str(src),
+            "path": str(dest),
+            "files": sorted(str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_file()),
+        }
+    else:
+        shutil.copy2(src, dest)
+        entry = {
+            "recorded_at": _utc_now(),
+            "feature": feature,
+            "kind": "file",
+            "src": str(src),
+            "path": str(dest),
+            "bytes": dest.stat().st_size,
+            "sha256": _sha256_file(dest),
+        }
+    manifest = feat_dir / "artifacts.jsonl"
+    with manifest.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return entry
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    state = _load_state(args.run_id)
+    feature = _validate_slug(args.feature, "feature")
+    step = _validate_slug(args.step, "step")
+    cmd = list(args.cmd)
+    if cmd and cmd[0] == "--":
+        cmd = cmd[1:]
+    if not cmd:
+        raise ValueError("Provide a command to run after `--`.")
+
+    env = os.environ.copy()
+    env["TMPDIR"] = state["paths"]["tmp_dir"]
+    env["FFRAMES_VERIFY_RUN_ID"] = state["run_id"]
+    env["FFRAMES_REPO"] = state["repo_root"]
+    env["FFRAMES_RUN_DIR"] = state["run_dir"]
+    env["FFRAMES_SHADOW_ROOT"] = state["paths"]["shadow_root"]
+    env["FFRAMES_FIXTURES"] = state["paths"]["fixtures_dir"]
+    env["FFRAMES_WORK_DIR"] = state["paths"]["work_dir"]
+    env["FFRAMES_EVIDENCE_DIR"] = state["evidence_dir"]
+
+    cwd = Path(args.cwd) if args.cwd else Path(state["repo_root"])
+    proc = subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True, text=True, check=False)
+
+    evidence_dir = Path(state["evidence_dir"])
+    feat_dir = evidence_dir / feature
+    feat_dir.mkdir(parents=True, exist_ok=True)
+
+    recorded_artifacts = []
+    for art in args.artifact or []:
+        art_path = Path(art)
+        if art_path.exists():
+            recorded_artifacts.append(_copy_artifact(evidence_dir, feature, art_path))
+
+    proof = {
+        "recorded_at": _utc_now(),
+        "run_id": state["run_id"],
+        "feature": feature,
+        "step": step,
+        "cwd": str(cwd),
+        "command": cmd,
+        "exit_code": proc.returncode,
+        "expected_exit": args.expect_exit,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+        "artifacts": recorded_artifacts,
+    }
+    proof_path = feat_dir / f"{step}.proof.json"
+    proof_path.write_text(json.dumps(proof, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    if proc.stdout:
+        sys.stdout.write(proc.stdout)
+    if proc.stderr:
+        sys.stderr.write(proc.stderr)
+
+    if args.expect_exit is not None:
+        return 0 if proc.returncode == args.expect_exit else 1
+    return proc.returncode
+
+
+def _cmd_record_artifact(args: argparse.Namespace) -> int:
+    state = _load_state(args.run_id)
+    feature = _validate_slug(args.feature, "feature")
+    entry = _copy_artifact(Path(state["evidence_dir"]), feature, Path(args.src), dest_name=args.name)
+    print(json.dumps(entry, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_register_bin(args: argparse.Namespace) -> int:
+    state = _load_state(args.run_id)
+    name = _validate_slug(args.name, "bin-name")
+    if not name.startswith("verify-"):
+        raise ValueError("Temporary verification crate binaries must start with 'verify-' so real episode binaries are never removed.")
+    owned = list(state.get("owned_binaries", []))
+    if name not in owned:
+        owned.append(name)
+        state["owned_binaries"] = owned
+        _save_state(state)
+    print(json.dumps({"run_id": state["run_id"], "owned_binaries": owned}, indent=2))
+    return 0
+
+
+def _cmd_cleanup(args: argparse.Namespace) -> int:
+    state = _load_state(args.run_id)
+    repo_root = Path(state["repo_root"])
+    run_dir = Path(state["run_dir"])
+    evidence_dir = Path(state["evidence_dir"])
+
+    removed_bins: list[str] = []
+    release_dir = repo_root / "target" / "release"
+    for bin_name in state.get("owned_binaries", []):
+        if not bin_name.startswith("verify-"):
+            continue
+        snake = bin_name.replace("-", "_")
+        candidates = [
+            release_dir / bin_name,
+            release_dir / f"{bin_name}.d",
+            release_dir / f"lib{snake}.rlib",
+            release_dir / f"lib{snake}.d",
+        ]
+        for candidate in candidates:
+            if candidate.exists():
+                candidate.unlink()
+                removed_bins.append(str(candidate))
+
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
+
+    evidence_files = sorted(str(p.relative_to(evidence_dir)) for p in evidence_dir.rglob("*") if p.is_file()) if evidence_dir.is_dir() else []
+    summary = {
+        "status": "CLEANED",
+        "run_id": state["run_id"],
+        "removed_run_dir": str(run_dir),
+        "removed_binaries": removed_bins,
+        "evidence_dir": str(evidence_dir),
+        "evidence_preserved": evidence_dir.is_dir(),
+        "evidence_file_count": len(evidence_files),
+        "evidence_files": evidence_files,
+    }
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0 if summary["evidence_preserved"] else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="control-fframes",
+        description="Isolated verification harness for video-editing-fframes CLIs and rendering.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_launch = sub.add_parser("launch", help="Build CLI binaries and seed an isolated verification workspace.")
+    p_launch.add_argument("--run-id", default=None, help="Optional run identifier (default: random run-<hex>).")
+    p_launch.add_argument("--evidence-dir", default=None, help="Directory for preserved proof artifacts (must be outside run_dir).")
+    p_launch.add_argument("--skip-build", action="store_true", help="Skip cargo build if debug binaries are already up to date.")
+
+    p_doc = sub.add_parser("doctor", help="Read-only health check for a verification run.")
+    p_doc.add_argument("--run-id", required=True)
+
+    p_env = sub.add_parser("env", help="Print key=value paths for a verification run.")
+    p_env.add_argument("--run-id", required=True)
+    p_env.add_argument("--json", action="store_true")
+
+    p_run = sub.add_parser("run", help="Execute a real CLI command and save its proof transcript.")
+    p_run.add_argument("--run-id", required=True)
+    p_run.add_argument("--feature", required=True)
+    p_run.add_argument("--step", required=True)
+    p_run.add_argument("--expect-exit", type=int, default=None, help="Expected exit code (returns 0 iff matched).")
+    p_run.add_argument("--cwd", default=None, help="Working directory (defaults to repository root).")
+    p_run.add_argument("--artifact", action="append", default=[], help="Copy generated file or directory into evidence_dir.")
+    p_run.add_argument("cmd", nargs=argparse.REMAINDER, help="Command to run after `--`.")
+
+    p_art = sub.add_parser("record-artifact", help="Copy an artifact into evidence_dir and log its checksum.")
+    p_art.add_argument("--run-id", required=True)
+    p_art.add_argument("--feature", required=True)
+    p_art.add_argument("--src", required=True)
+    p_art.add_argument("--name", default=None)
+
+    p_bin = sub.add_parser("register-bin", help="Register a temporary verify-* release binary for teardown cleanup.")
+    p_bin.add_argument("--run-id", required=True)
+    p_bin.add_argument("--name", required=True)
+
+    p_clean = sub.add_parser("cleanup", help="Remove scratch state and run-owned binaries while preserving evidence.")
+    p_clean.add_argument("--run-id", required=True)
+
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "launch":
+            return _cmd_launch(args)
+        if args.command == "doctor":
+            return _cmd_doctor(args)
+        if args.command == "env":
+            return _cmd_env(args)
+        if args.command == "run":
+            return _cmd_run(args)
+        if args.command == "record-artifact":
+            return _cmd_record_artifact(args)
+        if args.command == "register-bin":
+            return _cmd_register_bin(args)
+        if args.command == "cleanup":
+            return _cmd_cleanup(args)
+        raise ValueError(f"Unknown command: {args.command}")
+    except (ValueError, FileNotFoundError, RuntimeError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

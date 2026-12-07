@@ -1,0 +1,102 @@
+{
+  "version": 8,
+  "name": "Editorial Night",
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#11171f"
+      }
+    },
+    {
+      "id": "landuse-urban",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landuse",
+      "filter": ["in", ["get", "class"], ["literal", ["residential", "commercial", "industrial"]]],
+      "paint": {
+        "fill-color": "#1b232e",
+        "fill-opacity": 0.72
+      }
+    },
+    {
+      "id": "water-fill",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#07111a"
+      }
+    },
+    {
+      "id": "water-coastline-edge",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "paint": {
+        "line-color": "#264e66",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.9, 8, 1.6, 12, 2.2],
+        "line-opacity": 0.8
+      }
+    },
+    {
+      "id": "roads-secondary",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 8,
+      "filter": ["in", ["get", "class"], ["literal", ["secondary", "tertiary"]]],
+      "paint": {
+        "line-color": "#5c4a2e",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.4, 13, 1.2],
+        "line-opacity": 0.65
+      }
+    },
+    {
+      "id": "roads-major-glow",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 6,
+      "filter": ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
+      "paint": {
+        "line-color": "#e3a64b",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.4, 10, 3.0, 14, 5.4],
+        "line-blur": 2.0,
+        "line-opacity": 0.28
+      }
+    },
+    {
+      "id": "roads-major-core",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 6,
+      "filter": ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
+      "paint": {
+        "line-color": "#f0c271",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 10, 1.4, 14, 2.6],
+        "line-opacity": 0.85
+      }
+    },
+    {
+      "id": "boundary-admin-country",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "boundary",
+      "filter": ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
+      "paint": {
+        "line-color": "#6b889e",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.9, 6, 1.8, 10, 2.6],
+        "line-opacity": 0.85
+      }
+    }
+  ]
+}

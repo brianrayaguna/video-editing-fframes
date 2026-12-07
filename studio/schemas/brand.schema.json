@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fframes.local/studio/schemas/brand.schema.json",
+  "title": "Governed Brand Contract Manifest",
+  "description": "Closed-world machine-enforced technical, governance, kit reference, and visual-variety contract for a recurring channel Brand. Creative directing prose belongs in brands/<brand-id>/DIRECTING.md and per-Episode art direction belongs in the Episode Blueprint.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "brand_id",
+    "display_name",
+    "format",
+    "audio",
+    "pacing",
+    "editorial"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "brand_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["uncalibrated", "active", "archived"]
+    },
+    "tagline": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspect_ratio", "width", "height", "fps"],
+      "properties": {
+        "aspect_ratio": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*:[1-9][0-9]*$"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": ["loudness_profile"],
+          "properties": {
+            "loudness_profile": {
+              "type": "string",
+              "enum": [
+                "netflix",
+                "atsc_a85",
+                "broadcast_atsc_a85",
+                "ebu_r128",
+                "broadcast_ebu_r128",
+                "social_youtube",
+                "social_tiktok_reels"
+              ]
+            },
+            "custom_loudness": { "type": "null" }
+          }
+        },
+        {
+          "required": ["custom_loudness"],
+          "properties": {
+            "loudness_profile": {
+              "enum": ["custom", null]
+            },
+            "custom_loudness": { "type": "object" }
+          }
+        }
+      ],
+      "properties": {
+        "loudness_profile": {
+          "type": ["string", "null"],
+          "enum": [
+            "netflix",
+            "atsc_a85",
+            "broadcast_atsc_a85",
+            "ebu_r128",
+            "broadcast_ebu_r128",
+            "social_youtube",
+            "social_tiktok_reels",
+            "custom",
+            null
+          ]
+        },
+        "custom_loudness": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["target_lufs", "min_lufs", "max_lufs", "max_true_peak_db"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "target_lufs": {
+              "type": "number",
+              "minimum": -70.0,
+              "maximum": 0.0
+            },
+            "min_lufs": {
+              "type": "number",
+              "minimum": -70.0,
+              "maximum": 0.0
+            },
+            "max_lufs": {
+              "type": "number",
+              "minimum": -70.0,
+              "maximum": 0.0
+            },
+            "max_true_peak_db": {
+              "type": "number",
+              "minimum": -20.0,
+              "maximum": 0.0
+            }
+          }
+        },
+        "visual_lead_f": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30
+        },
+        "audio_prelap_f": {
+          "type": "number",
+          "minimum": -30.0,
+          "maximum": 30.0
+        }
+      }
+    },
+    "pacing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wpm_range"],
+      "properties": {
+        "wpm_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 40.0,
+            "maximum": 400.0
+          }
+        },
+        "subtitle_mode": {
+          "type": ["string", "null"],
+          "enum": ["kinetic_short", "broadcast_standard", null]
+        }
+      }
+    },
+    "editorial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voice", "anti_slop_rules"],
+      "properties": {
+        "audience": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "voice": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "anti_slop_rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "show_package": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kit_crate": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "watermark_hint": {
+          "type": ["string", "null"]
+        },
+        "bumper_hint": {
+          "type": ["string", "null"]
+        },
+        "default_typography_hint": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "variety": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ledger_enabled": {
+          "type": "boolean"
+        },
+        "ledger_file": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*\\.\\.)(?=.*\\S)[^\\\\]+$"
+        },
+        "window_episodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "recency_decay": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0
+        },
+        "min_oklab_delta_e": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0
+        },
+        "max_window_similarity": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0
+        },
+        "max_facet_repeats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "tracked_facets": {
+          "type": ["array", "null"],
+          "description": "Optional subset of Visual Ledger facets rotated across Episodes (defaults to all facets when null or omitted).",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "dominant_hex",
+              "accent_hex",
+              "visual_treatment",
+              "hook_mechanic",
+              "pacing_archetype",
+              "structural_motif"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

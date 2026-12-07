@@ -1,0 +1,80 @@
+[workspace]
+resolver = "2"
+members = [
+    "svgr-macro",
+    "webvtt-parser",
+    "fframes",
+    "fframes-dylib",
+    "fframes-test-utils",
+    "fframes-media",
+    "fframes-skia-renderer",
+    "fframes-native-player",
+    "fframes-three-d",
+    "media-dir-macro",
+    "cargo-fframes",
+    "studio/fframes-director",
+    "studio/fframes-studio-kit",
+]
+exclude = ["productions", "studio/tools/cartography/map_baker"]
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = [
+    'cfg(wasm_bindgen_unstable_test_coverage)',
+    'cfg(fframes_docsrs)',
+] }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+option_map_unit_fn = "allow"
+module_inception = "allow"
+single_match = "allow"
+single_range_in_vec_init = "allow"
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+needless_pass_by_value = "allow"
+unused_self = "allow"
+ref_option = "allow"
+trivially_copy_pass_by_ref = "allow"
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+struct_field_names = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+similar_names = "allow"
+many_single_char_names = "allow"
+too_many_lines = "allow"
+struct_excessive_bools = "allow"
+inline_always = "allow"
+wildcard_imports = "allow"
+enum_glob_use = "allow"
+float_cmp = "allow"
+
+[workspace.dependencies]
+svgr = "0.51.0"
+usvgr = "0.51.0"
+ffmpeg-sys-fframes = "9.0.0"
+wasm-bindgen = "0.2.100"
+kamadak-exif = "0.6.1"
+fframes-media = { path = "fframes-media", version = "=1.4.4" }
+svgr-macro = { path = "svgr-macro", version = "=1.4.4" }
+fframes-media-dir-macro = { path = "media-dir-macro", version = "=1.4.4" }
+fframes = { path = "fframes", version = "=1.4.4" }
+fframes-dylib = { path = "fframes-dylib", version = "=1.4.4" }
+webvtt-parser = { path = "webvtt-parser", version = "=1.4.4" }
+fframes_skia_renderer = { path = "fframes-skia-renderer", version = "=1.4.4" }
+fframes_native_player = { path = "fframes-native-player", version = "=1.4.4", default-features = false }
+fframes_three_d = { path = "fframes-three-d", version = "=1.4.4" }
+fframes-studio-kit = { path = "studio/fframes-studio-kit", version = "=0.1.0" }
+
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = 0
+
+[profile.release]
+incremental = true
+codegen-units = 16

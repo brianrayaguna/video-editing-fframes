@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fframes.local/studio/schemas/visual_ledger_entry.schema.json",
+  "title": "Visual Ledger Entry",
+  "description": "One compact append-only JSON Lines record capturing the dominant visual choices of a released Episode for soft pre-production variety checking.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "episode_id",
+    "released_at",
+    "dominant_hex",
+    "accent_hex",
+    "palette_family",
+    "visual_treatment",
+    "hook_mechanic",
+    "pacing_archetype",
+    "structural_motif"
+  ],
+  "properties": {
+    "episode_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Unique identifier slug for the released Episode."
+    },
+    "released_at": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "ISO-8601 release date (YYYY-MM-DD)."
+    },
+    "dominant_hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Primary background or canvas key color in sRGB hex (#RRGGBB)."
+    },
+    "accent_hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Primary focal or highlight color in sRGB hex (#RRGGBB)."
+    },
+    "palette_family": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Human-readable palette label (e.g., midnight-slate-amber)."
+    },
+    "visual_treatment": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Dominant rendering medium or aesthetic (e.g., 3d-relief-bathymetry)."
+    },
+    "hook_mechanic": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Opening 0-3 s visual or editorial hook (e.g., zoom-reveal)."
+    },
+    "pacing_archetype": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Overall rhythmic feel (e.g., brisk-explainer)."
+    },
+    "structural_motif": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Dominant visual progression device (e.g., map-journey)."
+    },
+    "repetition_note": {
+      "type": ["string", "null"],
+      "description": "Optional rationale recorded when intentionally echoing a recent Episode."
+    }
+  }
+}

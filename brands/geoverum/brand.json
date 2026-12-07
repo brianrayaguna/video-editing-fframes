@@ -1,0 +1,56 @@
+{
+  "$schema": "../../studio/schemas/brand.schema.json",
+  "schema_version": 1,
+  "brand_id": "geoverum",
+  "display_name": "Geoverum",
+  "status": "active",
+  "tagline": "9:16 3D cartographic, geographic, scientific, and historical short-form storytelling.",
+  "format": {
+    "aspect_ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "audio": {
+    "loudness_profile": "social_youtube",
+    "custom_loudness": null,
+    "visual_lead_f": -4,
+    "audio_prelap_f": -4.0
+  },
+  "pacing": {
+    "wpm_range": [150.0, 200.0],
+    "subtitle_mode": "kinetic_short"
+  },
+  "editorial": {
+    "audience": "Curious global viewers on 9:16 short-form platforms drawn to geography mysteries, mega-structures, regional definitions, border paradoxes, climate/earth phenomena, and concise spatial-historical explainers.",
+    "voice": "Crisp, clear, gently wry spatial-geography and earth-science storyteller: cold-opens immediately on frame 0 over live textured cartography, explains physical or historical mechanisms visually before twists, and settles into a calm thesis climax with zero subscribe/CTA outro.",
+    "anti_slop_rules": [
+      "No talking-head presenter cutouts, webcam overlays, or generic stock-video b-roll filler.",
+      "No flat solid-color vector maps without shaded bathymetry or terrain relief underneath in modern scenes.",
+      "No boxed subtitle pills, dark HUD dashboards, or static slideshow holds; keep max 3 concurrent visual channels.",
+      "No blank fade-ins, unmotivated jump cuts, or linear robotic pans; bind every transition to its narrative shift.",
+      "No unverified territorial boundaries, misleading truncated scales, or subscribe/CTA outros."
+    ]
+  },
+  "show_package": {
+    "kit_crate": "geoverum-kit",
+    "watermark_hint": "None during narrative; optional subtle safe-zone attribution only on closing beat when requested.",
+    "bumper_hint": "Cold open directly on frame 0 (no intro bumper); close on a calm visual thesis synthesis with zero CTA card.",
+    "default_typography_hint": "Bare centered sentence-case white lower-third subtitles (Roboto Medium at y=71.8%, dark outline and shadow); bold geometric sans (Montserrat ExtraBold/Black) for display titles, stat callouts, placards, and spec primary values; Inter 24pt for micro-tags and secondary spec copy; Archivo Black for impact stamps; PT Serif for historical era headers and archival cards."
+  },
+  "variety": {
+    "ledger_enabled": true,
+    "ledger_file": "visual_ledger.jsonl",
+    "window_episodes": 5,
+    "recency_decay": 0.75,
+    "min_oklab_delta_e": 0.14,
+    "max_window_similarity": 0.70,
+    "max_facet_repeats": 2,
+    "tracked_facets": [
+      "accent_hex",
+      "hook_mechanic",
+      "pacing_archetype",
+      "structural_motif"
+    ]
+  }
+}

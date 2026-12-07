@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fframes.local/studio/schemas/episode_blueprint.schema.json",
+  "title": "Episode Blueprint",
+  "description": "Pre-production creative specification for a single Episode: topic-driven art direction, color script, styleframes, motion language, AV script, acts, beats, optional Brand binding, and optional Visual Ledger variety metadata.",
+  "type": "object",
+  "required": [
+    "episode_id",
+    "title",
+    "fps",
+    "width",
+    "height",
+    "styleframes",
+    "color_script",
+    "motion_language",
+    "av_script",
+    "acts",
+    "beats"
+  ],
+  "properties": {
+    "episode_id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "brand": {
+      "type": ["string", "null"],
+      "default": "studio-default",
+      "description": "Optional Brand identifier. Omitted, null, or blank values resolve to 'studio-default' for unbranded Episodes."
+    },
+    "fps": { "type": "integer", "minimum": 1 },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "visual_signature": {
+      "type": ["object", "null"],
+      "description": "Optional high-level visual summary fed into a Brand's Visual Ledger pre-production variety check.",
+      "additionalProperties": false,
+      "required": [
+        "dominant_hex",
+        "accent_hex",
+        "palette_family",
+        "visual_treatment",
+        "hook_mechanic",
+        "pacing_archetype",
+        "structural_motif"
+      ],
+      "properties": {
+        "dominant_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "palette_family": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "visual_treatment": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "hook_mechanic": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "pacing_archetype": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "structural_motif": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      }
+    },
+    "visual_variety_rationale": {
+      "type": ["string", "null"],
+      "description": "Optional explanation when intentionally echoing a recent Episode's palette or visual motif (downgrades Visual Ledger advisories to ACKNOWLEDGED)."
+    },
+    "styleframes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["id", "act_id", "description"],
+        "properties": {
+          "id": { "type": "string" },
+          "act_id": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "color_script": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["act_id", "palette", "primary_hex", "accent_hex"],
+        "properties": {
+          "act_id": { "type": "string" },
+          "palette": { "type": "string" },
+          "primary_hex": { "type": "string" },
+          "accent_hex": { "type": "string" }
+        }
+      }
+    },
+    "motion_language": {
+      "type": "object",
+      "required": ["entrance_ease", "exit_ease", "spring_damping_ratio", "camera_rules"],
+      "properties": {
+        "entrance_ease": { "type": "string" },
+        "exit_ease": { "type": "string" },
+        "spring_damping_ratio": { "type": "number", "minimum": 0.3, "maximum": 2.0 },
+        "camera_rules": { "type": "string" }
+      }
+    },
+    "av_script": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["beat_id", "audio", "visual"],
+        "properties": {
+          "beat_id": { "type": "string" },
+          "audio": { "type": "string", "minLength": 1 },
+          "visual": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "asset_manifest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "path", "license"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string" },
+          "path": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      }
+    },
+    "acts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "start_s", "end_s", "world", "value_shift", "transition_out"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "start_s": { "type": "number", "minimum": 0 },
+          "end_s": { "type": "number", "exclusiveMinimum": 0 },
+          "world": { "type": "string", "minLength": 1 },
+          "transition_out": { "type": "string" },
+          "causality": { "type": "string", "enum": ["but", "therefore", "setup", "payoff"] },
+          "value_shift": {
+            "type": "object",
+            "required": ["story_value", "start_charge", "end_charge", "turning_point_s", "information_gap"],
+            "properties": {
+              "story_value": { "type": "string", "minLength": 1 },
+              "start_charge": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+              "end_charge": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+              "turning_point_s": { "type": "number", "minimum": 0 },
+              "information_gap": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "beats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "act_id", "start_s", "end_s", "world", "camera_regime", "pattern_interrupt_kind"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "act_id": { "type": "string", "minLength": 1 },
+          "start_s": { "type": "number", "minimum": 0 },
+          "end_s": { "type": "number", "exclusiveMinimum": 0 },
+          "world": { "type": "string", "minLength": 1 },
+          "camera_regime": { "type": "string", "minLength": 1 },
+          "pattern_interrupt_kind": { "type": "string" },
+          "visual_anticipation_lead_f": { "type": "integer" },
+          "audio_prelap_f": { "type": "integer" },
+          "focal_labels_max": { "type": "integer", "minimum": 0 },
+          "narration_anchor_word": { "type": ["string", "null"] },
+          "transition_out": { "type": "string" },
+          "frozen": { "type": "boolean" },
+          "edit_grammar": { "type": ["object", "null"] }
+        }
+      }
+    }
+  }
+}
