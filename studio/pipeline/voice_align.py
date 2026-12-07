@@ -252,6 +252,35 @@ def _strip_single_period(text: str) -> str:
     return text[:-1]
 
 
+_CLAUSE_ENDINGS = ("?", "!", "...", ".", ",", ";", ":")
+_BREATH_GAP_S = 0.25
+
+
+def _merge_undersized_cues(cues: list[dict], min_words: int, max_words: int) -> list[dict]:
+    """Fold orphan cues shorter than `min_words` into an adjacent cue within `max_words`."""
+    if len(cues) < 2:
+        return cues
+    merged: list[dict] = []
+    i = 0
+    while i < len(cues):
+        cur = cues[i]
+        cur_words = cur["words"]
+        if len(cur_words) < min_words:
+            if merged and len(merged[-1]["words"]) + len(cur_words) <= max_words:
+                combined = merged[-1]["words"] + cur_words
+                merged[-1] = {"start": combined[0]["start"], "end": combined[-1]["end"], "words": combined}
+                i += 1
+                continue
+            if i + 1 < len(cues) and len(cur_words) + len(cues[i + 1]["words"]) <= max_words:
+                combined = cur_words + cues[i + 1]["words"]
+                merged.append({"start": combined[0]["start"], "end": combined[-1]["end"], "words": combined})
+                i += 2
+                continue
+        merged.append(cur)
+        i += 1
+    return merged
+
+
 def slice_words_into_cues(
     words: list[dict],
     min_words: int = 2,
@@ -289,19 +318,29 @@ def slice_words_into_cues(
             })
         buf.clear()
 
+    def _words_until_hard_break(start_idx: int) -> int:
+        count = 0
+        for j in range(start_idx, len(words)):
+            count += 1
+            if j + 1 < len(words):
+                next_gap = float(words[j + 1]["start"]) - float(words[j]["end"])
+                if next_gap >= _BREATH_GAP_S or str(words[j]["text"]).endswith(_CLAUSE_ENDINGS):
+                    break
+        return count
+
     for idx, w in enumerate(words):
         if buf:
             gap = float(w["start"]) - float(buf[-1]["end"])
-            prev_txt = str(buf[-1]["text"])
-            ends_clause = prev_txt.endswith(("?", "!", "...", ".", ",", ";", ":"))
-            remaining = len(words) - idx
-            hit_target = len(buf) >= target_words and remaining >= min_words
-            if gap >= 0.25 or len(buf) >= max_words or (ends_clause and len(buf) >= min_words) or hit_target:
+            ends_clause = str(buf[-1]["text"]).endswith(_CLAUSE_ENDINGS)
+            remaining_in_clause = _words_until_hard_break(idx)
+            can_split_cleanly = remaining_in_clause >= min_words or len(buf) + remaining_in_clause > max_words
+            hit_target = len(buf) >= target_words and can_split_cleanly
+            if gap >= _BREATH_GAP_S or len(buf) >= max_words or (ends_clause and len(buf) >= min_words) or hit_target:
                 flush()
         buf.append(w)
 
     flush()
-    return cues
+    return _merge_undersized_cues(cues, min_words=min_words, max_words=max_words)
 
 
 def build_fframes_captions_document(

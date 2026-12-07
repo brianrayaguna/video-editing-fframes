@@ -71,6 +71,19 @@ class VoiceBroadcastTests(unittest.TestCase):
         self.assertEqual(len(anchors), 1)
         self.assertEqual(anchors[0]["word_frame"], int(round(0.48 * 30)))
 
+        # Slicing near a breath pause or clause break must not strand 1-word orphan cues.
+        clause_words = [
+            {"text": "Above", "start": 0.0, "end": 0.25},
+            {"text": "zero", "start": 0.28, "end": 0.55},
+            {"text": "degrees", "start": 0.58, "end": 0.90},
+            {"text": "Celsius,", "start": 0.93, "end": 1.35},
+            {"text": "IPCC,", "start": 1.70, "end": 2.10},
+            {"text": "warns", "start": 2.45, "end": 2.75},
+            {"text": "today", "start": 2.78, "end": 3.10},
+        ]
+        sliced = voice_align.slice_words_into_cues(clause_words, min_words=2, max_words=5, target_words=3)
+        self.assertTrue(all(2 <= len(c["words"]) <= 5 for c in sliced), sliced)
+
 
 class StudioQcTests(unittest.TestCase):
     def test_studio_qc_clean_clip_strobe_pse_hazard_perceptual_and_scopes(self) -> None:

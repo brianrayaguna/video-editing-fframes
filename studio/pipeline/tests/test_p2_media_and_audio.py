@@ -102,6 +102,16 @@ class AudioFeaturesAndMediaPrepTests(unittest.TestCase):
         self.assertIn("scale=trunc(iw*sar/2)*2:trunc(ih/2)*2,setsar=1", joined)
         self.assertIn("scale=trunc(iw*sar/2)*2:trunc(ih/2)*2,setsar=1", joined_crop)
 
+        audio_wav_cmd = media_prep.build_audio_retime_cmd(
+            Path("/tmp/vo.mp3"), Path("/tmp/vo_1_3x.wav"), speed=1.3, channels=1
+        )
+        joined_audio = " ".join(audio_wav_cmd)
+        self.assertIn("-vn", joined_audio)
+        self.assertIn("-af atempo=1.30000", joined_audio)
+        self.assertIn("-ac 1", joined_audio)
+        self.assertIn("-ar 48000", joined_audio)
+        self.assertIn("-c:a pcm_s24le", joined_audio)
+
 
 if __name__ == "__main__":
     unittest.main()

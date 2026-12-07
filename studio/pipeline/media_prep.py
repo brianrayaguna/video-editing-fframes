@@ -79,6 +79,31 @@ def _atempo_chain(speed: float) -> str:
     return ",".join(stages)
 
 
+def build_audio_retime_cmd(
+    src: Path,
+    dst: Path,
+    *,
+    speed: float = 1.0,
+    sample_rate: int = 48000,
+    channels: int | None = None,
+) -> list[str]:
+    """Build an FFmpeg command retiming an audio-only asset with pitch-preserving `atempo`."""
+    spd = max(0.1, min(16.0, float(speed)))
+    sr = max(8000, int(sample_rate))
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn"]
+    if abs(spd - 1.0) > 1e-4:
+        cmd.extend(["-af", _atempo_chain(spd)])
+    if channels is not None:
+        cmd.extend(["-ac", str(max(1, int(channels)))])
+    cmd.extend(["-ar", str(sr)])
+    if dst.suffix.lower() == ".wav":
+        cmd.extend(["-c:a", "pcm_s24le"])
+    else:
+        cmd.extend(["-c:a", "aac", "-b:a", "256k"])
+    cmd.append(str(dst))
+    return cmd
+
+
 def build_cfr_retime_cmd(
     src: Path,
     dst: Path,
@@ -210,6 +235,14 @@ def main(argv: list[str] | None = None) -> int:
     p_retime.add_argument("--optical-flow", action="store_true")
     p_retime.add_argument("--dry-run", action="store_true")
 
+    p_aretime = sub.add_parser("retime-audio", help="Retime audio-only track with pitch-preserving atempo")
+    p_aretime.add_argument("src", type=Path)
+    p_aretime.add_argument("dst", type=Path)
+    p_aretime.add_argument("--speed", type=float, default=1.0)
+    p_aretime.add_argument("--sample-rate", type=int, default=48000)
+    p_aretime.add_argument("--channels", type=int, default=None)
+    p_aretime.add_argument("--dry-run", action="store_true")
+
     p_rest = sub.add_parser("restore", help="Deinterlace, deflicker, and denoise archival media")
     p_rest.add_argument("src", type=Path)
     p_rest.add_argument("dst", type=Path)
@@ -230,6 +263,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "retime":
         cmd = build_cfr_retime_cmd(
             args.src, args.dst, fps=args.fps, optical_flow=args.optical_flow, speed=args.speed
+        )
+    elif args.cmd == "retime-audio":
+        cmd = build_audio_retime_cmd(
+            args.src, args.dst, speed=args.speed, sample_rate=args.sample_rate, channels=args.channels
         )
     elif args.cmd == "restore":
         cmd = build_archival_restore_cmd(

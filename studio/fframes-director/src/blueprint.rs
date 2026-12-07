@@ -195,8 +195,16 @@ pub enum BlueprintError {
         start_s: f64,
         end_s: f64,
     },
-    #[error("compiled DirectorTimeline failed IR validation with {} error(s)", .0.len())]
+    #[error("compiled DirectorTimeline failed IR validation with {} error(s):\n{}", .0.len(), format_ir_errors(.0))]
     IrValidation(Vec<IrValidationError>),
+}
+
+fn format_ir_errors(errors: &[IrValidationError]) -> String {
+    errors
+        .iter()
+        .map(|err| format!("  - {err}"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn range_from_seconds(
@@ -800,13 +808,12 @@ mod tests {
             Err(BlueprintError::InvalidVisualSignature { field: "palette_family", .. })
         ));
 
-        // Invalid brand slug fails IR validation during compile
+        // Invalid brand slug fails IR validation during compile and surfaces the detail in Display
         let mut bad_brand = base_blueprint_value();
         bad_brand["brand"] = serde_json::json!("../escape");
         let bp_bad_brand: EpisodeBlueprint = serde_json::from_value(bad_brand).unwrap();
-        assert!(matches!(
-            compile_blueprint_to_ir(&bp_bad_brand),
-            Err(BlueprintError::IrValidation(_))
-        ));
+        let err = compile_blueprint_to_ir(&bp_bad_brand).unwrap_err();
+        assert!(matches!(err, BlueprintError::IrValidation(_)));
+        assert!(err.to_string().contains("../escape"), "unexpected error: {err}");
     }
 }
