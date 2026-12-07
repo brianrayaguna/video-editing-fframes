@@ -4,7 +4,7 @@
   "brand_id": "geoverum",
   "display_name": "Geoverum",
   "status": "active",
-  "tagline": "9:16 3D cartographic, geographic, scientific, and historical short-form storytelling.",
+  "tagline": "9:16 continuous-camera cartographic, geographic, scientific, and historical short-form storytelling.",
   "format": {
     "aspect_ratio": "9:16",
     "width": 1080,
@@ -15,37 +15,37 @@
     "loudness_profile": "social_youtube",
     "custom_loudness": null,
     "visual_lead_f": -4,
-    "audio_prelap_f": -4.0
+    "audio_prelap_f": -3.5
   },
   "pacing": {
-    "wpm_range": [150.0, 200.0],
+    "wpm_range": [155.0, 200.0],
     "subtitle_mode": "kinetic_short"
   },
   "editorial": {
-    "audience": "Curious global viewers on 9:16 short-form platforms drawn to geography mysteries, mega-structures, regional definitions, border paradoxes, climate/earth phenomena, and concise spatial-historical explainers.",
-    "voice": "Crisp, clear, gently wry spatial-geography and earth-science storyteller: cold-opens immediately on frame 0 over live textured cartography, explains physical or historical mechanisms visually before twists, and settles into a calm thesis climax with zero subscribe/CTA outro.",
+    "audience": "Curious global viewers on 9:16 short-form platforms drawn to geography mysteries, border paradoxes, time-zone quirks, historical map splits, earth-science phenomena, and spatial-scale explainers.",
+    "voice": "Crisp, witty, high-clarity spatial-geography and historical storyteller: cold-opens on frame 0 over live textured satellite bathymetry, glides through continuous low-cut map choreography with dense tactile SFX, explains spatial or historical mechanisms visually before twists, and lands a calm high-impact thesis payoff with zero subscribe/CTA outro.",
     "anti_slop_rules": [
       "No talking-head presenter cutouts, webcam overlays, or generic stock-video b-roll filler.",
-      "No flat solid-color vector maps or pale ungraded satellite rasters; always apply Geoverum's deep-teal bathymetry and shaded-relief grade on modern scenes.",
-      "No hand-coded primitive SVG clipart props (geometric triangle ships, blob continents, stick figures) where real GeoJSON silhouettes, prepared white-outlined cutouts, or procedural shaders belong.",
-      "No blurred solid-color ellipses impersonating scientific heatmaps, ocean plumes, or weather anomalies; use authentic empirical rasters or SkSL isoline contour fields.",
-      "No untextured plain 3D box/cylinder primitives on the Blueprint stage; anchor rankings to real cartographic silhouettes or white-outlined specimen cutouts.",
-      "No boxed subtitle pills, dark SaaS/HUD modal cards, decorative top status badges, or static slideshow holds; keep max 3 concurrent visual channels.",
-      "No jagged unsmoothed map polylines, blank fade-ins, unmotivated jump cuts, linear robotic pans, unverified boundaries, or subscribe/CTA outros."
+      "No flat solid-color vector maps or pale ungraded satellite rasters; always grade modern oceans to deep midnight-teal bathymetry while preserving rich natural sunlit terrain relief.",
+      "No chunky comic-book thick black outlines on subtitles or map callouts; rely on sleek thin contrast edges (<= 2.5 px) and soft grounded drop shadows or translucent dark-glass pills.",
+      "No unmotivated hard-cut slideshows; default to continuous single-take logarithmic map camera glides (0-4 hard cuts typical), using vertical white wipe bars, optical bokeh prop cutaways, whip-pan blurs, or 35mm sprocket rewinds for era/world shifts.",
+      "No hand-coded primitive SVG clipart props (triangle ships, blob continents, stick figures) where real Natural Earth GeoJSON silhouettes, clean flat architectural silhouettes, or prepared cutouts belong.",
+      "No boxed subtitle pills, dark SaaS/HUD modal cards, decorative top status badges, or static frozen holds; pause lower-third subtitles during floating character dialogue skits.",
+      "No jagged unsmoothed polylines, blank fade-ins, unverified territorial boundaries, misleading truncated scales, or subscribe/CTA outros."
     ]
   },
   "show_package": {
     "kit_crate": "geoverum-kit",
     "watermark_hint": "None during narrative; optional subtle safe-zone attribution only on closing beat when requested.",
-    "bumper_hint": "Cold open directly on frame 0 (no intro bumper); close on a calm visual thesis synthesis with zero CTA card.",
-    "default_typography_hint": "Bare centered sentence-case white lower-third subtitles (Roboto Medium at y=71.8%, dark outline and shadow); bold geometric sans (Montserrat ExtraBold/Black) for display titles, stat callouts, placards, and spec primary values; Inter 24pt for micro-tags and secondary spec copy; Archivo Black for impact stamps; PT Serif for historical era headers and archival cards."
+    "bumper_hint": "Cold open directly on frame 0 over live cartography (first graphic or motion within 0.3-0.7 s); close on a calm visual thesis synthesis with zero CTA card.",
+    "default_typography_hint": "Bare centered sentence-case white lower-third subtitles (Roboto Medium 54 px at y=72.1%, sleek thin dark outline + soft drop shadow, 3-frame fade); bold geometric sans (Montserrat Bold/ExtraBold/Black) with soft drop shadow for display headlines, historical years, two-tone territory modifiers, and parallel metrics; translucent dark-glass pills (Inter/Montserrat Bold) for city/time pins; italic hand-lettered annotations with curved white pointer arrows for organic map callouts."
   },
   "variety": {
     "ledger_enabled": true,
     "ledger_file": "visual_ledger.jsonl",
     "window_episodes": 5,
     "recency_decay": 0.75,
-    "min_oklab_delta_e": 0.14,
+    "min_oklab_delta_e": 0.12,
     "max_window_similarity": 0.70,
     "max_facet_repeats": 2,
     "tracked_facets": [

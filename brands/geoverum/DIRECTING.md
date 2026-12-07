@@ -1,127 +1,108 @@
 # Geoverum — Directing Guide
 
-Creative and editorial playbook for **Geoverum** (`1080×1920 @ 30 FPS`). Machine-enforced delivery contracts (format, loudness, WPM, audio lead/prelap, and Visual Ledger thresholds) live in [brand.json](brand.json). Reusable Show Package graphics live in [kit/](kit/).
+Creative, typographic, and visual-directing playbook for **Geoverum** (`1080×1920 @ 30 FPS`). Machine-enforced delivery contracts (format, loudness, WPM, lead/prelap, and Visual Ledger thresholds) live in [brand.json](brand.json). Reusable Show Package primitives live in [kit/](kit/).
 
 ---
 
 ## Editorial Voice & Audience
 
-- **Audience:** Curious global viewers on 9:16 short-form platforms drawn to geography mysteries, mega-structures, regional definitions, border paradoxes, climate/earth phenomena, and concise spatial-historical explanations.
-- **Voice:** Crisp, clear, and gently wry spatial-geography and earth-science storyteller.
-  - Cold-open on frame 0 directly over live textured bathymetry and shaded-relief cartography.
-  - Establish baseline physical or spatial mechanics visually before introducing twists, reversals, or paradoxes.
-  - Distinguish documented treaties, physical measurements, and scientific data cleanly from folklore or perspective irony.
-  - Settle into a calm, high-impact visual climax with zero subscribe/CTA outro.
+- **Audience:** Curious global viewers on 9:16 short-form platforms drawn to geography mysteries, border paradoxes, time-zone quirks, historical territorial splits, remote islands, and earth-science scale explainers.
+- **Voice:** Crisp, clear, and gently wry spatial-geography and history storyteller (`165–195 WPM` sweet spot; `155–200 WPM` guardrail).
+  - Cold-open on frame 0 directly over live shaded-relief cartography and deep-teal bathymetry (no intro bumper, no fade from black).
+  - Establish baseline geography or normal rules visually before revealing the anomaly, contradiction, or historical turning point.
+  - Pair every spoken beat with tactile, punctual sound design (~2.7 SFX transients/sec: subtle clicks, mechanical ticks, map whooshes, pops, padlocks, chimes) over a deeply ducked music bed (`-21` to `-31 dB` voice-bed contrast, `-14.4 LUFS` integrated).
+  - Close on a calm, unmistakable visual thesis payoff (or brief deadpan visual gag over calm cartography) with zero subscribe/CTA outro.
 
 ---
 
-## The 5-World Narrative Atlas
+## Visual Worlds & Cutaway Stages
 
-Switch visual worlds strictly for narrative purpose rather than cosmetic decoration:
+Use **World A (Modern Satellite Atlas)** as the continuous home canvas (`70–95%` of runtime) and shift into secondary worlds strictly for narrative clarity:
 
-| World | Role | Typical Share | Visual Grammar |
-| --- | --- | --- | --- |
-| **World A — Modern Satellite Atlas** | Default narrative home for present-day geography and physical mechanisms | 65–85% | Deep midnight-teal bathymetry + crisp shaded terrain relief (graded over Natural Earth or high-zoom `fframes-map-baker` mosaics), horizontally tiled across the 180° dateline with feathered polar seam gradients; smooth cubic-spline tectonic, route, and current arcs; highlighted territories blend over real relief with ~70° diagonal hatch or a 5-frame bright-white flash settling into translucent color with crisp white borders. |
-| **World B — Royal-Blue Engineering Blueprint Stage** | Measurements, specs, rankings, and biological/structural profiles | 5–15% | Radial-vignette royal-blue engineering grid entered via circular radial flood or tilted 3D comparison plane; real GeoJSON silhouettes or prepared white-outlined cutouts, spec pill badges, and dual-unit dimension brackets — never bare untextured 3D cubes. |
-| **World C — Historical Flashback Atlas** | Past-tense treaties, rivalries, and historical proof | 5–15% | Two registers: warm antique parchment grade with paper fiber texture preserving crisp coastlines + prepared stylized archival cutouts via directional whip-pan for narrative conflicts, OR desaturated 35mm sepia archive entered via vertical scrolling sprocket rewind for historical proof. |
-| **World D — Deep-Teal Starry Symbolic Void** | Brief emotional hyperbole or conceptual punchlines | 2–3s max | Entered and exited via 5–6f radial zoom-blur warp; sparse high-contrast symbolic visuals anchored to real geographic geometry or prepared cutouts, paired with tight text-contoured neon glow (never oversized muddy oval fog). |
-| **World E — Scientific Time-Series Data Feed** | Real-world empirical credibility and forecasts | 3–8s | Entered via deliberate hard cut to authentic animated scientific rasters, calibrated zero-based time-series plots, or SkSL isoline contour fields — never hand-placed blurred solid ellipses. |
-
----
-
-## Three Retention Archetypes
-
-Select the structure that fits the Episode's script intent (never force a topic into the wrong template):
-
-1. **Spatial Taxonomy & Myth-Busting (70–100s)**
-   Rapid-fire curiosity hook -> tilted 3D blueprint scale anchor -> additive persistent multi-region exploration -> paradox or perspective-flip twist -> grand master map synthesis.
-2. **Geographic Mystery & Cause-Effect (55–80s)**
-   Deadpan visual-gag misdirection hook -> extreme ground-to-continent scale reveal + 50/50 split benchmark -> radial blueprint flood subject profile -> whip-pan historical parchment flashback -> radial zoom-blur time-warp return to modern satellite payoff.
-3. **Natural Phenomenon & Physical Mechanism (65–85s)**
-   Concrete everyday metaphor prop planted directly on the satellite map + dual-glow phenomenon title -> dark curved shadow wipe into baseline normal physics -> reversal/failure mechanism + rising quantitative gauges -> 2–3s radial-warp symbolic cutaway -> multi-continent ripple impacts -> 35mm film rewind historical extremum proof + rolling impact odometer -> hard cut to authentic scientific forecast feed -> calm high-impact future climax.
+| World / Stage | Role | Visual Grammar |
+| --- | --- | --- |
+| **World A — Modern Satellite Atlas** | Primary continuous-camera storytelling canvas | Deep midnight-teal bathymetry (`#083848`–`#091B27`) paired with sunlit natural terrain relief (rich ochre deserts, olive-green forests, crisp snow peaks) and subtle ~25%-opacity wide-tracked terrain country watermarks (`CANADA`, `USA`). Highlighted regions preserve underlying relief via translucent color tints + crisp `2–2.5 px` white borders, `60°` diagonal white hatch + matching outer bloom, or a 5-frame bright-white flash settling into frosted white highlight. High-latitude zoomed-out edges frame cleanly against a royal-blue blueprint top strip separated by a `3 px` white border line. |
+| **World B — Blueprint & 2D Textured Cross-Section** | Scale benchmarks, elevation/depth comparisons, and structural profiles | Either royal-blue radial-vignette engineering grid (`#1772C4`→`#063164`) for specs/lineups OR paper-grain textured 2D geological/bathymetric cutaway (`sky` + layered depth blues + ochre seabed slopes) with a vertical white dot-ended measurement rod, yellow dual-unit odometer (`3,363 ft / (1,025 m)`), and pure-white landmark silhouette (`Burj Khalifa`) for instant human-scale parity. |
+| **World C — Historical Atlas & 35mm Archive** | Past-tense treaties, wars, colonies, and historical proof | Entered via vertical scrolling 35mm sprocket rewind (rounded white sprockets, subtle edge lettering, purple/warm archival wash, bold white geometric sans year `1815`) or whip-pan blur. Vintage political atlas uses dusty-teal ocean (`#557D78`), warm tan neutral land (`#AE9E7A`), crimson (`#9E2525`) & steel-blue (`#2C587C`) inked faction fills, teardrop photo map pins, and optional archival/illustrated cutouts. |
+| **Optical Bokeh Prop Cutaway** | Pivotal clock/date/object moments without breaking map continuity | Keep the live map underneath at heavy Gaussian bokeh blur while a crisp foreground physical/skeuomorphic graphic (e.g., analog clock with `"November 1"` date window) slides into center frame, executes its beat, and exits downward back into sharp focus. |
+| **Crimson Landlocked / Blocked Isolation** | Emphasizing denial, border refusal, or severed links | Wash surrounding terrain in deep crimson-maroon isolating a bright blue target with a glowing red shoreline rim, or fire dashed white routes blocked by glowing crimson `X` badges and radial red warning glow. |
 
 ---
 
-## Hook, Camera & Pacing Rhythm Targets
+## Camera Grammar & Pacing Rhythm
 
-Calibrated across Geoverum's 30 FPS reference corpus:
+Calibrated across Geoverum's 30 FPS corpus (`67–85 s` typical short; `15–30 s` compact micro-explainer scales proportionally):
 
-### Hook Window (`0.0s – 10.5s`)
-- **Cold open required:** First camera or graphic motion lands within `0.13–0.25s` (4–7 frames).
-- **Hard cuts in hook:** ≤ 4.
-- **Motivated masking:** Mask hook transitions with a 5f snap-flip, 12–15f zoom-through lens, 5–12f radial zoom-blur dive, 4–8f directional whip-pan blur, 7–15f split-screen wipe, or 5–6f dark curved shadow wipe.
-
-### Camera Grammar
-- **Active motion share:** 60–92% (slow drift 20–35%, fast swoosh 14–28%, deliberate calm holds 42–65%).
-- **Body hard cuts:** ≤ 6 (reserve raw hard cuts for scientific raster/telemetry drops).
-- **Roll & zoom caps:** Roll ≤ 6.5°/s, p90 zoom ≤ 1.85%/frame, hold jerk ≤ 0.04.
-- **Shot scale progression:** Alternate EWS (global/ocean basin) <-> WS (continental context) <-> MS (coastline/corridor/lineup) <-> CU (ground detail, roll-call, gauges) using logarithmic zoom curves.
-- **3D & optical focus:** Tilted 3D comparison planes (elevation ~62–68°, subtle roll -2° to -5°, FOV 34–38°, gentle living drift) for rankings; smooth optical bokeh (peak radius 14–18 px, 10f ramp) behind sharp foreground cards.
-
-### Quartile Pacing Wave (`1.4–2.3s` median interrupt, `20–32` interrupts/min)
-
-| Quartile | Target Feel | Interrupt Cadence | Camera Tempo |
-| --- | --- | --- | --- |
-| **Q1 — Opening Hook** | Immediate visual momentum | ~28 / min | Fast entry (motion ≤ 0.25s) |
-| **Q2 — Clarity Breath** | Effortless geography / baseline physics | ~19 / min | Steady ~0.8 px/f |
-| **Q3 — Kinetic Escalation** | Multi-region impacts or flashbacks | ~27 / min | Peak velocity ~1.2 px/f |
-| **Q4 — Calm Climax** | Unmistakable thesis payoff, zero CTA | ~24 / min | Slows to ~0.35 px/f (~70% calm hold, 3–5s final settle) |
+- **Continuous single-take bias:** Default to **0–4 hard cuts** across an entire short. Let logarithmic camera glides, swoops, and pull-outs carry the viewer geographically from macro (EWS continent/ocean) → meso (WS region/border) → micro (CU strait/city/island) → macro synthesis.
+- **Motivated era & world transitions:**
+  - **8-frame vertical white wipe bar (`~28 px` pure `#FFFFFF`):** Sweep cleanly R→L or L→R to morph political/historical map states into modern borders without cutting.
+  - **5-frame radial zoom-blur or 4–8f horizontal whip-pan blur:** Jump between ground-level scenes, paleogeography eras, or cross-sections back to live satellite maps.
+  - **15–25f 35mm vertical sprocket rewind:** Enter historical flashbacks with a bold white sans year anchor.
+- **Motion mix & stability:**
+  - **Calm hold:** `50–62%` (rock-steady hold jerk `<= 0.04`).
+  - **Slow living drift:** `23–33%` (median camera speed `0.4–1.0 px/f`, p90 `8–10 px/f`).
+  - **Fast motivated swoosh:** `13–20%` (peak `15–75 px/f`, roll cap `<= 6.5–7.0°/s`).
+- **Pattern interrupt cadence:** `1.7–2.4 s` median (`16–26` interrupts/min) with a **front-loaded breathing wave**:
+  - **Q1 Opening Hook:** Cold open on frame 0; first graphic, vignette, or camera move lands within `0.3–0.7 s` (`~28–33` interrupts/min).
+  - **Q2 Clarity Breath:** Steady baseline geography or normal rule explanation (`~15–25` interrupts/min, `~65%` calm hold).
+  - **Q3 Kinetic Escalation:** Paradoxes, multi-region roll-calls, economic/physical evidence (`~25–28` interrupts/min).
+  - **Q4 Calm Thesis Climax:** Slows to `~7–17` interrupts/min with `60–73%` calm hold and a clean 1.5–3 s closing settle — zero CTA.
 
 ---
 
-## Narration-to-Visual & Choreography Principles
+## Typography, Stroke & Callout Hierarchy
 
-- **Anticipation lead:** Lead every spoken keyword, geographic highlight, or graphic reveal visually by ~4 frames (-133 ms) so picture anticipates speech.
-- **Anchor abstractions to concrete parity:** Translate unfamiliar distances, sizes, or anomalies into direct visual comparisons — 50/50 split wipes with dual-unit dimension brackets, blueprint scale lineups with spec pills, rising semantic gauges, or rolling impact odometers.
-- **Animate directional verbs literally:** Turn wind, current, route, and directional prepositions into curved flow streamlines, dual directional arrows, gliding transport markers, thermal plumes, and rising heat vectors.
-- **Make reversals & ironies unmistakable:** Express exclusions, perspective flips, or breaking mechanisms through crisp graphic interventions (animated red strikethrough, upside-down snap-flip, expressive character eyes, semantic color morphs) rather than text explanations.
-- **Rotate beat mechanics:** Never repeat the exact same visual beat mechanic back-to-back; cycle across territory flash roll-calls, glowing polylines + dimension brackets, 50/50 split wipes, radial blueprint floods, animated streamlines, rising gauges, dual-glow headlines, pinned archive badges, and rack-focus foreground cards.
-- **Safe-band layout:** Keep primary action inside the middle 50–60% vertical safe band (`y = 25–75%`), clear of Shorts/Reels chrome, reserving `y = 71.8%` exclusively for bare 1–5 word lower-third subtitles (max 3 concurrent visual channels; clear expired props before introducing the next beat).
-- **Typography register:** Wide-to-tight tracking collapse (5–6f) for geographic nouns; high-contrast yellow numerals + white units for measurements; dual-color atmospheric neon glow for dramatic phenomenon headlines or rolling impact counters; classic bold serif for historical dates and archival headers.
+Every text treatment has a strict functional role. **Never apply chunky comic-book thick black outlines** to subtitles or map callouts — Geoverum's signature polish comes from sleek contrast, soft drop shadows, and translucent dark-glass backing:
+
+| Element | Font & Weight | Size (`1080×1920`) | Color, Stroke & Shadow | Usage & Placement |
+| --- | --- | --- | --- | --- |
+| **Lower-Third Subtitle** | `Roboto` Medium (`500`) | `54 px` | Pure white `#FFFFFF`, sleek hairline dark outline (`~2.2 px`, `82%` opacity) + soft grounded drop shadow; **zero box/pill**. | Centered horizontally at baseline **`y = 72.1%` (`1385 px`)**, 1–4 words per cue, 3-frame (`0.10 s`) ease fade. **Automatically pause** during floating character dialogue skits. |
+| **Display & Historical Year** | `Montserrat` ExtraBold / Black (`800–900`) | `72–170 px` | Pure white `#FFFFFF` (or two-tone `#FFEE00` accent + white), **soft drop shadow** (`feDropShadow`), zero heavy outline. | Cold-open titles (`Middle of Nowhere`), era anchors (`1815`, `1606`, `1863`), event titles (`Civil War / (1861-1865)`), stacked emphasis (`LARGEST lake / by surface area`). |
+| **Strikethrough Twist Headline** | `Montserrat` Black (`900`) | `78–104 px` | White prefix with soft cyan bloom (`#2AA8FF`); struck word shifts coral-pink with glowing crimson-rimmed white slash bar, morphing into vivid yellow `#FFEE00` truth word. | Myth-busting & paradox reveals (`Caspian Sea` → `Caspian Lake`). |
+| **Dark-Glass Map Pill** | `Montserrat` / `Inter 24pt` Bold (`700–800`) | `30–40 px` | Translucent charcoal `#0D151C` (`78–84%` opacity, `rx = 9`), optional `1.5 px` translucent white rim, optional downward notch or concentric white map pin dot. | City pins (`Calgary`, `Vancouver`), province labels (`Alberta`), and meridian-tilted time/value badges (`10 AM`, `9 AM`). |
+| **Color-Rimmed Category Pill** | `Montserrat` ExtraBold (`800`) | `34–42 px` | Vibrant zone-matched fill, `rx = 8`, crisp `1.5 px` white border, soft shadow, crisp white text. | Categorical map tags (`UTC-8`, `UTC-5`) and compact icon ribbon tags (`MINES`, `FARMS`). |
+| **Hairline Pin & Two-Tone Territory Label** | `Montserrat` Bold / ExtraBold (`700–800`) | `36–52 px` | White or two-tone modifier (`North` yellow + `Dakota` white) with soft drop shadow, thin `1.8 px` straight or bent-elbow white hairline ending in a crisp white or red-centered dot. | State/strait/island annotations (`Bosphorus`, `West Virginia`, `Tristan da Cunha`). |
+| **Parallel Metric & Odometer** | `Montserrat` Black (`900`) | `46–72 px` | Vivid yellow `#FFEE00` numerals + white units (or silver-white along cyan beam, or dark `#22262B` on tilted `#FFEE00` counter ribbon). | Rotated parallel to glowing distance beams (`2,440 km`), double-headed span arrows (`745 mi / 1200 km`), or dark mid-line pills (`2,010 mi`). |
+| **Organic Annotation & Curved Arrow** | Italic Sans / Hand-lettered | `42–56 px` | Crisp white or sky-blue `#5AA2F5`, soft shadow, paired with a `3 px` white quadratic curved arrow + open-chevron tip. | Paleogeography (`Paratethys`), island titles (`Tristan da Cunha`), historical notes, and playful callouts (`People... HERE?!`). |
 
 ---
 
-## Asset-vs-Code Visual Craft Boundary
+## Narration-to-Visual Directing Rules
 
-Prevent primitive SVG clipart by routing every visual element to the right medium before writing scene code:
+1. **4-Frame Visual Anticipation (`-133 ms`):** Trigger every territory flash, callout pill, distance beam, strikethrough, and camera move ~4 frames before its spoken keyword lands so picture leads speech naturally.
+2. **Literalize Spatial & Physical Verbs:**
+   - *"zoom in"* → pinch/logarithmic cloud dive into island or city.
+   - *"separated by / stretches"* → glowing distance beam or double-headed span arrow with rolling dual-unit odometer + glowing meridian angle arc (`27.5°`).
+   - *"split / broke away"* → physical dark rift slicing the map, fiery glowing border seam, or contrasting Union/Confederacy color floods.
+   - *"landlocked / refused / decided not to switch"* → golden/red padlock slamming onto map or clock face, glowing crimson `X` badges, or dark crimson isolation mask.
+   - *"twice the size / taller than"* → hatched circular radius + real translucent GeoJSON overlay (`Europe`) or 2D depth cross-section with pure-white landmark silhouette (`Burj Khalifa`).
+3. **Never Stack Competing Focal Points:** Keep `<= 3` active visual channels simultaneously inside the middle vertical safe band (`y = 22–75%`), clearing expired props cleanly before introducing the next beat, and keeping `y = 72.1%` reserved exclusively for bare lower-third subtitles.
+4. **Rotate Beat Mechanics:** Never repeat the exact same graphic reveal back-to-back; alternate across 5-frame white territory flashes, diagonal hatch + bloom, glowing distance beams, meridian arcs, dark-glass pin pills, curved pointer arrows, strikethrough twists, optical bokeh props, and 8-frame vertical white wipes.
+
+---
+
+## Asset-vs-Code Boundary & Pre-Ship Visual Craft Gate
 
 | Visual Element | Required Medium | Forbidden Fallback |
 | --- | --- | --- |
-| **Modern & historical basemaps** | Shared Natural Earth relief with Geoverum's bathymetry/parchment grades, or high-zoom `fframes-map-baker` editorial mosaics | Pale ungraded rasters, flat solid-color vector fills, or hard unfeathered polar seams |
-| **Country, island & continent shapes** | Real Natural Earth GeoJSON (`10m` / `50m`) projected into map or specimen space | Hand-drawn approximate blobs or stylized potato polygons |
-| **Routes, arcs, currents & wind flow** | Smooth cubic-spline arcs with tapered glow and animated dashes | Jagged straight-segment polylines or rigid horizontal bars |
-| **Real-world objects & historical figures** | Prepared transparent-PNG photographic/illustrated cutouts (`media/images/`) with crisp white die-cut stroke and grounded shadow | Hand-coded primitive SVG clipart (triangle ships, circle-and-line people, boxy appliances) |
-| **3D Blueprint subjects (World B)** | Real GeoJSON silhouettes, white-outlined circular map medallions, or prepared cutouts placed over the tilted 3D blueprint plane | Bare untextured 3D cubes, bars, or cylinders |
-| **Heatmaps, ocean plumes & anomalies** | Authentic scientific rasters (NOAA/NASA) or SkSL isoline contour fields | Blurred solid-color `<ellipse>` or `<circle>` blobs |
-| **Closing beat (Q4 Calm Climax)** | Full live cartography settling calmly (with optional optical bokeh behind clean borderless typography or regional master labels) | Dark SaaS/HUD modal boxes, status pill headers, or subscribe/CTA cards |
+| **Modern & historical basemaps** | Shared Natural Earth shaded relief graded with `geoverum_kit::satellite_atlas_grade()` (backed by a matching `#4A86A6` raw ocean fill `<rect>` before the grading pass so extreme pull-outs never expose black edges), or regional Sentinel-2 / Blue Marble Web Mercator mosaics via `studio/tools/cartography/fetch_hd_map.py` when zooming tighter than `~40°` span | Flat solid-color vector fills, washed-out gray-blue oceans, neon oversaturated terrain, or hard unfeathered polar seams |
+| **Countries, states, lakes & islands** | Real Natural Earth GeoJSON (`10m` / `50m`) projected into map coordinates with crisp `2–2.5 px` white strokes | Hand-drawn approximate polygons or potato blobs |
+| **Routes, currents & curved pointers** | Smooth cubic/quadratic Bezier arcs with tapered glow, animated dashes, or crisp open-chevron curved arrows | Jagged straight-segment polylines or stiff boxy connectors |
+| **Landmarks & real-world objects** | Clean flat architectural silhouettes (`Burj Khalifa`), mechanical vector props (clocks, padlocks, split-flap boards), or prepared transparent-PNG cutouts | Primitive clipart (triangle ships, stick figures) or messy hand-coded faces |
+| **Closing beat (Q4 Calm Climax)** | Live cartography settling calmly with clean thesis typography (e.g., glowing title + yellow verdict tag + curved arrow) | Dark SaaS/HUD modal cards, decorative top chrome badges, or subscribe/CTA outros |
 
----
+Before shipping any render (alongside `inspect --fail-on warning`, `analyze-reference --gate-mp4 --brand geoverum`, and `studio-qc`), verify these 5 gates on full-resolution `1080×1920` PNGs:
 
-## Anti-Slop Boundaries & Pre-Ship Visual Craft Gate
-
-Hard bans across every Geoverum Episode:
-
-- No talking-head presenter cutouts, webcam overlays, or generic stock-video b-roll filler.
-- No flat solid-color vector maps or pale ungraded Natural Earth rasters in modern scenes.
-- No hand-coded primitive SVG clipart props, approximate continent blobs, or jagged straight-segment routes.
-- No blurred solid-color ellipses impersonating scientific heatmaps, SST plumes, or weather anomalies.
-- No untextured plain 3D box/cylinder primitives on the Blueprint stage.
-- No boxed subtitle pills, dark SaaS/HUD modal cards, decorative top status badges, or static slideshow holds.
-- No blank fade-ins, unmotivated raw jump cuts, or linear robotic pans.
-- No unverified territorial boundaries, misleading truncated scales, or subscribe/CTA outros.
-
-Before accepting any rendered strip or keyframe as finished (in addition to `inspect --fail-on warning`), pass this 5-point **Visual Craft Gate** directly on full-resolution PNGs:
-
-1. **Cartographic richness:** Do oceans read deep midnight-teal with visible bathymetry and crisp terrain relief (not washed-out gray-blue), with smooth feathered polar edges?
-2. **Zero clipart test:** Would any single prop, continent, or heatmap look out of place next to a broadcast documentary atlas? If it reads as geometric clipart or blurred ovals, replace it with a real GeoJSON silhouette, SkSL field, or prepared cutout asset.
-3. **Organic geometry & pins:** Are every route/arc smoothly curved and every leader line pin-locked to its real geographic coordinate throughout camera motion?
-4. **Zero UI chrome leakage:** Are closing frames and overlays free of dark SaaS modal boxes, decorative badges, and oversized muddy neon ellipses?
-5. **Safe-band & breathing room:** Do all primary labels stay strictly inside `y = 25–75%` with zero collisions and clean separation above the `y = 71.8%` bare lower-third subtitle?
+1. **Bathymetry & Relief Depth:** Oceans read deep midnight-teal with visible bathymetry and sunlit natural terrain relief (never flat vector or washed-out gray).
+2. **Sleek Typography (Zero Comic Stroke):** Subtitles (`54 px` at `y = 72.1%`) and display labels use clean soft drop shadows and hairline outlines — never chunky thick black borders or boxed subtitle pills.
+3. **Continuous Flow & Pin Lock:** Camera motion glides smoothly (`hold jerk <= 0.04`) with every hairline leader, dark-glass pill, and glowing node locked tightly to its geographic anchor.
+4. **Visual-Narration Anticipation:** Key visuals enter ~3–5 frames ahead of spoken keywords, and lower-third subtitles never collide with map callouts or dialogue bubbles.
+5. **Zero Slop / Zero Chrome:** Every graphic directly illustrates a spoken geographic or historical fact; zero filler badges, zero generic clipart, and zero subscribe/CTA outro.
 
 ---
 
 ## Show Package Promotion Rule
 
-- Start every topic-specific illustration, custom actor, or one-off gimmick inside `productions/geoverum/<episode>/src/`.
-- Promote a graphic into `brands/geoverum/kit/` only when **2 or more Episodes** genuinely reuse the same visual pattern—and generalize it with typed configuration structs and composable slots (never hardcode single-Episode copy or topic-specific icons).
-- Keep brand-neutral math, shaders, 3D camera rigs, and unstyled SVG primitives in `studio/fframes-studio-kit/`.
+- Keep single-episode bespoke illustrations or one-off props local to `productions/geoverum/<episode>/src/`.
+- Promote a graphic to `brands/geoverum/kit/` only when observed across **2 or more Episodes** in parameterized, typed form.
+- Keep brand-neutral math, camera rigs, and unstyled shaders in `studio/fframes-studio-kit/`.

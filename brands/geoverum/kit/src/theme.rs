@@ -9,11 +9,12 @@ use fframes_studio_kit::shaders::color_grade::{
 };
 use fframes_studio_kit::shaders::procedural_sksl::{ThermalIsolineSpec, thermal_isoline_field};
 
-/// Empirically calibrated vertical baseline ratio for bare lower-third narrator subtitles (`71.8%`).
-pub const SUBTITLE_Y_RATIO: f32 = 0.718;
+/// Empirically calibrated vertical baseline ratio for bare lower-third narrator subtitles (`72.1%`,
+/// baseline `1385 px` at `1080x1920`).
+pub const SUBTITLE_Y_RATIO: f32 = 0.721;
 
-/// Empirically calibrated subtitle font size (px at `1080x1920`).
-pub const SUBTITLE_FONT_SIZE_1080: f32 = 48.0;
+/// Empirically calibrated subtitle font size (`54 px` at `1080x1920`, `39 px` cap height in Roboto Medium).
+pub const SUBTITLE_FONT_SIZE_1080: f32 = 54.0;
 
 /// Empirically calibrated 3-frame fade ramp (seconds at 30 FPS) for subtitle cues.
 pub const SUBTITLE_FADE_S: f32 = 0.10;
@@ -30,23 +31,39 @@ pub const BODY_FONT: &str = "Inter 24pt";
 /// Heavy impact display family for bordered stamps (`assets/fonts/MANIFEST.json`: weight `400`).
 pub const STAMP_FONT: &str = "Archivo Black";
 
-/// Classic serif family for historical era headers and archival parchment cards (`assets/fonts/MANIFEST.json`: weights `400, 700`).
+/// Classic serif family for archival cards and optional historical accents (`assets/fonts/MANIFEST.json`: weights `400, 700`).
 pub const SERIF_FONT: &str = "PT Serif";
 
-/// High-contrast yellow accent used on spatial measurements and stat numerals.
-pub const ACCENT_YELLOW: &str = "#FFEA00";
+/// High-contrast yellow accent used on spatial measurements, emphasis modifiers, and truth reveals.
+pub const ACCENT_YELLOW: &str = "#FFEE00";
 
-/// Deep charcoal-navy stroke outline ensuring legibility over textured cartography.
+/// Deep charcoal-navy ink for sleek hairline contrast edges and soft drop shadows.
 pub const OUTLINE_DARK: &str = "#0B1117";
 
-/// Royal-blue foreground accent for engineering specification pill badges.
+/// Translucent dark-glass fill used on city, province, and rotated time map pills.
+pub const GLASS_DARK: &str = "#0D151C";
+
+/// Luminous cyan-blue accent used on distance beams, sea glows, and water-corridor highlights.
+pub const CYAN_GLOW: &str = "#32C5FF";
+
+/// Vivid sky-blue accent for two-tone modifiers and island annotations.
+pub const SKY_ACCENT: &str = "#5AA2F5";
+
+/// Royal-blue foreground accent for engineering specification pill badges and faction fills.
 pub const BLUEPRINT_ACCENT: &str = "#0D57A0";
 
-/// Crimson ink color for bordered impact stamps.
-pub const STAMP_RED: &str = "#E51919";
+/// Saturated faction royal blue (Union / allied territory highlight).
+pub const FACTION_BLUE: &str = "#163ED6";
 
-/// Warm charcoal-sepia ink color for historical era headers and parchment cards.
+/// Crimson ink color for denial badges, strikethrough blooms, and bordered impact stamps.
+pub const STAMP_RED: &str = "#E51924";
+
+/// Warm charcoal-sepia ink color for historical parchment cards.
 pub const PARCHMENT_INK: &str = "#1A1916";
+
+/// Vintage historical atlas muted-teal sea and warm tan neutral land tokens.
+pub const VINTAGE_SEA: &str = "#557D78";
+pub const VINTAGE_LAND: &str = "#AE9E7A";
 
 /// Royal-blue radial gradient stops (`center`, `mid`, `edge`) for Geoverum's Blueprint Stage.
 pub const BLUEPRINT_GRADIENT_STOPS: [&str; 3] = ["#1772C4", "#0D559B", "#063164"];
@@ -100,15 +117,18 @@ pub fn blueprint_comparison_rig(
 }
 
 /// Geoverum World A calibrated GPU color grade: deepens Natural Earth oceans into signature
-/// midnight-teal bathymetry while sharpening terrain relief and land saturation in one pass.
+/// midnight-teal bathymetry (`#083848`–`#0A4550`) while transforming pale Natural Earth land
+/// into deep olive-green forests, warm sunlit ochre plateaus, and crisp white ice sheets.
 pub fn satellite_atlas_grade() -> StudioShader {
     cartographic_relief_grade(CartographicReliefGrade {
-        ocean_tint_rgb: [0.025, 0.215, 0.295],
-        ocean_depth: 0.44,
-        ocean_tint_mix: 0.62,
-        land_contrast: 1.24,
-        land_saturation: 1.28,
-        land_warmth: 0.035,
+        ocean_tint_rgb: [0.025, 0.255, 0.300],
+        ocean_depth: 0.32,
+        ocean_tint_mix: 0.75,
+        land_gamma: 2.05,
+        vegetation_depth: 0.52,
+        land_contrast: 1.05,
+        land_saturation: 0.96,
+        land_warmth: 0.05,
         dither_lsb: 0.32,
     })
 }

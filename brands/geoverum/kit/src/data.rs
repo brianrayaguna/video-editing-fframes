@@ -1,11 +1,322 @@
-//! Geoverum Show Package quantitative graphics: dual-unit dimension brackets, semantic mercury
-//! thermometer gauges, and bordered impact stamps.
+//! Geoverum Show Package quantitative and graphic interventions: glowing point-to-point distance
+//! beams, meridian span arcs, dual-unit dimension brackets, denial/blocked X badges, vertical white
+//! era-wipe bars, mercury thermometer gauges, and bordered impact stamps.
 
 use fframes::Svgr;
 use fframes_studio_kit::motion::stamp_slam_state;
 
 use crate::svg::{transform_trs, transform_ts, visible_opacity, visible_scaled_opacity};
-use crate::theme::{ACCENT_YELLOW, DISPLAY_FONT, OUTLINE_DARK, STAMP_FONT, STAMP_RED};
+use crate::theme::{
+    ACCENT_YELLOW, CYAN_GLOW, DISPLAY_FONT, OUTLINE_DARK, STAMP_FONT, STAMP_RED,
+};
+
+/// Configuration for [`distance_beam_callout`], unifying Geoverum's point-to-point distance arrows
+/// (glowing cyan beam `2,440 km`, dual-side white double-arrow `745 mi / 1200 km`, yellow span line).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DistanceBeamSpec<'a> {
+    pub id_suffix: &'a str,
+    pub start: (f32, f32),
+    pub end: (f32, f32),
+    pub primary_label: &'a str,
+    pub secondary_label: Option<&'a str>,
+    pub beam_hex: &'a str,
+    pub label_hex: &'a str,
+    pub start_node_hex: Option<&'a str>,
+    pub end_node_hex: Option<&'a str>,
+    pub double_headed: bool,
+    pub stroke_width: f32,
+    pub font_size: f32,
+    /// Animated draw-on progress `0.0..=1.0`.
+    pub progress: f32,
+    pub opacity: f32,
+}
+
+impl<'a> DistanceBeamSpec<'a> {
+    pub const fn new(
+        id_suffix: &'a str,
+        start: (f32, f32),
+        end: (f32, f32),
+        primary_label: &'a str,
+    ) -> Self {
+        Self {
+            id_suffix,
+            start,
+            end,
+            primary_label,
+            secondary_label: None,
+            beam_hex: CYAN_GLOW,
+            label_hex: "#FFFFFF",
+            start_node_hex: Some(CYAN_GLOW),
+            end_node_hex: Some("#FF4858"),
+            double_headed: false,
+            stroke_width: 11.0,
+            font_size: 56.0,
+            progress: 1.0,
+            opacity: 1.0,
+        }
+    }
+}
+
+/// Renders an animated glowing point-to-point distance beam or double-headed measurement arrow with
+/// glowing anchor nodes and parallel rotated primary/secondary metric labels.
+pub fn distance_beam_callout(spec: &DistanceBeamSpec<'_>) -> Svgr<'static> {
+    let Some(op) = visible_opacity(spec.opacity) else {
+        return Svgr::empty();
+    };
+    let p = spec.progress.clamp(0.0, 1.0);
+    if p <= 0.01 {
+        return Svgr::empty();
+    }
+    let (x0, y0) = spec.start;
+    let (x1, y1) = spec.end;
+    let dx = x1 - x0;
+    let dy = y1 - y0;
+    let len = (dx * dx + dy * dy).sqrt().max(1.0);
+    let ux = dx / len;
+    let uy = dy / len;
+    let px = -uy;
+    let py = ux;
+
+    let cur_x = x0 + dx * p;
+    let cur_y = y0 + dy * p;
+    let head_len = (spec.stroke_width * 2.4).clamp(20.0, 40.0);
+    let head_w = head_len * 0.72;
+    let shaft_end_x = cur_x - ux * (head_len * 0.72).min(len * p * 0.4);
+    let shaft_end_y = cur_y - uy * (head_len * 0.72).min(len * p * 0.4);
+    let shaft_start_x = if spec.double_headed {
+        x0 + ux * (head_len * 0.72).min(len * p * 0.4)
+    } else {
+        x0
+    };
+    let shaft_start_y = if spec.double_headed {
+        y0 + uy * (head_len * 0.72).min(len * p * 0.4)
+    } else {
+        y0
+    };
+
+    let head_pts = |tip_x: f32, tip_y: f32, dir_x: f32, dir_y: f32| {
+        let bx = tip_x - dir_x * head_len;
+        let by = tip_y - dir_y * head_len;
+        format!(
+            "{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}",
+            tip_x,
+            tip_y,
+            bx + px * head_w,
+            by + py * head_w,
+            bx - px * head_w,
+            by - py * head_w
+        )
+    };
+    let end_head = head_pts(cur_x, cur_y, ux, uy);
+    let start_head = spec.double_headed.then(|| {
+        let pts = head_pts(x0, y0, -ux, -uy);
+        let bh = spec.beam_hex.to_owned();
+        fframes::svgr!(<polygon points={pts} fill={bh} />)
+    });
+
+    let glow_id = format!("gv-db-gl-{}", spec.id_suffix);
+    let glow_url = format!("url(#{glow_id})");
+    let beam_col = spec.beam_hex.to_owned();
+
+    let node_glow = |pos: (f32, f32), hex: &str| {
+        let h = hex.to_owned();
+        fframes::svgr!(
+            <g>
+                <circle cx={pos.0} cy={pos.1} r="18" fill={h.clone()} filter={glow_url.clone()} opacity="0.92" />
+                <circle cx={pos.0} cy={pos.1} r="6.5" fill="#FFFFFF" stroke={h} stroke-width="2.5" />
+            </g>
+        )
+    };
+    let start_dot = spec.start_node_hex.map(|hex| node_glow(spec.start, hex));
+    let end_dot = (p > 0.92)
+        .then(|| spec.end_node_hex.map(|hex| node_glow(spec.end, hex)))
+        .flatten();
+
+    // Compute readable rotation along the shaft (-90..90 deg so text is never upside down).
+    let mut angle_deg = dy.atan2(dx).to_degrees();
+    if angle_deg > 90.0 {
+        angle_deg -= 180.0;
+    } else if angle_deg < -90.0 {
+        angle_deg += 180.0;
+    }
+    let mx = f32::midpoint(x0, x1);
+    let my = f32::midpoint(y0, y1);
+    let label_op = ((p - 0.35) / 0.35).clamp(0.0, 1.0);
+    let offset = spec.stroke_width * 0.6 + spec.font_size * 0.72;
+    let p_lbl = spec.primary_label.trim();
+    let s_lbl = spec.secondary_label.map(str::trim).filter(|s| !s.is_empty());
+
+    let make_side_label = |txt: &str, sign: f32| {
+        let lx = mx + px * offset * sign;
+        let ly = my + py * offset * sign;
+        let ltf = format!("translate({lx:.1} {ly:.1}) rotate({angle_deg:.2})");
+        let lcol = spec.label_hex.to_owned();
+        let s1 = txt.to_owned();
+        let s2 = txt.to_owned();
+        let sw = (spec.font_size * 0.045).clamp(1.6, 3.0);
+        fframes::svgr!(
+            <g transform={ltf} opacity={label_op}>
+                <text
+                    x="0"
+                    y={spec.font_size * 0.34 + 3.0}
+                    text-anchor="middle"
+                    font-family={DISPLAY_FONT}
+                    font-size={spec.font_size}
+                    font-weight="900"
+                    fill="#000000"
+                    fill-opacity="0.58"
+                >
+                    {s1}
+                </text>
+                <text
+                    x="0"
+                    y={spec.font_size * 0.34}
+                    text-anchor="middle"
+                    font-family={DISPLAY_FONT}
+                    font-size={spec.font_size}
+                    font-weight="900"
+                    fill={lcol}
+                    stroke={OUTLINE_DARK}
+                    stroke-opacity="0.78"
+                    stroke-width={sw}
+                    stroke-linejoin="round"
+                    paint-order="stroke"
+                >
+                    {s2}
+                </text>
+            </g>
+        )
+    };
+    let prim_node = (label_op > 0.01 && !p_lbl.is_empty()).then(|| make_side_label(p_lbl, 1.0));
+    let sec_node = (label_op > 0.01)
+        .then(|| s_lbl.map(|s| make_side_label(s, -1.0)))
+        .flatten();
+
+    let min_x = x0.min(x1) - 80.0;
+    let min_y = y0.min(y1) - 80.0;
+    let filt_w = (x0 - x1).abs() + 160.0;
+    let filt_h = (y0 - y1).abs() + 160.0;
+
+    fframes::svgr!(
+        <g opacity={op}>
+            <defs>
+                <filter id={glow_id} filterUnits="userSpaceOnUse" x={min_x} y={min_y} width={filt_w} height={filt_h}>
+                    <feGaussianBlur stdDeviation="9" />
+                </filter>
+            </defs>
+            <line
+                x1={shaft_start_x}
+                y1={shaft_start_y}
+                x2={shaft_end_x}
+                y2={shaft_end_y}
+                stroke={beam_col.clone()}
+                stroke-width={spec.stroke_width * 1.9}
+                stroke-linecap="round"
+                filter={glow_url.clone()}
+                opacity="0.55"
+            />
+            <line
+                x1={shaft_start_x}
+                y1={shaft_start_y}
+                x2={shaft_end_x}
+                y2={shaft_end_y}
+                stroke={beam_col.clone()}
+                stroke-width={spec.stroke_width}
+                stroke-linecap="round"
+            />
+            <polygon points={end_head} fill={beam_col} />
+            {start_head}
+            {start_dot}
+            {end_dot}
+            {prim_node}
+            {sec_node}
+        </g>
+    )
+}
+
+/// Configuration for [`denial_x_badge`], rendering Geoverum's glowing crimson refusal/blocked `X`
+/// marker over blocked corridors or denied routes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DenialBadgeSpec<'a> {
+    pub id_suffix: &'a str,
+    pub cx: f32,
+    pub cy: f32,
+    pub radius: f32,
+    pub with_ring: bool,
+    pub glow_hex: &'a str,
+    pub scale: f32,
+    pub opacity: f32,
+}
+
+impl<'a> DenialBadgeSpec<'a> {
+    pub const fn new(id_suffix: &'a str, cx: f32, cy: f32) -> Self {
+        Self {
+            id_suffix,
+            cx,
+            cy,
+            radius: 38.0,
+            with_ring: true,
+            glow_hex: STAMP_RED,
+            scale: 1.0,
+            opacity: 1.0,
+        }
+    }
+}
+
+/// Renders a high-contrast white `X` backed by an atmospheric crimson glow and optional thin ring.
+pub fn denial_x_badge(spec: &DenialBadgeSpec<'_>) -> Svgr<'static> {
+    let Some(op) = visible_scaled_opacity(spec.opacity, spec.scale) else {
+        return Svgr::empty();
+    };
+    let r = spec.radius.max(12.0);
+    let arm = r * 0.44;
+    let sw = (r * 0.24).clamp(4.0, 14.0);
+    let tf = transform_ts(spec.cx, spec.cy, spec.scale);
+    let gid = format!("gv-dx-gl-{}", spec.id_suffix);
+    let gurl = format!("url(#{gid})");
+    let gcol = spec.glow_hex.to_owned();
+    let ring_node = spec.with_ring.then(|| {
+        fframes::svgr!(
+            <circle
+                cx="0"
+                cy="0"
+                r={r}
+                fill={gcol.clone()}
+                fill-opacity="0.88"
+                stroke="#FFFFFF"
+                stroke-width="2.5"
+            />
+        )
+    });
+
+    fframes::svgr!(
+        <g transform={tf} opacity={op}>
+            <defs>
+                <filter id={gid} x="-120%" y="-120%" width="340%" height="340%">
+                    <feGaussianBlur stdDeviation="16" />
+                </filter>
+            </defs>
+            <circle cx="0" cy="0" r={r * 1.45} fill={gcol} filter={gurl} opacity="0.85" />
+            {ring_node}
+            <line x1={-arm} y1={-arm} x2={arm} y2={arm} stroke="#FFFFFF" stroke-width={sw} stroke-linecap="round" />
+            <line x1={arm} y1={-arm} x2={-arm} y2={arm} stroke="#FFFFFF" stroke-width={sw} stroke-linecap="round" />
+        </g>
+    )
+}
+
+/// Renders Geoverum's 8-frame pure-white vertical era-wipe bar (`x` in canvas pixels).
+pub fn vertical_wipe_bar(x: f32, height: f32, bar_width: f32, opacity: f32) -> Svgr<'static> {
+    let Some(op) = visible_opacity(opacity) else {
+        return Svgr::empty();
+    };
+    let w = bar_width.max(4.0);
+    fframes::svgr!(
+        <g opacity={op}>
+            <rect x={x - w * 0.5 - 3.0} y="0" width={w + 6.0} height={height} fill="#000000" fill-opacity="0.22" />
+            <rect x={x - w * 0.5} y="0" width={w} height={height} fill="#FFFFFF" />
+        </g>
+    )
+}
 
 /// Configuration for [`dimension_bracket_odometer`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -78,7 +389,7 @@ pub fn dimension_bracket_odometer(spec: &DimensionBracketSpec<'_>) -> Svgr<'stat
     }
     let cx = f32::midpoint(spec.x0, spec.x1);
     let tick = 10.0_f32;
-    let sw = (spec.primary_font_size * 0.14).clamp(4.0, 9.0);
+    let sw = (spec.primary_font_size * 0.048).clamp(1.8, 3.6);
     let num_span = (!num_trimmed.is_empty()).then(|| {
         let m_num = num_trimmed.to_owned();
         let accent = spec.accent_hex.to_owned();
@@ -92,7 +403,7 @@ pub fn dimension_bracket_odometer(spec: &DimensionBracketSpec<'_>) -> Svgr<'stat
         format!(" {unit_trimmed}")
     };
     let sec_size = spec.primary_font_size * 0.72;
-    let sec_sw = (sec_size * 0.14).clamp(3.0, 7.0);
+    let sec_sw = (sec_size * 0.048).clamp(1.6, 3.0);
     let sec_node = spec
         .secondary_paren
         .map(str::trim)
@@ -109,6 +420,7 @@ pub fn dimension_bracket_odometer(spec: &DimensionBracketSpec<'_>) -> Svgr<'stat
                     font-weight="900"
                     fill="#FFFFFF"
                     stroke={OUTLINE_DARK}
+                    stroke-opacity="0.80"
                     stroke-width={sec_sw}
                     stroke-linejoin="round"
                     paint-order="stroke"
@@ -117,8 +429,8 @@ pub fn dimension_bracket_odometer(spec: &DimensionBracketSpec<'_>) -> Svgr<'stat
                 </text>
             )
         });
-    let shadow_pass = bracket_frame_pass(spec, tick, OUTLINE_DARK, 0.55, 5.2);
-    let fg_pass = bracket_frame_pass(spec, tick, "#FFFFFF", 0.92, 2.2);
+    let shadow_pass = bracket_frame_pass(spec, tick, OUTLINE_DARK, 0.50, 4.6);
+    let fg_pass = bracket_frame_pass(spec, tick, "#FFFFFF", 0.94, 2.2);
 
     fframes::svgr!(
         <g opacity={op}>
@@ -133,6 +445,7 @@ pub fn dimension_bracket_odometer(spec: &DimensionBracketSpec<'_>) -> Svgr<'stat
                 font-weight="900"
                 fill="#FFFFFF"
                 stroke={OUTLINE_DARK}
+                stroke-opacity="0.82"
                 stroke-width={sw}
                 stroke-linejoin="round"
                 paint-order="stroke"

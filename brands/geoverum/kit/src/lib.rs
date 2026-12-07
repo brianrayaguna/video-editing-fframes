@@ -14,27 +14,31 @@ pub mod theme;
 pub mod typography;
 
 pub use callouts::{
-    BadgeIcon, LanguageCalloutSpec, MicroTagSpec, PlacardSpec, SpecPillSpec, SpeechCalloutSpec,
-    language_callout_badge, placard_label, spec_pill_badge, speech_callout, terrain_micro_tag,
+    BadgeIcon, CurvedArrowSpec, DarkGlassPillSpec, HairlinePinSpec, LanguageCalloutSpec,
+    MicroTagSpec, PlacardSpec, SpecPillSpec, SpeechCalloutSpec, curved_pointer_arrow,
+    dark_glass_pill, hairline_pin_callout, language_callout_badge, placard_label, spec_pill_badge,
+    speech_callout, terrain_micro_tag,
 };
 pub use data::{
-    DimensionBracketSpec, ImpactStampSpec, ThermometerCalloutSpec, dimension_bracket_odometer,
-    impact_stamp, mercury_thermometer_callout,
+    DenialBadgeSpec, DimensionBracketSpec, DistanceBeamSpec, ImpactStampSpec,
+    ThermometerCalloutSpec, denial_x_badge, dimension_bracket_odometer, distance_beam_callout,
+    impact_stamp, mercury_thermometer_callout, vertical_wipe_bar,
 };
 pub use stages::{
     BlueprintStageSpec, CutoutSpecimenSpec, RibbonBannerSpec, ScrollCardSpec, blueprint_grid_stage,
     cutout_specimen_card, parchment_ribbon_banner, parchment_scroll_card,
 };
 pub use theme::{
-    ACCENT_YELLOW, BLUEPRINT_ACCENT, BLUEPRINT_GRADIENT_STOPS, BODY_FONT, DISPLAY_FONT,
-    OUTLINE_DARK, PARCHMENT_INK, SERIF_FONT, STAMP_FONT, STAMP_RED, SUBTITLE_FADE_S,
-    SUBTITLE_FONT, SUBTITLE_FONT_SIZE_1080, SUBTITLE_Y_RATIO, THERMAL_RAMP_STOPS,
-    blueprint_comparison_rig, parchment_atlas_grade, satellite_atlas_grade,
-    scientific_anomaly_field, thermal_rise_state,
+    ACCENT_YELLOW, BLUEPRINT_ACCENT, BLUEPRINT_GRADIENT_STOPS, BODY_FONT, CYAN_GLOW, DISPLAY_FONT,
+    FACTION_BLUE, GLASS_DARK, OUTLINE_DARK, PARCHMENT_INK, SERIF_FONT, SKY_ACCENT, STAMP_FONT,
+    STAMP_RED, SUBTITLE_FADE_S, SUBTITLE_FONT, SUBTITLE_FONT_SIZE_1080, SUBTITLE_Y_RATIO,
+    THERMAL_RAMP_STOPS, VINTAGE_LAND, VINTAGE_SEA, blueprint_comparison_rig, parchment_atlas_grade,
+    satellite_atlas_grade, scientific_anomaly_field, thermal_rise_state,
 };
 pub use typography::{
-    EraHeaderSpec, NeonHeadlineSpec, StatHeadlineSpec, era_serif_header, lower_third_subtitle,
-    neon_headline, stat_accent_headline, subtitle_cue_opacity,
+    DisplayTitleSpec, EraHeaderSpec, NeonHeadlineSpec, StatHeadlineSpec, StrikeTwistSpec,
+    display_title_callout, era_serif_header, lower_third_subtitle, neon_headline,
+    stat_accent_headline, strike_twist_headline, subtitle_cue_opacity,
 };
 
 #[cfg(test)]
@@ -95,6 +99,31 @@ mod tests {
         assert_empty(lower_third_subtitle("   ", 1.0, 1080.0, 1920.0, SUBTITLE_FONT));
         assert_empty(lower_third_subtitle("Text", 0.0, 1080.0, 1920.0, SUBTITLE_FONT));
 
+        let dt = parse_valid_svg(display_title_callout(&DisplayTitleSpec {
+            accent_prefix: "LARGEST",
+            subtitle_line: Some("by surface area"),
+            glow_hex: Some(CYAN_GLOW),
+            ..DisplayTitleSpec::new("t1", "lake", 540.0, 620.0)
+        }));
+        assert!(dt.contains("LARGEST"));
+        assert!(dt.contains("by surface area"));
+        assert_empty(display_title_callout(&DisplayTitleSpec::new("t0", "  ", 540.0, 620.0)));
+
+        let twist_mid = parse_valid_svg(strike_twist_headline(&StrikeTwistSpec {
+            strike_progress: 0.85,
+            replace_progress: 0.0,
+            ..StrikeTwistSpec::new("st1", "Caspian", "Sea", "Lake", 540.0, 960.0)
+        }));
+        assert!(twist_mid.contains("Caspian"));
+        assert!(twist_mid.contains("Sea"));
+        let twist_end = parse_valid_svg(strike_twist_headline(&StrikeTwistSpec {
+            strike_progress: 1.0,
+            replace_progress: 1.0,
+            ..StrikeTwistSpec::new("st2", "Caspian", "Sea", "Lake", 540.0, 960.0)
+        }));
+        assert!(twist_end.contains("Lake"));
+        assert_empty(strike_twist_headline(&StrikeTwistSpec::new("st0", "", "", "", 540.0, 960.0)));
+
         let plain_neon = parse_valid_svg(neon_headline(&NeonHeadlineSpec::new(
             "h1", "Headline", "#FF2A2A", 540.0, 900.0,
         )));
@@ -131,7 +160,7 @@ mod tests {
 
     #[test]
     fn callouts_components_validate_usvgr_and_edge_cases() {
-        let plain = PlacardSpec::new("North Basin", "#1780C4", 540.0, 960.0);
+        let plain = PlacardSpec::new("UTC-8", "#1780C4", 540.0, 960.0);
         let plain_dbg = parse_valid_svg(placard_label(&plain));
         assert!(!plain_dbg.contains("line"));
         let leader_dbg = parse_valid_svg(placard_label(&PlacardSpec {
@@ -140,6 +169,34 @@ mod tests {
         }));
         assert!(leader_dbg.contains("line"));
         assert_empty(placard_label(&PlacardSpec::new(" ", "#1780C4", 540.0, 960.0)));
+
+        let glass = parse_valid_svg(dark_glass_pill(&DarkGlassPillSpec {
+            with_rim: true,
+            with_notch: true,
+            pin_dot_below: true,
+            ..DarkGlassPillSpec::new("Calgary", 360.0, 720.0)
+        }));
+        assert!(glass.contains("Calgary"));
+        assert_empty(dark_glass_pill(&DarkGlassPillSpec::new(" ", 360.0, 720.0)));
+
+        let hpin = parse_valid_svg(hairline_pin_callout(&HairlinePinSpec {
+            elbow_pos: Some((680.0, 620.0)),
+            dot_fill_hex: STAMP_RED,
+            ..HairlinePinSpec::new("Bosphorus", (560.0, 610.0), (740.0, 690.0))
+        }));
+        assert!(hpin.contains("Bosphorus"));
+        assert_empty(hairline_pin_callout(&HairlinePinSpec::new(" ", (0.0, 0.0), (10.0, 10.0))));
+
+        let arrow = parse_valid_svg(curved_pointer_arrow(&CurvedArrowSpec::new(
+            (540.0, 640.0),
+            (460.0, 780.0),
+            (520.0, 920.0),
+        )));
+        assert!(arrow.contains("path"));
+        assert_empty(curved_pointer_arrow(&CurvedArrowSpec {
+            progress: 0.0,
+            ..CurvedArrowSpec::new((0.0, 0.0), (50.0, 50.0), (100.0, 100.0))
+        }));
 
         let speech_accent_only = parse_valid_svg(speech_callout(&SpeechCalloutSpec {
             accent: Some("NORTH"),
@@ -178,6 +235,29 @@ mod tests {
 
     #[test]
     fn data_and_stages_components_validate_usvgr_and_edge_cases() {
+        let beam = parse_valid_svg(distance_beam_callout(&DistanceBeamSpec {
+            secondary_label: Some("1,200 km"),
+            double_headed: true,
+            ..DistanceBeamSpec::new("b1", (480.0, 680.0), (580.0, 1220.0), "745 mi")
+        }));
+        assert!(beam.contains("745 mi"));
+        assert!(beam.contains("1,200 km"));
+        assert_empty(distance_beam_callout(&DistanceBeamSpec {
+            progress: 0.0,
+            ..DistanceBeamSpec::new("b0", (0.0, 0.0), (100.0, 100.0), "10 km")
+        }));
+
+        let dx = parse_valid_svg(denial_x_badge(&DenialBadgeSpec::new("x1", 540.0, 860.0)));
+        assert!(dx.contains("circle"));
+        assert_empty(denial_x_badge(&DenialBadgeSpec {
+            opacity: 0.0,
+            ..DenialBadgeSpec::new("x0", 540.0, 860.0)
+        }));
+
+        let wipe = parse_valid_svg(vertical_wipe_bar(540.0, 1920.0, 28.0, 1.0));
+        assert!(wipe.contains("rect"));
+        assert_empty(vertical_wipe_bar(540.0, 1920.0, 28.0, 0.0));
+
         let bracket = parse_valid_svg(dimension_bracket_odometer(&DimensionBracketSpec {
             secondary_paren: Some("(62 mi)"),
             ..DimensionBracketSpec::new(280.0, 980.0, 800.0, 940.0, 790.0, "100", "km")

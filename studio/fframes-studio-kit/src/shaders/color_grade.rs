@@ -406,6 +406,8 @@ pub struct CartographicReliefGrade {
     pub ocean_tint_rgb: [f32; 3],
     pub ocean_depth: f32,
     pub ocean_tint_mix: f32,
+    pub land_gamma: f32,
+    pub vegetation_depth: f32,
     pub land_contrast: f32,
     pub land_saturation: f32,
     pub land_warmth: f32,
@@ -418,6 +420,8 @@ impl Default for CartographicReliefGrade {
             ocean_tint_rgb: [0.03, 0.23, 0.31],
             ocean_depth: 0.56,
             ocean_tint_mix: 0.58,
+            land_gamma: 1.35,
+            vegetation_depth: 0.78,
             land_contrast: 1.22,
             land_saturation: 1.24,
             land_warmth: 0.04,
@@ -432,6 +436,8 @@ uniform float iFrame;
 uniform float3 uOceanTint;
 uniform float uOceanDepth;
 uniform float uOceanTintMix;
+uniform float uLandGamma;
+uniform float uVegDepth;
 uniform float uLandContrast;
 uniform float uLandSat;
 uniform float uLandWarmth;
@@ -450,19 +456,27 @@ half4 main(float2 coord) {
     float a = float(src.a);
     float3 rgb = clamp(float3(src.rgb) / a, 0.0, 1.0);
     float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+    float minCh = min(rgb.r, min(rgb.g, rgb.b));
 
-    float blueExcess = rgb.b - max(rgb.r, rgb.g * 0.96);
-    float notIce = 1.0 - smoothstep(0.76, 0.90, luma);
-    float oceanMask = smoothstep(0.035, 0.14, blueExcess) * notIce;
+    float iceMask = smoothstep(0.86, 0.92, minCh) * smoothstep(-0.01, 0.03, rgb.b - rgb.r);
+    float notIce = 1.0 - iceMask;
+    float blueExcess = rgb.b - max(rgb.r, rgb.g * 0.99);
+    float oceanMask = smoothstep(0.03, 0.10, blueExcess) * notIce;
+    float vegMask = smoothstep(-0.012, 0.030, rgb.g - rgb.r) * (1.0 - oceanMask) * notIce;
 
-    float bathyRelief = clamp((luma - 0.18) * 1.45, 0.0, 1.0);
+    float bathyRelief = clamp((luma - 0.16) * 1.45, 0.0, 1.0);
     float3 deepOcean = rgb * uOceanDepth;
-    float3 tintedOcean = mix(deepOcean, uOceanTint * (0.55 + 0.95 * bathyRelief), uOceanTintMix);
+    float3 tintedOcean = mix(deepOcean, uOceanTint * (0.48 + 1.02 * bathyRelief), uOceanTintMix);
 
-    float3 land = clamp((rgb - 0.48) * uLandContrast + 0.48, 0.0, 1.0);
+    float3 safeRgb = max(rgb, float3(1e-5));
+    float3 land = step(float3(1e-5), rgb) * pow(safeRgb, float3(max(uLandGamma, 0.25)));
+    float3 vegTarget = land * float3(0.76, 0.96, 0.56) * clamp(uVegDepth, 0.15, 1.2);
+    land = mix(land, vegTarget, vegMask);
+    land = clamp((land - 0.46) * uLandContrast + 0.46, 0.0, 1.0);
     float landLuma = dot(land, float3(0.2126, 0.7152, 0.0722));
     land = clamp(mix(float3(landLuma), land, uLandSat), 0.0, 1.0);
-    land = clamp(land + float3(uLandWarmth, uLandWarmth * 0.35, -uLandWarmth * 0.65) * notIce, 0.0, 1.0);
+    land = clamp(land + float3(uLandWarmth, uLandWarmth * 0.12, -uLandWarmth * 0.62) * notIce * (1.0 - vegMask * 0.85), 0.0, 1.0);
+    land = mix(land, clamp(rgb * 1.06, 0.0, 1.0), iceMask);
 
     float3 graded = mix(land, tintedOcean, oceanMask);
     float dither = (ign(coord + float2(mod(iFrame, 64.0) * 5.588238)) - 0.5) * 2.0 * (uDitherLsb / 255.0);
@@ -486,6 +500,8 @@ pub fn cartographic_relief_grade(grade: CartographicReliefGrade) -> StudioShader
         )
         .float("uOceanDepth", grade.ocean_depth.clamp(0.2, 1.4))
         .float("uOceanTintMix", grade.ocean_tint_mix.clamp(0.0, 1.0))
+        .float("uLandGamma", grade.land_gamma.clamp(0.4, 3.2))
+        .float("uVegDepth", grade.vegetation_depth.clamp(0.15, 1.2))
         .float("uLandContrast", grade.land_contrast.clamp(0.5, 2.0))
         .float("uLandSat", grade.land_saturation.clamp(0.1, 2.2))
         .float("uLandWarmth", grade.land_warmth.clamp(-0.25, 0.25))
