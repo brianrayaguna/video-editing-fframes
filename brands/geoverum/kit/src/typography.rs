@@ -148,16 +148,29 @@ pub fn neon_headline(spec: &NeonHeadlineSpec<'_>) -> Svgr<'static> {
     let txt_m = trimmed.to_owned();
     let tf = transform_trs(spec.cx, spec.cy, spec.rotate_deg, spec.scale);
     let ty = spec.font_size * 0.35;
-    let glow_sw = (spec.font_size * 0.24).clamp(14.0, 38.0);
-    let blur_std = if spec.backdrop_ellipse { "34" } else { "20" };
-    let ellipse_node = spec.backdrop_ellipse.then(|| {
-        let rx = (spec.font_size * 2.95).max(110.0);
-        let ry = (spec.font_size * 1.45).max(58.0);
+    let glow_sw = (spec.font_size * 0.16).clamp(10.0, 26.0);
+    let blur_std = if spec.backdrop_ellipse { "18" } else { "14" };
+    let (aura_grad, ellipse_node) = if spec.backdrop_ellipse {
+        let aura_id = format!("gv-naura-{}", spec.id_suffix);
+        let aura_url = format!("url(#{aura_id})");
         let eg = spec.glow_hex.to_owned();
-        fframes::svgr!(
-            <ellipse cx="0" cy="0" rx={rx} ry={ry} fill={eg} fill-opacity="0.72" />
+        let rx = (spec.font_size * 1.90).max(110.0);
+        let ry = (spec.font_size * 0.86).max(52.0);
+        (
+            Some(fframes::svgr!(
+                <radialGradient id={aura_id} cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color={eg.clone()} stop-opacity="0.44" />
+                    <stop offset="55%" stop-color={eg.clone()} stop-opacity="0.16" />
+                    <stop offset="100%" stop-color={eg} stop-opacity="0.0" />
+                </radialGradient>
+            )),
+            Some(fframes::svgr!(
+                <ellipse cx="0" cy="0" rx={rx} ry={ry} fill={aura_url} />
+            )),
         )
-    });
+    } else {
+        (None, None)
+    };
 
     fframes::svgr!(
         <g transform={tf} opacity={op}>
@@ -165,9 +178,10 @@ pub fn neon_headline(spec: &NeonHeadlineSpec<'_>) -> Svgr<'static> {
                 <filter id={fid} x="-80%" y="-80%" width="260%" height="260%">
                     <feGaussianBlur stdDeviation={blur_std} />
                 </filter>
+                {aura_grad}
             </defs>
-            <g filter={furl} opacity="0.95">
-                {ellipse_node}
+            {ellipse_node}
+            <g filter={furl} opacity="0.92">
                 <text
                     x="0"
                     y={ty}
@@ -192,7 +206,7 @@ pub fn neon_headline(spec: &NeonHeadlineSpec<'_>) -> Svgr<'static> {
                 font-weight="900"
                 fill="#FFFFFF"
                 stroke={gcol}
-                stroke-width={if spec.backdrop_ellipse { 3.2_f32 } else { 0.0_f32 }}
+                stroke-width={if spec.backdrop_ellipse { 2.6_f32 } else { 0.0_f32 }}
                 stroke-linejoin="round"
                 paint-order="stroke"
             >

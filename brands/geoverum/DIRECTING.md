@@ -21,11 +21,11 @@ Switch visual worlds strictly for narrative purpose rather than cosmetic decorat
 
 | World | Role | Typical Share | Visual Grammar |
 | --- | --- | --- | --- |
-| **World A — Modern Satellite Atlas** | Default narrative home for present-day geography and physical mechanisms | 65–85% | Deep-teal bathymetry + shaded terrain relief, horizontally tiled across the 180° dateline for seamless ocean-basin panning; highlighted territories blend over real relief with ~70° diagonal hatch or a 5-frame bright-white flash settling into translucent color with crisp white borders. |
-| **World B — Royal-Blue Engineering Blueprint Stage** | Measurements, specs, rankings, and biological/structural profiles | 5–15% | Radial-vignette royal-blue engineering grid entered via circular radial flood or tilted 3D plane; white-outlined cutouts, spec pill badges, and dual-unit dimension brackets. |
-| **World C — Historical Flashback Atlas** | Past-tense treaties, rivalries, and historical proof | 5–15% | Two registers: warm textured parchment + stylized 2D figures via directional whip-pan for narrative conflicts, OR desaturated 35mm sepia archive entered via vertical scrolling sprocket rewind for historical proof. |
-| **World D — Deep-Teal Starry Symbolic Void** | Brief emotional hyperbole or conceptual punchlines | 2–3s max | Entered and exited via 5–6f radial zoom-blur warp; sparse high-contrast symbolic visuals. |
-| **World E — Scientific Time-Series Data Feed** | Real-world empirical credibility and forecasts | 3–8s | Entered via deliberate hard cut to authentic animated scientific raster, anomaly chart, or forecast timeline. |
+| **World A — Modern Satellite Atlas** | Default narrative home for present-day geography and physical mechanisms | 65–85% | Deep midnight-teal bathymetry + crisp shaded terrain relief (graded over Natural Earth or high-zoom `fframes-map-baker` mosaics), horizontally tiled across the 180° dateline with feathered polar seam gradients; smooth cubic-spline tectonic, route, and current arcs; highlighted territories blend over real relief with ~70° diagonal hatch or a 5-frame bright-white flash settling into translucent color with crisp white borders. |
+| **World B — Royal-Blue Engineering Blueprint Stage** | Measurements, specs, rankings, and biological/structural profiles | 5–15% | Radial-vignette royal-blue engineering grid entered via circular radial flood or tilted 3D comparison plane; real GeoJSON silhouettes or prepared white-outlined cutouts, spec pill badges, and dual-unit dimension brackets — never bare untextured 3D cubes. |
+| **World C — Historical Flashback Atlas** | Past-tense treaties, rivalries, and historical proof | 5–15% | Two registers: warm antique parchment grade with paper fiber texture preserving crisp coastlines + prepared stylized archival cutouts via directional whip-pan for narrative conflicts, OR desaturated 35mm sepia archive entered via vertical scrolling sprocket rewind for historical proof. |
+| **World D — Deep-Teal Starry Symbolic Void** | Brief emotional hyperbole or conceptual punchlines | 2–3s max | Entered and exited via 5–6f radial zoom-blur warp; sparse high-contrast symbolic visuals anchored to real geographic geometry or prepared cutouts, paired with tight text-contoured neon glow (never oversized muddy oval fog). |
+| **World E — Scientific Time-Series Data Feed** | Real-world empirical credibility and forecasts | 3–8s | Entered via deliberate hard cut to authentic animated scientific rasters, calibrated zero-based time-series plots, or SkSL isoline contour fields — never hand-placed blurred solid ellipses. |
 
 ---
 
@@ -81,13 +81,42 @@ Calibrated across Geoverum's 30 FPS reference corpus:
 
 ---
 
-## Anti-Slop Boundaries
+## Asset-vs-Code Visual Craft Boundary
+
+Prevent primitive SVG clipart by routing every visual element to the right medium before writing scene code:
+
+| Visual Element | Required Medium | Forbidden Fallback |
+| --- | --- | --- |
+| **Modern & historical basemaps** | Shared Natural Earth relief with Geoverum's bathymetry/parchment grades, or high-zoom `fframes-map-baker` editorial mosaics | Pale ungraded rasters, flat solid-color vector fills, or hard unfeathered polar seams |
+| **Country, island & continent shapes** | Real Natural Earth GeoJSON (`10m` / `50m`) projected into map or specimen space | Hand-drawn approximate blobs or stylized potato polygons |
+| **Routes, arcs, currents & wind flow** | Smooth cubic-spline arcs with tapered glow and animated dashes | Jagged straight-segment polylines or rigid horizontal bars |
+| **Real-world objects & historical figures** | Prepared transparent-PNG photographic/illustrated cutouts (`media/images/`) with crisp white die-cut stroke and grounded shadow | Hand-coded primitive SVG clipart (triangle ships, circle-and-line people, boxy appliances) |
+| **3D Blueprint subjects (World B)** | Real GeoJSON silhouettes, white-outlined circular map medallions, or prepared cutouts placed over the tilted 3D blueprint plane | Bare untextured 3D cubes, bars, or cylinders |
+| **Heatmaps, ocean plumes & anomalies** | Authentic scientific rasters (NOAA/NASA) or SkSL isoline contour fields | Blurred solid-color `<ellipse>` or `<circle>` blobs |
+| **Closing beat (Q4 Calm Climax)** | Full live cartography settling calmly (with optional optical bokeh behind clean borderless typography or regional master labels) | Dark SaaS/HUD modal boxes, status pill headers, or subscribe/CTA cards |
+
+---
+
+## Anti-Slop Boundaries & Pre-Ship Visual Craft Gate
+
+Hard bans across every Geoverum Episode:
 
 - No talking-head presenter cutouts, webcam overlays, or generic stock-video b-roll filler.
-- No flat solid-color vector maps without shaded bathymetry/relief underneath in modern scenes.
-- No boxed subtitle pills, dark HUD dashboards, or static slideshow holds.
+- No flat solid-color vector maps or pale ungraded Natural Earth rasters in modern scenes.
+- No hand-coded primitive SVG clipart props, approximate continent blobs, or jagged straight-segment routes.
+- No blurred solid-color ellipses impersonating scientific heatmaps, SST plumes, or weather anomalies.
+- No untextured plain 3D box/cylinder primitives on the Blueprint stage.
+- No boxed subtitle pills, dark SaaS/HUD modal cards, decorative top status badges, or static slideshow holds.
 - No blank fade-ins, unmotivated raw jump cuts, or linear robotic pans.
 - No unverified territorial boundaries, misleading truncated scales, or subscribe/CTA outros.
+
+Before accepting any rendered strip or keyframe as finished (in addition to `inspect --fail-on warning`), pass this 5-point **Visual Craft Gate** directly on full-resolution PNGs:
+
+1. **Cartographic richness:** Do oceans read deep midnight-teal with visible bathymetry and crisp terrain relief (not washed-out gray-blue), with smooth feathered polar edges?
+2. **Zero clipart test:** Would any single prop, continent, or heatmap look out of place next to a broadcast documentary atlas? If it reads as geometric clipart or blurred ovals, replace it with a real GeoJSON silhouette, SkSL field, or prepared cutout asset.
+3. **Organic geometry & pins:** Are every route/arc smoothly curved and every leader line pin-locked to its real geographic coordinate throughout camera motion?
+4. **Zero UI chrome leakage:** Are closing frames and overlays free of dark SaaS modal boxes, decorative badges, and oversized muddy neon ellipses?
+5. **Safe-band & breathing room:** Do all primary labels stay strictly inside `y = 25–75%` with zero collisions and clean separation above the `y = 71.8%` bare lower-third subtitle?
 
 ---
 

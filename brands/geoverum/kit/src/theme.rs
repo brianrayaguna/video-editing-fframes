@@ -3,6 +3,11 @@
 
 use fframes_studio_kit::drone3d::{Drone3dRig, LivingCameraDrift, TiltedPlaneSweepConfig};
 use fframes_studio_kit::motion::meter_rise_state;
+use fframes_studio_kit::shaders::StudioShader;
+use fframes_studio_kit::shaders::color_grade::{
+    CartographicReliefGrade, PrimaryGrade, ToneMapCurve, cartographic_relief_grade, primary_grade,
+};
+use fframes_studio_kit::shaders::procedural_sksl::{ThermalIsolineSpec, thermal_isoline_field};
 
 /// Empirically calibrated vertical baseline ratio for bare lower-third narrator subtitles (`71.8%`).
 pub const SUBTITLE_Y_RATIO: f32 = 0.718;
@@ -91,5 +96,50 @@ pub fn blueprint_comparison_rig(
             roll_amp_deg: 0.6,
             period_s: 9.0,
         }),
+    })
+}
+
+/// Geoverum World A calibrated GPU color grade: deepens Natural Earth oceans into signature
+/// midnight-teal bathymetry while sharpening terrain relief and land saturation in one pass.
+pub fn satellite_atlas_grade() -> StudioShader {
+    cartographic_relief_grade(CartographicReliefGrade {
+        ocean_tint_rgb: [0.025, 0.215, 0.295],
+        ocean_depth: 0.44,
+        ocean_tint_mix: 0.62,
+        land_contrast: 1.24,
+        land_saturation: 1.28,
+        land_warmth: 0.035,
+        dither_lsb: 0.32,
+    })
+}
+
+/// Geoverum World C calibrated historical parchment GPU grade preserving crisp coastlines.
+pub fn parchment_atlas_grade() -> StudioShader {
+    primary_grade(PrimaryGrade {
+        exposure_ev: 0.08,
+        contrast: 1.08,
+        pivot: 0.24,
+        lift: [0.045, 0.032, 0.010],
+        gamma: [1.04, 0.98, 0.84],
+        gain: [1.08, 0.98, 0.82],
+        offset: [0.015, 0.010, -0.005],
+        saturation: 0.44,
+        tone_map: ToneMapCurve::None,
+        dither_lsb: 0.35,
+    })
+}
+
+/// Geoverum World E / thermal plume procedural isoline contour field using [`THERMAL_RAMP_STOPS`].
+pub fn scientific_anomaly_field(field_opacity: f32) -> StudioShader {
+    let to_f32 = |c: [u8; 3]| [f32::from(c[0]) / 255.0, f32::from(c[1]) / 255.0, f32::from(c[2]) / 255.0];
+    thermal_isoline_field(ThermalIsolineSpec {
+        scale: 3.6,
+        speed: 0.40,
+        contour_density: 12.0,
+        contour_opacity: 0.30,
+        field_opacity: field_opacity.clamp(0.0, 1.0),
+        low_rgb: to_f32(THERMAL_RAMP_STOPS[0]),
+        mid_rgb: to_f32(THERMAL_RAMP_STOPS[1]),
+        high_rgb: to_f32(THERMAL_RAMP_STOPS[2]),
     })
 }

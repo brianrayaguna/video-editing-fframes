@@ -4,7 +4,10 @@
 use fframes::Svgr;
 
 use crate::svg::{transform_ts, visible_opacity, visible_scaled_opacity};
-use crate::theme::{BLUEPRINT_GRADIENT_STOPS, PARCHMENT_INK, SERIF_FONT};
+use crate::theme::{
+    ACCENT_YELLOW, BLUEPRINT_GRADIENT_STOPS, BODY_FONT, DISPLAY_FONT, OUTLINE_DARK, PARCHMENT_INK,
+    SERIF_FONT,
+};
 
 /// Configuration for [`blueprint_grid_stage`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -236,6 +239,162 @@ pub fn parchment_scroll_card(spec: &ScrollCardSpec<'_>) -> Svgr<'static> {
             {title_nodes}
             <line x1="-102" y1="12" x2="102" y2="12" stroke="#453015" stroke-width="2.4" />
             {signature_node}
+        </g>
+    )
+}
+
+/// Configuration for [`cutout_specimen_card`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CutoutSpecimenSpec<'a> {
+    pub id_suffix: &'a str,
+    pub rank: &'a str,
+    pub title: &'a str,
+    pub metric: &'a str,
+    pub silhouette_path: &'a str,
+    pub silhouette_transform: &'a str,
+    pub silhouette_fill_hex: &'a str,
+    pub cx: f32,
+    pub cy: f32,
+    pub radius: f32,
+    pub scale: f32,
+    pub opacity: f32,
+}
+
+impl<'a> CutoutSpecimenSpec<'a> {
+    pub const fn new(
+        id_suffix: &'a str,
+        rank: &'a str,
+        title: &'a str,
+        metric: &'a str,
+        cx: f32,
+        cy: f32,
+    ) -> Self {
+        Self {
+            id_suffix,
+            rank,
+            title,
+            metric,
+            silhouette_path: "",
+            silhouette_transform: "",
+            silhouette_fill_hex: "#78C257",
+            cx,
+            cy,
+            radius: 108.0,
+            scale: 1.0,
+            opacity: 1.0,
+        }
+    }
+}
+
+/// Renders a crisp white-outlined cartographic specimen medallion paired with high-contrast
+/// Geoverum ranking typography for World B blueprint scale lineups.
+pub fn cutout_specimen_card(spec: &CutoutSpecimenSpec<'_>) -> Svgr<'static> {
+    let Some(op) = visible_scaled_opacity(spec.opacity, spec.scale) else {
+        return Svgr::empty();
+    };
+    let title = spec.title.trim();
+    let metric = spec.metric.trim();
+    let sil_d = spec.silhouette_path.trim();
+    if title.is_empty() && metric.is_empty() && sil_d.is_empty() {
+        return Svgr::empty();
+    }
+    let r = spec.radius.max(36.0);
+    let tf = transform_ts(spec.cx, spec.cy, spec.scale);
+    let grad_id = format!("gv-spec-disc-{}", spec.id_suffix);
+    let grad_url = format!("url(#{grad_id})");
+    let clip_id = format!("gv-spec-clip-{}", spec.id_suffix);
+    let clip_url = format!("url(#{clip_id})");
+
+    let sil_node = (!sil_d.is_empty()).then(|| {
+        let d = sil_d.to_owned();
+        let stf = spec.silhouette_transform.to_owned();
+        let sfill = spec.silhouette_fill_hex.to_owned();
+        fframes::svgr!(
+            <g clip-path={clip_url}>
+                <g transform={stf}>
+                    <path
+                        d={d}
+                        fill={sfill}
+                        stroke="#FFFFFF"
+                        stroke-width="2.6"
+                        stroke-linejoin="round"
+                        vector-effect="non-scaling-stroke"
+                    />
+                </g>
+            </g>
+        )
+    });
+
+    let rank_txt = spec.rank.trim();
+    let col_left_x = -r - 360.0;
+    let rank_node = (!rank_txt.is_empty()).then(|| {
+        let rk = rank_txt.to_owned();
+        fframes::svgr!(
+            <text
+                x={col_left_x - 20.0}
+                y="-6"
+                text-anchor="end"
+                font-family={DISPLAY_FONT}
+                font-size="44"
+                font-weight="900"
+                fill={ACCENT_YELLOW}
+                stroke={OUTLINE_DARK}
+                stroke-width="6"
+                paint-order="stroke"
+            >
+                {rk}
+            </text>
+        )
+    });
+    let title_str = title.to_owned();
+    let metric_str = metric.to_owned();
+
+    fframes::svgr!(
+        <g transform={tf} opacity={op}>
+            <defs>
+                <radialGradient id={grad_id} cx="38%" cy="32%" r="68%">
+                    <stop offset="0%" stop-color="#3FB0EE" />
+                    <stop offset="68%" stop-color="#1978C2" />
+                    <stop offset="100%" stop-color="#0B4378" />
+                </radialGradient>
+                <clipPath id={clip_id}>
+                    <circle cx="0" cy="0" r={r - 4.0} />
+                </clipPath>
+            </defs>
+            <circle cx="7" cy="11" r={r} fill="#021426" fill-opacity="0.44" />
+            <circle cx="0" cy="0" r={r} fill={grad_url} stroke="#FFFFFF" stroke-width="5.5" />
+            <line x1={-r + 10.0} y1="0" x2={r - 10.0} y2="0" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.4" />
+            <line x1="0" y1={-r + 10.0} x2="0" y2={r - 10.0} stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.4" />
+            {sil_node}
+            {rank_node}
+            <text
+                x={col_left_x}
+                y="-6"
+                text-anchor="start"
+                font-family={DISPLAY_FONT}
+                font-size="42"
+                font-weight="900"
+                fill={ACCENT_YELLOW}
+                stroke={OUTLINE_DARK}
+                stroke-width="6"
+                paint-order="stroke"
+            >
+                {title_str}
+            </text>
+            <text
+                x={col_left_x}
+                y="38"
+                text-anchor="start"
+                font-family={BODY_FONT}
+                font-size="30"
+                font-weight="700"
+                fill="#FFFFFF"
+                stroke={OUTLINE_DARK}
+                stroke-width="5"
+                paint-order="stroke"
+            >
+                {metric_str}
+            </text>
         </g>
     )
 }

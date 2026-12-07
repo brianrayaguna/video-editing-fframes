@@ -26,10 +26,12 @@
     "voice": "Crisp, clear, gently wry spatial-geography and earth-science storyteller: cold-opens immediately on frame 0 over live textured cartography, explains physical or historical mechanisms visually before twists, and settles into a calm thesis climax with zero subscribe/CTA outro.",
     "anti_slop_rules": [
       "No talking-head presenter cutouts, webcam overlays, or generic stock-video b-roll filler.",
-      "No flat solid-color vector maps without shaded bathymetry or terrain relief underneath in modern scenes.",
-      "No boxed subtitle pills, dark HUD dashboards, or static slideshow holds; keep max 3 concurrent visual channels.",
-      "No blank fade-ins, unmotivated jump cuts, or linear robotic pans; bind every transition to its narrative shift.",
-      "No unverified territorial boundaries, misleading truncated scales, or subscribe/CTA outros."
+      "No flat solid-color vector maps or pale ungraded satellite rasters; always apply Geoverum's deep-teal bathymetry and shaded-relief grade on modern scenes.",
+      "No hand-coded primitive SVG clipart props (geometric triangle ships, blob continents, stick figures) where real GeoJSON silhouettes, prepared white-outlined cutouts, or procedural shaders belong.",
+      "No blurred solid-color ellipses impersonating scientific heatmaps, ocean plumes, or weather anomalies; use authentic empirical rasters or SkSL isoline contour fields.",
+      "No untextured plain 3D box/cylinder primitives on the Blueprint stage; anchor rankings to real cartographic silhouettes or white-outlined specimen cutouts.",
+      "No boxed subtitle pills, dark SaaS/HUD modal cards, decorative top status badges, or static slideshow holds; keep max 3 concurrent visual channels.",
+      "No jagged unsmoothed map polylines, blank fade-ins, unmotivated jump cuts, linear robotic pans, unverified boundaries, or subscribe/CTA outros."
     ]
   },
   "show_package": {

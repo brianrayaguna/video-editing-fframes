@@ -400,6 +400,99 @@ impl CubeLut {
     }
 }
 
+/// Dual-zone cartographic relief and ocean bathymetry grading parameters.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CartographicReliefGrade {
+    pub ocean_tint_rgb: [f32; 3],
+    pub ocean_depth: f32,
+    pub ocean_tint_mix: f32,
+    pub land_contrast: f32,
+    pub land_saturation: f32,
+    pub land_warmth: f32,
+    pub dither_lsb: f32,
+}
+
+impl Default for CartographicReliefGrade {
+    fn default() -> Self {
+        Self {
+            ocean_tint_rgb: [0.03, 0.23, 0.31],
+            ocean_depth: 0.56,
+            ocean_tint_mix: 0.58,
+            land_contrast: 1.22,
+            land_saturation: 1.24,
+            land_warmth: 0.04,
+            dither_lsb: 0.35,
+        }
+    }
+}
+
+const CARTOGRAPHIC_RELIEF_GRADE_SKSL: &str = r"
+uniform shader uBackdrop;
+uniform float iFrame;
+uniform float3 uOceanTint;
+uniform float uOceanDepth;
+uniform float uOceanTintMix;
+uniform float uLandContrast;
+uniform float uLandSat;
+uniform float uLandWarmth;
+uniform float uDitherLsb;
+
+float ign(float2 p) {
+    float3 m = float3(0.06711056, 0.00583715, 52.9829189);
+    return fract(m.z * fract(dot(p, m.xy)));
+}
+
+half4 main(float2 coord) {
+    half4 src = uBackdrop.eval(coord);
+    if (src.a <= 1e-5) {
+        return src;
+    }
+    float a = float(src.a);
+    float3 rgb = clamp(float3(src.rgb) / a, 0.0, 1.0);
+    float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+
+    float blueExcess = rgb.b - max(rgb.r, rgb.g * 0.96);
+    float notIce = 1.0 - smoothstep(0.76, 0.90, luma);
+    float oceanMask = smoothstep(0.035, 0.14, blueExcess) * notIce;
+
+    float bathyRelief = clamp((luma - 0.18) * 1.45, 0.0, 1.0);
+    float3 deepOcean = rgb * uOceanDepth;
+    float3 tintedOcean = mix(deepOcean, uOceanTint * (0.55 + 0.95 * bathyRelief), uOceanTintMix);
+
+    float3 land = clamp((rgb - 0.48) * uLandContrast + 0.48, 0.0, 1.0);
+    float landLuma = dot(land, float3(0.2126, 0.7152, 0.0722));
+    land = clamp(mix(float3(landLuma), land, uLandSat), 0.0, 1.0);
+    land = clamp(land + float3(uLandWarmth, uLandWarmth * 0.35, -uLandWarmth * 0.65) * notIce, 0.0, 1.0);
+
+    float3 graded = mix(land, tintedOcean, oceanMask);
+    float dither = (ign(coord + float2(mod(iFrame, 64.0) * 5.588238)) - 0.5) * 2.0 * (uDitherLsb / 255.0);
+    float3 outRgb = clamp(graded + float3(dither), 0.0, 1.0);
+    return half4(half3(outRgb * a), src.a);
+}
+";
+
+/// Applies dual-zone ocean bathymetry + terrain relief grading over `uBackdrop` in one GPU pass.
+pub fn cartographic_relief_grade(grade: CartographicReliefGrade) -> StudioShader {
+    static SHADER: OnceLock<Shader> = OnceLock::new();
+    let shader = SHADER
+        .get_or_init(|| Shader::sksl(CARTOGRAPHIC_RELIEF_GRADE_SKSL))
+        .clone();
+    let uniforms = ShaderUniforms::new()
+        .float3(
+            "uOceanTint",
+            grade.ocean_tint_rgb[0].clamp(0.0, 1.0),
+            grade.ocean_tint_rgb[1].clamp(0.0, 1.0),
+            grade.ocean_tint_rgb[2].clamp(0.0, 1.0),
+        )
+        .float("uOceanDepth", grade.ocean_depth.clamp(0.2, 1.4))
+        .float("uOceanTintMix", grade.ocean_tint_mix.clamp(0.0, 1.0))
+        .float("uLandContrast", grade.land_contrast.clamp(0.5, 2.0))
+        .float("uLandSat", grade.land_saturation.clamp(0.1, 2.2))
+        .float("uLandWarmth", grade.land_warmth.clamp(-0.25, 0.25))
+        .float("uDitherLsb", grade.dither_lsb.clamp(0.0, 1.5));
+    StudioShader::new(shader, uniforms)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -417,6 +510,9 @@ mod tests {
         let (w, h, rgba) = lut.to_rgba_strip();
         assert_eq!((w, h, rgba.len()), (4, 2, 32));
         assert!(CubeLut::parse("LUT_3D_SIZE 2\n0 0 0\n").is_err());
+
+        let relief = cartographic_relief_grade(CartographicReliefGrade::default());
+        assert!(relief.shader.sksl_source().contains("<= 1e-5"));
     }
 
     #[cfg(feature = "skia_tests")]
@@ -424,6 +520,10 @@ mod tests {
     fn color_grade_and_lut3d_shaders_compile_in_skia() {
         fframes_skia_renderer::render::compile_shader(&primary_grade(PrimaryGrade::default()).shader)
             .expect("primary_grade SkSL compile failed");
+        fframes_skia_renderer::render::compile_shader(
+            &cartographic_relief_grade(CartographicReliefGrade::default()).shader,
+        )
+        .expect("cartographic_relief_grade SkSL compile failed");
         fframes_skia_renderer::render::compile_shader(&lut3d_shader())
             .expect("lut3d SkSL compile failed");
     }

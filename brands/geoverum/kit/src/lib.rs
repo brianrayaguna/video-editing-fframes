@@ -22,14 +22,15 @@ pub use data::{
     impact_stamp, mercury_thermometer_callout,
 };
 pub use stages::{
-    BlueprintStageSpec, RibbonBannerSpec, ScrollCardSpec, blueprint_grid_stage,
-    parchment_ribbon_banner, parchment_scroll_card,
+    BlueprintStageSpec, CutoutSpecimenSpec, RibbonBannerSpec, ScrollCardSpec, blueprint_grid_stage,
+    cutout_specimen_card, parchment_ribbon_banner, parchment_scroll_card,
 };
 pub use theme::{
     ACCENT_YELLOW, BLUEPRINT_ACCENT, BLUEPRINT_GRADIENT_STOPS, BODY_FONT, DISPLAY_FONT,
     OUTLINE_DARK, PARCHMENT_INK, SERIF_FONT, STAMP_FONT, STAMP_RED, SUBTITLE_FADE_S,
     SUBTITLE_FONT, SUBTITLE_FONT_SIZE_1080, SUBTITLE_Y_RATIO, THERMAL_RAMP_STOPS,
-    blueprint_comparison_rig, thermal_rise_state,
+    blueprint_comparison_rig, parchment_atlas_grade, satellite_atlas_grade,
+    scientific_anomaly_field, thermal_rise_state,
 };
 pub use typography::{
     EraHeaderSpec, NeonHeadlineSpec, StatHeadlineSpec, era_serif_header, lower_third_subtitle,
@@ -75,6 +76,10 @@ mod tests {
         assert_eq!(rig.waypoints.len(), 3);
         assert!((rig.waypoints[0].fov_deg - 36.0).abs() < 1e-6);
         assert!(rig.living_drift.is_some());
+
+        assert!(satellite_atlas_grade().shader.sksl_source().contains("uOceanTint"));
+        assert!(parchment_atlas_grade().shader.sksl_source().contains("uExposureEv"));
+        assert!(scientific_anomaly_field(0.4).shader.sksl_source().contains("uContourDensity"));
     }
 
     #[test]
@@ -233,5 +238,14 @@ mod tests {
             920.0,
         )));
         assert!(signed.contains("stroke-dashoffset"));
+
+        let specimen = parse_valid_svg(cutout_specimen_card(&CutoutSpecimenSpec {
+            silhouette_path: "M-20,-10 L20,-10 L10,20 Z",
+            ..CutoutSpecimenSpec::new("sp1", "1.", "Mariana", "10,984 m", 680.0, 620.0)
+        }));
+        assert!(specimen.contains("Mariana"));
+        assert_empty(cutout_specimen_card(&CutoutSpecimenSpec::new(
+            "sp0", "", "", "", 680.0, 620.0,
+        )));
     }
 }

@@ -1,4 +1,7 @@
-//! Cartographic vector LOD simplification (Douglas-Peucker) and scale-honest data visualization axes.
+//! Cartographic vector LOD simplification (Douglas-Peucker), smooth Catmull-Rom path building,
+//! and scale-honest data visualization axes.
+
+use std::fmt::Write as _;
 
 fn perpendicular_distance(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
     let dx = b.0 - a.0;
@@ -94,6 +97,55 @@ impl DataAxis {
     }
 }
 
+/// Converts an ordered polyline of `(x, y)` coordinates into a C1-smooth Catmull-Rom cubic
+/// Bezier SVG path string (`M ... C ...`) and returns `(svg_path_d, sampled_arc_length)`.
+pub fn smooth_catmull_rom_svg_path(points: &[(f32, f32)], tension: f32) -> (String, f32) {
+    if points.is_empty() {
+        return (String::new(), 0.0);
+    }
+    if points.len() == 1 {
+        return (format!("M{:.1},{:.1}", points[0].0, points[0].1), 0.0);
+    }
+    let scale = tension.clamp(0.0, 2.0) / 6.0;
+    let mut out = format!("M{:.1},{:.1}", points[0].0, points[0].1);
+    let mut total_len = 0.0_f32;
+    let n = points.len();
+
+    for i in 0..(n - 1) {
+        let p0 = if i == 0 { points[0] } else { points[i - 1] };
+        let p1 = points[i];
+        let p2 = points[i + 1];
+        let p3 = if i + 2 < n { points[i + 2] } else { points[n - 1] };
+
+        let c1 = (p1.0 + (p2.0 - p0.0) * scale, p1.1 + (p2.1 - p0.1) * scale);
+        let c2 = (p2.0 - (p3.0 - p1.0) * scale, p2.1 - (p3.1 - p1.1) * scale);
+
+        let _ = write!(
+            out,
+            " C{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}",
+            c1.0, c1.1, c2.0, c2.1, p2.0, p2.1
+        );
+
+        let mut prev = p1;
+        for step in 1..=8 {
+            let t = (step as f32) / 8.0;
+            let inv = 1.0 - t;
+            let b0 = inv * inv * inv;
+            let b1 = 3.0 * inv * inv * t;
+            let b2 = 3.0 * inv * t * t;
+            let b3 = t * t * t;
+            let cur = (
+                b0 * p1.0 + b1 * c1.0 + b2 * c2.0 + b3 * p2.0,
+                b0 * p1.1 + b1 * c1.1 + b2 * c2.1 + b3 * p2.1,
+            );
+            total_len += (cur.0 - prev.0).hypot(cur.1 - prev.1);
+            prev = cur;
+        }
+    }
+
+    (out, total_len)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,5 +161,11 @@ mod tests {
         assert!(axis.max >= 87.0);
         assert_eq!(axis.ticks.first().copied(), Some(0.0));
         assert!((axis.normalize(axis.max) - 1.0).abs() < 1e-6);
+
+        let (empty_d, empty_len) = smooth_catmull_rom_svg_path(&[], 1.0);
+        assert!(empty_d.is_empty() && empty_len == 0.0);
+        let (curve_d, curve_len) =
+            smooth_catmull_rom_svg_path(&[(0.0, 0.0), (100.0, 40.0), (200.0, 0.0)], 1.0);
+        assert!(curve_d.starts_with("M0.0,0.0 C") && curve_len > 200.0);
     }
 }

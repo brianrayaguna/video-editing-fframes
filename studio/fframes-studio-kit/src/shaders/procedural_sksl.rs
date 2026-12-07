@@ -143,6 +143,131 @@ pub fn chroma_luma_key(
     StudioShader::new(shader, uniforms)
 }
 
+const THERMAL_ISOLINE_FIELD_SKSL: &str = r"
+uniform float3 iResolution;
+uniform float iTime;
+uniform float uScale;
+uniform float uSpeed;
+uniform float uContourDensity;
+uniform float uContourOpacity;
+uniform float uFieldOpacity;
+uniform float3 uLowRgb;
+uniform float3 uMidRgb;
+uniform float3 uHighRgb;
+
+float hash21(float2 p) {
+    p = fract(p * float2(127.1, 311.7));
+    p += dot(p, p + 34.5);
+    return fract(p.x * p.y);
+}
+
+float vnoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    float2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + float2(1.0, 0.0));
+    float c = hash21(i + float2(0.0, 1.0));
+    float d = hash21(i + float2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(float2 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 4; i++) {
+        v += amp * vnoise(p);
+        p = p * 2.03 + float2(11.3, 7.1);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+half4 main(float2 coord) {
+    float2 res = max(iResolution.xy, float2(1.0));
+    float2 norm = coord / res;
+    float2 uv = (coord / max(min(res.x, res.y), 1.0)) * max(uScale, 0.5);
+    float t = iTime * uSpeed;
+
+    float2 warp = float2(fbm(uv + float2(t * 0.16, 1.7)), fbm(uv + float2(4.9, -t * 0.12)));
+    float field = clamp(fbm(uv + warp * 0.85) * 1.18 - 0.08, 0.0, 1.0);
+
+    float3 col = (field < 0.5)
+        ? mix(uLowRgb, uMidRgb, field * 2.0)
+        : mix(uMidRgb, uHighRgb, (field - 0.5) * 2.0);
+
+    float bands = field * max(uContourDensity, 2.0);
+    float edgeDist = abs(fract(bands) - 0.5);
+    float isoLine = 1.0 - smoothstep(0.0, 0.045, edgeDist);
+    col = mix(col, float3(1.0, 0.98, 0.94), isoLine * clamp(uContourOpacity, 0.0, 1.0));
+
+    float2 edge = smoothstep(float2(0.0), float2(0.08), norm) * smoothstep(float2(0.0), float2(0.08), float2(1.0) - norm);
+    float alpha = clamp(edge.x * edge.y * clamp(uFieldOpacity, 0.0, 1.0), 0.0, 1.0);
+    return half4(half3(col * alpha), half(alpha));
+}
+";
+
+/// Configuration for [`thermal_isoline_field`] procedural scientific contour fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ThermalIsolineSpec {
+    pub scale: f32,
+    pub speed: f32,
+    pub contour_density: f32,
+    pub contour_opacity: f32,
+    pub field_opacity: f32,
+    pub low_rgb: [f32; 3],
+    pub mid_rgb: [f32; 3],
+    pub high_rgb: [f32; 3],
+}
+
+impl Default for ThermalIsolineSpec {
+    fn default() -> Self {
+        Self {
+            scale: 3.4,
+            speed: 0.45,
+            contour_density: 11.0,
+            contour_opacity: 0.28,
+            field_opacity: 0.42,
+            low_rgb: [0.06, 0.36, 0.62],
+            mid_rgb: [0.58, 0.22, 0.56],
+            high_rgb: [0.92, 0.20, 0.18],
+        }
+    }
+}
+
+/// Domain-warped FBM scientific thermal/topographic contour isoline field generator.
+pub fn thermal_isoline_field(spec: ThermalIsolineSpec) -> StudioShader {
+    static SHADER: OnceLock<Shader> = OnceLock::new();
+    let shader = SHADER
+        .get_or_init(|| Shader::sksl(THERMAL_ISOLINE_FIELD_SKSL))
+        .clone();
+    let uniforms = ShaderUniforms::new()
+        .float("uScale", spec.scale.clamp(0.5, 24.0))
+        .float("uSpeed", spec.speed)
+        .float("uContourDensity", spec.contour_density.clamp(2.0, 32.0))
+        .float("uContourOpacity", spec.contour_opacity.clamp(0.0, 1.0))
+        .float("uFieldOpacity", spec.field_opacity.clamp(0.0, 1.0))
+        .float3(
+            "uLowRgb",
+            spec.low_rgb[0].clamp(0.0, 1.0),
+            spec.low_rgb[1].clamp(0.0, 1.0),
+            spec.low_rgb[2].clamp(0.0, 1.0),
+        )
+        .float3(
+            "uMidRgb",
+            spec.mid_rgb[0].clamp(0.0, 1.0),
+            spec.mid_rgb[1].clamp(0.0, 1.0),
+            spec.mid_rgb[2].clamp(0.0, 1.0),
+        )
+        .float3(
+            "uHighRgb",
+            spec.high_rgb[0].clamp(0.0, 1.0),
+            spec.high_rgb[1].clamp(0.0, 1.0),
+            spec.high_rgb[2].clamp(0.0, 1.0),
+        );
+    StudioShader::new(shader, uniforms)
+}
+
 #[cfg(all(test, feature = "skia_tests"))]
 mod tests {
     use super::*;
@@ -153,6 +278,7 @@ mod tests {
             sdf_rounded_box(0.2, 0.05),
             fbm_noise(4.0, 0.5, 1.0),
             chroma_luma_key([0.0, 1.0, 0.0], 0.35, 0.1, 0.6, 0.05),
+            thermal_isoline_field(ThermalIsolineSpec::default()),
         ];
         for (i, item) in items.iter().enumerate() {
             fframes_skia_renderer::render::compile_shader(&item.shader)
