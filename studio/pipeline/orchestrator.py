@@ -42,6 +42,15 @@ def _infer_package_name(target_dir: Path, default: str = "fframes-studio-kit") -
     return default
 
 
+def _director_cmd(repo_root: Path, *args: str) -> list[str]:
+    """Use prebuilt `fframes-director` binary when present to avoid repeated `cargo run` startup cost."""
+    for profile in ("release", "debug"):
+        candidate = repo_root / "target" / profile / "fframes-director"
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return [str(candidate), *args]
+    return ["cargo", "run", "--quiet", "-p", "fframes-director", "--", *args]
+
+
 def _try_load_json_dict(path: Path | None) -> dict | None:
     if path is None or not path.is_file():
         return None
@@ -124,20 +133,15 @@ def build_dag_plan(
     stage1: list[dict] = [
         {
             "name": "compile_blueprint",
-            "cmd": [
-                "cargo",
-                "run",
-                "--quiet",
-                "-p",
-                "fframes-director",
-                "--",
+            "cmd": _director_cmd(
+                REPO_ROOT,
                 "from-spec",
                 str(spec_path),
                 "--repo-root",
                 str(repo_root),
                 "--out",
                 str(ir_path),
-            ],
+            ),
             "env": {},
             "capture_json": str(spec_report),
             "allow_nonzero": False,
@@ -195,16 +199,7 @@ def build_dag_plan(
     stages.append([
         {
             "name": "director_validate",
-            "cmd": [
-                "cargo",
-                "run",
-                "--quiet",
-                "-p",
-                "fframes-director",
-                "--",
-                "validate",
-                str(ir_path),
-            ],
+            "cmd": _director_cmd(REPO_ROOT, "validate", str(ir_path)),
             "env": {},
             "capture_json": str(director_report),
             "allow_nonzero": False,

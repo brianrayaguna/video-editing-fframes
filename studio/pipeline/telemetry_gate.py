@@ -15,6 +15,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
+try:
+    import numpy as _np
+except ImportError:  # pragma: no cover - stdlib fallback
+    _np = None
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -51,8 +56,11 @@ def measure_motion_energy(
         "error",
         "-i",
         str(video_path),
+        "-an",
+        "-sn",
+        "-dn",
         "-vf",
-        f"fps={sample_fps},scale={width}:{height},format=gray",
+        f"fps={sample_fps},scale={width}:{height}:flags=fast_bilinear,format=gray",
         "-f",
         "rawvideo",
         "-",
@@ -71,14 +79,25 @@ def measure_motion_energy(
             "max_static_run_s": 0.0,
         }
 
-    diffs: list[float] = []
+    if _np is not None:
+        frames = _np.frombuffer(raw[: n_frames * frame_size], dtype=_np.uint8).reshape((n_frames, frame_size))
+        diffs = _np.abs(_np.diff(frames.astype(_np.int16), axis=0)).mean(axis=1).tolist()
+    else:
+        diffs = [
+            sum(
+                abs(x - y)
+                for x, y in zip(
+                    raw[(i - 1) * frame_size : i * frame_size],
+                    raw[i * frame_size : (i + 1) * frame_size],
+                )
+            )
+            / frame_size
+            for i in range(1, n_frames)
+        ]
+
     cur_static_run = 0
     max_static_run = 0
-    for i in range(1, n_frames):
-        a = raw[(i - 1) * frame_size : i * frame_size]
-        b = raw[i * frame_size : (i + 1) * frame_size]
-        mad = sum(abs(x - y) for x, y in zip(a, b)) / frame_size
-        diffs.append(mad)
+    for mad in diffs:
         if mad < static_run_mad_thresh:
             cur_static_run += 1
             if cur_static_run > max_static_run:
@@ -117,20 +136,19 @@ def telemetry_guardrails_from_brand(
         merged["av_prelap_frames"] = resolved.audio_prelap_f
 
         tel = resolved.telemetry
-        if tel.hold_jerk_max_px_per_f2 is not None:
-            merged["hold_jerk_max_px_per_f2"] = tel.hold_jerk_max_px_per_f2
+        for field_name in (
+            "hold_jerk_max_px_per_f2",
+            "min_motion_mad_mean",
+            "min_motion_mad_median",
+            "max_low_motion_pct",
+            "max_static_run_s",
+            "max_hard_cuts",
+        ):
+            val = getattr(tel, field_name)
+            if val is not None:
+                merged[field_name] = val
         if tel.pattern_interrupt_range_s is not None:
             merged["pattern_interrupt_range_s"] = list(tel.pattern_interrupt_range_s)
-        if tel.min_motion_mad_mean is not None:
-            merged["min_motion_mad_mean"] = tel.min_motion_mad_mean
-        if tel.min_motion_mad_median is not None:
-            merged["min_motion_mad_median"] = tel.min_motion_mad_median
-        if tel.max_low_motion_pct is not None:
-            merged["max_low_motion_pct"] = tel.max_low_motion_pct
-        if tel.max_static_run_s is not None:
-            merged["max_static_run_s"] = tel.max_static_run_s
-        if tel.max_hard_cuts is not None:
-            merged["max_hard_cuts"] = tel.max_hard_cuts
 
     if isinstance(overrides, dict):
         merged.update(overrides)

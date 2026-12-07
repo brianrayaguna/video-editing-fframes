@@ -40,16 +40,27 @@ pub(crate) fn estimate_text_width(text: &str, font_size: f32, heavy_weight: bool
     units * font_size * weight_factor
 }
 
-/// Formats `translate(x y) scale(s)`.
+/// Formats `translate(x y)` plus optional `scale(s)` (omitting identity scale).
 #[inline]
 pub(crate) fn transform_ts(x: f32, y: f32, scale: f32) -> String {
-    format!("translate({x:.1} {y:.1}) scale({scale:.4})")
+    if (scale - 1.0).abs() < 1e-4 {
+        format!("translate({x:.1} {y:.1})")
+    } else {
+        format!("translate({x:.1} {y:.1}) scale({scale:.4})")
+    }
 }
 
-/// Formats `translate(x y) rotate(deg) scale(s)`.
+/// Formats `translate(x y)` plus optional `rotate(deg)` and `scale(s)` (omitting identity terms).
 #[inline]
 pub(crate) fn transform_trs(x: f32, y: f32, rotate_deg: f32, scale: f32) -> String {
-    format!("translate({x:.1} {y:.1}) rotate({rotate_deg:.2}) scale({scale:.4})")
+    let has_rot = rotate_deg.abs() >= 1e-3;
+    let has_scale = (scale - 1.0).abs() >= 1e-4;
+    match (has_rot, has_scale) {
+        (false, false) => format!("translate({x:.1} {y:.1})"),
+        (false, true) => format!("translate({x:.1} {y:.1}) scale({scale:.4})"),
+        (true, false) => format!("translate({x:.1} {y:.1}) rotate({rotate_deg:.2})"),
+        (true, true) => format!("translate({x:.1} {y:.1}) rotate({rotate_deg:.2}) scale({scale:.4})"),
+    }
 }
 
 /// Renders an `objectBoundingBox` Gaussian blur `<filter>` definition.

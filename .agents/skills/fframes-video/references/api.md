@@ -345,7 +345,11 @@ fframes::cli::new(&video, options)
   `color_matrix: YuvMatrix::Bt601`. For HD/UHD studio exports (H.264, HEVC, AV1, ProRes),
   explicitly set `YuvMatrix::Bt709` or use `fframes_studio_kit::delivery::encoder_options_for_codec`
   and `encoder_options_for_pass` (which configure BT.709, closed GOPs, and `prores_ks` 10-bit
-  ProRes 422 HQ / ProRes 4444 Straight Alpha cleanly).
+  ProRes 422 HQ / ProRes 4444 Straight Alpha cleanly). On macOS Apple Silicon, declare `fframes`
+  features `["cli", "compile-time-svgtree", "videotoolbox"]` (omit `"aac"` to avoid
+  `--enable-libaacplus` configure errors), copy root `Cargo.lock` into isolated `productions/`
+  crates for `--offline` builds, and use `DeliveryCodec::H264VideoToolbox` (`h264_videotoolbox`,
+  12 Mbps BT.709 High Profile) instead of `DeliveryCodec::H264High` (`libx264`).
 - **48 kHz Video Audio:** `EncoderOptions::sample_rate` defaults to `44100` and is read on
   `audio_encoder_options` (not `video_encoder_options`). Use
   `fframes_studio_kit::delivery::audio_encoder_options_48khz(pcm_24bit)` alongside

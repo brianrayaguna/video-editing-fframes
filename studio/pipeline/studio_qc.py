@@ -13,11 +13,14 @@ Checks:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import functools
 import json
 import math
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -57,6 +60,7 @@ def _parse_fraction(raw: str | None) -> float:
     return float(raw)
 
 
+@functools.lru_cache(maxsize=None)
 def _has_ffmpeg_filter(name: str) -> bool:
     proc = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True, check=False)
     return bool(re.search(rf"\b{re.escape(name)}\b", proc.stdout))
@@ -119,59 +123,37 @@ def check_container_and_color(mp4_path: Path) -> dict:
     }
 
 
-def check_pse_flashes(mp4_path: Path, fps: float | None = None) -> dict:
-    """ITU-R BT.1702-3 photosensitive epilepsy flash detector (>3 flashes/s over >=25% frame area)."""
-    if fps is None or fps <= 0:
-        probe = check_container_and_color(mp4_path)
-        fps = float(probe.get("fps", 30.0) or 30.0)
-    w, h = 160, 90
-    cmd = [
-        "ffmpeg",
-        "-v",
-        "error",
-        "-i",
-        str(mp4_path),
-        "-vf",
-        f"scale={w}:{h}:flags=area",
-        "-f",
-        "rawvideo",
-        "-pix_fmt",
-        "rgb24",
-        "pipe:1",
-    ]
-    proc = subprocess.run(cmd, capture_output=True, check=True)
-    raw = proc.stdout
+def _analyze_pse_rgb(raw: bytes, w: int, h: int, fps: float) -> dict:
     frame_bytes = w * h * 3
     n_frames = len(raw) // frame_bytes
     if n_frames < 2:
         return {"frames_analyzed": n_frames, "max_luma_flashes_per_s": 0, "max_red_flashes_per_s": 0, "violations": []}
 
     frames = np.frombuffer(raw[: n_frames * frame_bytes], dtype=np.uint8).reshape((n_frames, h, w, 3))
-    rgb = frames.astype(np.float32) / 255.0
+    rgb = frames.astype(np.float32) * (1.0 / 255.0)
     luma = 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
     rgb_sum = rgb[..., 0] + rgb[..., 1] + rgb[..., 2] + 1e-6
     sat_red = ((rgb[..., 0] / rgb_sum) >= 0.80) & ((rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2])) >= 0.25)
 
-    # Track frame-to-frame opposing luminance transitions (dark->light / light->dark) affecting >= 25% area
-    luma_events: list[tuple[int, int]] = []  # (frame_idx, +1 rise | -1 fall)
-    red_events: list[tuple[int, int]] = []
-    for i in range(1, n_frames):
-        dl = luma[i] - luma[i - 1]
-        darker = np.minimum(luma[i], luma[i - 1])
-        rise_area = float(np.mean((dl >= 0.20) & (darker < 0.80)))
-        fall_area = float(np.mean((dl <= -0.20) & (darker < 0.80)))
-        if rise_area >= 0.25:
-            luma_events.append((i, 1))
-        elif fall_area >= 0.25:
-            luma_events.append((i, -1))
+    dl = np.diff(luma, axis=0)
+    dark_mask = np.minimum(luma[1:], luma[:-1]) < 0.80
+    rise_areas = ((dl >= 0.20) & dark_mask).mean(axis=(1, 2))
+    fall_areas = ((dl <= -0.20) & dark_mask).mean(axis=(1, 2))
+    luma_events: list[tuple[int, int]] = [
+        (i + 1, 1 if r >= 0.25 else -1)
+        for i, (r, f) in enumerate(zip(rise_areas, fall_areas))
+        if r >= 0.25 or f >= 0.25
+    ]
 
-        dr = sat_red[i].astype(np.int8) - sat_red[i - 1].astype(np.int8)
-        red_in = float(np.mean(dr > 0))
-        red_out = float(np.mean(dr < 0))
-        if red_in >= 0.25:
-            red_events.append((i, 1))
-        elif red_out >= 0.25:
-            red_events.append((i, -1))
+    red_prev = sat_red[:-1]
+    red_curr = sat_red[1:]
+    red_in_areas = (red_curr & ~red_prev).mean(axis=(1, 2))
+    red_out_areas = (red_prev & ~red_curr).mean(axis=(1, 2))
+    red_events: list[tuple[int, int]] = [
+        (i + 1, 1 if ri >= 0.25 else -1)
+        for i, (ri, ro) in enumerate(zip(red_in_areas, red_out_areas))
+        if ri >= 0.25 or ro >= 0.25
+    ]
 
     def _count_flashes(events: list[tuple[int, int]]) -> tuple[int, list[int]]:
         """A flash is a pair of opposing transitions (rise+fall or fall+rise)."""
@@ -186,8 +168,12 @@ def check_pse_flashes(mp4_path: Path, fps: float | None = None) -> dict:
         win_f = max(1, int(round(fps)))
         max_rate = 0
         peak_frames: list[int] = []
-        for idx, f_idx in enumerate(flash_frames):
-            count = sum(1 for x in flash_frames[idx:] if (x - f_idx) < win_f)
+        right = 0
+        total = len(flash_frames)
+        for left, f_idx in enumerate(flash_frames):
+            while right < total and (flash_frames[right] - f_idx) < win_f:
+                right += 1
+            count = right - left
             if count > max_rate:
                 max_rate = count
             if count > 3:
@@ -222,28 +208,42 @@ def check_pse_flashes(mp4_path: Path, fps: float | None = None) -> dict:
     }
 
 
-def check_visual_defects(
-    mp4_path: Path,
-    *,
-    duration_s: float | None = None,
-    min_freeze_s: float = 2.0,
-    brng_threshold: float = 0.02,
-) -> dict:
-    """Detect black frames, frozen frames (including freezes reaching EOF), and broadcast out-of-gamut clipping."""
+def check_pse_flashes(mp4_path: Path, fps: float | None = None) -> dict:
+    """ITU-R BT.1702-3 photosensitive epilepsy flash detector (>3 flashes/s over >=25% frame area)."""
+    if fps is None or fps <= 0:
+        probe = check_container_and_color(mp4_path)
+        fps = float(probe.get("fps", 30.0) or 30.0)
+    w, h = 160, 90
     cmd = [
         "ffmpeg",
-        "-hide_banner",
+        "-v",
+        "error",
         "-i",
         str(mp4_path),
+        "-an",
+        "-sn",
+        "-dn",
         "-vf",
-        f"blackdetect=d=0.15:pix_th=0.05,freezedetect=n=0.001:d={min_freeze_s},signalstats=stat=brng,metadata=mode=print:file=-:key=lavfi.signalstats.BRNG",
+        f"scale={w}:{h}:flags=fast_bilinear",
         "-f",
-        "null",
-        "-",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "pipe:1",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    stderr = proc.stderr
-    stdout = proc.stdout
+    proc = subprocess.run(cmd, capture_output=True, check=True)
+    return _analyze_pse_rgb(proc.stdout, w, h, fps)
+
+
+def _parse_defect_outputs(
+    stderr: str,
+    brng_text: str,
+    *,
+    mp4_path: Path,
+    duration_s: float | None,
+    min_freeze_s: float,
+    brng_threshold: float,
+) -> dict:
     blacks = [
         {"start_s": float(m.group("start")), "end_s": float(m.group("end")), "duration_s": float(m.group("dur"))}
         for m in _BLACK_RE.finditer(stderr)
@@ -264,7 +264,7 @@ def check_visual_defects(
             if tail_dur >= min_freeze_s - 1e-3:
                 freezes.append({"start_s": tail_start, "duration_s": round(tail_dur, 4), "to_eof": True})
 
-    brng_vals = [float(m.group("brng")) for m in _BRNG_RE.finditer(stdout)]
+    brng_vals = [float(m.group("brng")) for m in _BRNG_RE.finditer(brng_text)]
     max_brng = max(brng_vals) if brng_vals else 0.0
     out_of_gamut_frames = sum(1 for v in brng_vals if v > brng_threshold)
     return {
@@ -275,12 +275,109 @@ def check_visual_defects(
     }
 
 
+def check_visual_defects(
+    mp4_path: Path,
+    *,
+    duration_s: float | None = None,
+    min_freeze_s: float = 2.0,
+    brng_threshold: float = 0.02,
+) -> dict:
+    """Detect black frames, frozen frames (including freezes reaching EOF), and broadcast out-of-gamut clipping."""
+    cmd = [
+        "ffmpeg",
+        "-hide_banner",
+        "-i",
+        str(mp4_path),
+        "-an",
+        "-sn",
+        "-dn",
+        "-vf",
+        (
+            f"scale=w='min(iw,360)':h=-2:flags=neighbor,"
+            f"blackdetect=d=0.15:pix_th=0.05,freezedetect=n=0.001:d={min_freeze_s},"
+            "signalstats=stat=brng,metadata=mode=print:file=-:key=lavfi.signalstats.BRNG"
+        ),
+        "-f",
+        "null",
+        "-",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    return _parse_defect_outputs(
+        proc.stderr,
+        proc.stdout,
+        mp4_path=mp4_path,
+        duration_s=duration_s,
+        min_freeze_s=min_freeze_s,
+        brng_threshold=brng_threshold,
+    )
+
+
+def _check_pse_and_defects_single_pass(
+    mp4_path: Path,
+    *,
+    fps: float,
+    duration_s: float | None,
+    min_freeze_s: float = 2.0,
+    brng_threshold: float = 0.02,
+) -> tuple[dict, dict]:
+    """Decode video stream once to compute both ITU-R BT.1702 PSE and visual defect telemetry."""
+    w, h = 160, 90
+    with tempfile.TemporaryDirectory() as td:
+        brng_file = Path(td) / "brng.txt"
+        escaped_path = str(brng_file).replace("\\", "/").replace(":", "\\:")
+        fc = (
+            "[0:v]split=2[vp][vd];"
+            f"[vp]scale={w}:{h}:flags=fast_bilinear,format=rgb24[out_p];"
+            f"[vd]scale=w='min(iw,360)':h=-2:flags=neighbor,"
+            f"blackdetect=d=0.15:pix_th=0.05,freezedetect=n=0.001:d={min_freeze_s},"
+            f"signalstats=stat=brng,metadata=mode=print:file='{escaped_path}':key=lavfi.signalstats.BRNG[out_d]"
+        )
+        cmd = [
+            "ffmpeg",
+            "-hide_banner",
+            "-i",
+            str(mp4_path),
+            "-an",
+            "-sn",
+            "-dn",
+            "-filter_complex",
+            fc,
+            "-map",
+            "[out_p]",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "pipe:1",
+            "-map",
+            "[out_d]",
+            "-f",
+            "null",
+            "-",
+        ]
+        proc = subprocess.run(cmd, capture_output=True, check=False)
+        pse = _analyze_pse_rgb(proc.stdout, w, h, fps)
+        brng_text = brng_file.read_text(encoding="utf-8", errors="ignore") if brng_file.is_file() else ""
+        defects = _parse_defect_outputs(
+            proc.stderr.decode("utf-8", errors="ignore"),
+            brng_text,
+            mp4_path=mp4_path,
+            duration_s=duration_s,
+            min_freeze_s=min_freeze_s,
+            brng_threshold=brng_threshold,
+        )
+        return pse, defects
+
+
 def _measure_ebur128(path: Path) -> dict | None:
     cmd = [
         "ffmpeg",
         "-hide_banner",
         "-i",
         str(path),
+        "-vn",
+        "-sn",
+        "-dn",
         "-af",
         "ebur128=peak=true",
         "-f",
@@ -308,6 +405,7 @@ def check_audio_profile(
     loudness_spec: LoudnessSpec | None = None,
     stems: list[Path] | None = None,
     allow_no_audio: bool = False,
+    probe: dict | None = None,
 ) -> dict:
     """Measure ITU-R BS.1770 integrated LUFS, LRA, True Peak, and optional stem-sum delta."""
     if loudness_spec is not None:
@@ -317,7 +415,7 @@ def check_audio_profile(
     else:
         spec = resolve_loudness_spec(override_profile=profile_name)
 
-    probe = check_container_and_color(mp4_path)
+    probe = probe if probe is not None else check_container_and_color(mp4_path)
     if not probe.get("has_audio"):
         return {
             "profile": spec.name,
@@ -565,29 +663,41 @@ def run_studio_qc(
     loudness_spec = resolve_loudness_spec(guardrails, override_profile=audio_profile)
 
     container = check_container_and_color(mp4_path)
-    pse = check_pse_flashes(mp4_path, fps=container.get("fps") or 30.0)
-    defects = check_visual_defects(mp4_path, duration_s=container.get("duration_s"))
-    audio = check_audio_profile(
-        mp4_path,
-        loudness_spec=loudness_spec,
-        stems=stems,
-        allow_no_audio=allow_no_audio,
-    )
-    perceptual = (
-        check_perceptual_regression(reference_mp4, mp4_path)
-        if reference_mp4 is not None
-        else None
-    )
-    artifacts = (
-        render_review_artifacts(
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        vis_fut = pool.submit(
+            _check_pse_and_defects_single_pass,
             mp4_path,
-            render_scopes_dir,
-            reference_mp4=reference_mp4,
-            split_screen_out=split_screen_out,
+            fps=container.get("fps") or 30.0,
+            duration_s=container.get("duration_s"),
         )
-        if render_scopes_dir is not None
-        else {}
-    )
+        audio_fut = pool.submit(
+            check_audio_profile,
+            mp4_path,
+            loudness_spec=loudness_spec,
+            stems=stems,
+            allow_no_audio=allow_no_audio,
+            probe=container,
+        )
+        perc_fut = (
+            pool.submit(check_perceptual_regression, reference_mp4, mp4_path)
+            if reference_mp4 is not None
+            else None
+        )
+        art_fut = (
+            pool.submit(
+                render_review_artifacts,
+                mp4_path,
+                render_scopes_dir,
+                reference_mp4=reference_mp4,
+                split_screen_out=split_screen_out,
+            )
+            if render_scopes_dir is not None
+            else None
+        )
+        pse, defects = vis_fut.result()
+        audio = audio_fut.result()
+        perceptual = perc_fut.result() if perc_fut is not None else None
+        artifacts = art_fut.result() if art_fut is not None else {}
 
     hard_failures: list[dict] = []
     advisories: list[dict] = []

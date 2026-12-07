@@ -9,9 +9,12 @@ OTIO handoff, cloud GPU rendering, and the studio critic-loop orchestrator.
   - `full`: complete composite (`H264High`, `H265Main10`, or `Av1`).
   - `clean_plate`: textless 10-bit BT.709 ProRes 422 HQ (`.mov`) for grading and localization.
   - `overlay_alpha`: Straight Alpha ProRes 4444 (`.mov`) for titles/HUD overlays in Resolve.
-- `encoder_options_for_codec(DeliveryCodec::{H264High, H265Main10, Av1, ProRes422Hq, ProRes4444Alpha}, fps)`:
-  explicit `YuvMatrix::Bt709`, closed GOPs (`2 * fps`), top-level `profile=main10` for HEVC, and `prores_ks` vendor tags.
-- `audio_encoder_options_48khz(pcm_24bit)`: 48 kHz PCM 24-bit (`.mov`) or 256k AAC (`.mp4`).
+- `encoder_options_for_codec(DeliveryCodec::{H264High, H264VideoToolbox, H265Main10, Av1, ProRes422Hq, ProRes4444Alpha}, fps)`:
+  explicit `YuvMatrix::Bt709`, closed GOPs (`2 * fps`), top-level `profile=main10` for HEVC, hardware
+  12 Mbps `h264_videotoolbox` on macOS, and `prores_ks` vendor tags.
+- `audio_encoder_options_48khz(pcm_24bit)`: 48 kHz PCM 24-bit (`.mov`) or 256k AAC (`.mp4`). Configure
+  `master_mix_options_for(LoudnessStandard::Custom { target_lufs: -14.0, true_peak_db: -1.5 })` to keep
+  `0.5 dB` inter-sample headroom strictly below `-1.0 dBTP` after lossy AAC encoding.
 - `format_smpte_timecode(frame, fps)` + `render_burn_in_overlay(...)`: review/WIP burn-in HUD.
 
 ## 2. Studio Broadcast QC (`studio/pipeline/studio_qc.py`)
@@ -88,5 +91,8 @@ probed media durations.
   - Telemetry: `just analyze-reference ...` (`studio/tools/telemetry/analyze_samples.py`) extracts
     30 FPS reference-video visual cadence, camera motion, and loudness telemetry, or evaluates a
     rendered clip via `--gate-mp4` with optional declarative `--guardrails <json>`.
+  - Offline Whisper alignment: when running `uv run --offline --with faster-whisper`, decode audio
+    via `ffmpeg -ar 16000 -ac 1 -f f32le -` into a float32 NumPy array before calling
+    `model.transcribe()` to avoid PyAV `metadata_errors` crashes.
 - **Cloud GPU (`infra/modal/render_fframes.py`):** supports `--mode gpu|parallel`,
   `--render-pass full|clean_plate|overlay_alpha`, and `--allow-no-audio`.

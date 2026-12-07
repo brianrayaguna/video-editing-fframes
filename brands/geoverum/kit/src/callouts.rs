@@ -5,7 +5,7 @@ use fframes::Svgr;
 
 use crate::svg::{
     ShadowedText, clamp_brand_stroke, estimate_text_width, outlined_line, outlined_path,
-    shadowed_text, transform_trs, visible_opacity, visible_scaled_opacity,
+    shadowed_text, transform_trs, transform_ts, visible_opacity, visible_scaled_opacity,
 };
 use crate::theme::{BODY_FONT, DISPLAY_FONT, GLASS_DARK, OUTLINE_DARK};
 
@@ -158,7 +158,7 @@ pub fn placard_label(spec: &PlacardSpec<'_>) -> Svgr<'static> {
     let hw = width * 0.5;
     let hh = spec.height * 0.5;
     let fill = spec.fill_hex.to_owned();
-    let tf = transform_trs(spec.x, spec.y, 0.0, spec.scale);
+    let tf = transform_ts(spec.x, spec.y, spec.scale);
     let leader = spec.leader_target.map(|(tx, ty)| {
         let seg = outlined_line((spec.x, spec.y), (tx, ty), 3.6, 0.50, "#FFFFFF", 1.8, 0.92);
         fframes::svgr!(

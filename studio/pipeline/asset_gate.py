@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import struct
 import sys
 from pathlib import Path
@@ -30,24 +31,29 @@ _PROP_KINDS = frozenset({"prop", "cutout", "icon", "illustration", "sprite", "la
 
 
 def inspect_png_header(path: Path) -> dict[str, Any]:
-    """Parse PNG IHDR and chunk headers using stdlib only to verify dimensions and alpha support."""
-    raw = path.read_bytes()
-    if len(raw) < 33 or raw[:8] != _PNG_SIGNATURE:
-        raise ValueError("not a valid PNG file")
-    ihdr_len, ihdr_type = struct.unpack(">I4s", raw[8:16])
-    if ihdr_type != b"IHDR" or ihdr_len < 13:
-        raise ValueError("missing PNG IHDR chunk")
-    width, height, bit_depth, color_type = struct.unpack(">IIBB", raw[16:26])
-    has_trns = False
-    offset = 8 + 12 + ihdr_len
-    while offset + 8 <= len(raw):
-        chunk_len, chunk_type = struct.unpack(">I4s", raw[offset : offset + 8])
-        if chunk_type == b"tRNS":
-            has_trns = True
-            break
-        if chunk_type == b"IEND":
-            break
-        offset += 12 + chunk_len
+    """Stream PNG IHDR (33 bytes) and seek chunks only for indexed PNGs needing `tRNS`."""
+    with path.open("rb") as fh:
+        head = fh.read(33)
+        if len(head) < 33 or head[:8] != _PNG_SIGNATURE:
+            raise ValueError("not a valid PNG file")
+        ihdr_len, ihdr_type = struct.unpack(">I4s", head[8:16])
+        if ihdr_type != b"IHDR" or ihdr_len < 13:
+            raise ValueError("missing PNG IHDR chunk")
+        width, height, bit_depth, color_type = struct.unpack(">IIBB", head[16:26])
+        has_trns = False
+        if color_type == 3:
+            fh.seek(8 + 12 + ihdr_len, os.SEEK_SET)
+            while True:
+                hdr = fh.read(8)
+                if len(hdr) < 8:
+                    break
+                chunk_len, chunk_type = struct.unpack(">I4s", hdr)
+                if chunk_type == b"tRNS":
+                    has_trns = True
+                    break
+                if chunk_type == b"IEND":
+                    break
+                fh.seek(chunk_len + 4, os.SEEK_CUR)
     has_alpha = color_type in (4, 6) or (color_type == 3 and has_trns)
     return {
         "width": width,

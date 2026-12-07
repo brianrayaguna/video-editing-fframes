@@ -27,6 +27,10 @@ problems already looks finished.
 
 ## Pacing
 
+> **Brand Precedence:** The defaults below apply to unbranded (`studio-default`) videos only.
+> For any registered Brand, follow `brands/<brand-id>/brand.json` (`directing` and `telemetry`)
+> and `brands/<brand-id>/DIRECTING.md` instead of defaulting to `4–8 s` scenes or static holds.
+
 - Reading time: about 3 words per second plus 1 s to notice the text. A 9 word line needs
   ~4 s on screen after it finished animating in.
 - Scene lengths: title 2.5-4 s, content 4-8 s, outro 2-3 s. Social clips: first frame must

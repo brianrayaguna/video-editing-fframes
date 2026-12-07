@@ -22,9 +22,12 @@ Required sections:
   `value_shift` (`story_value`, `start_charge != end_charge`, `turning_point_s`, `information_gap`)
   and optional `causality` (`CausalityLink::{Setup, But, Therefore, Payoff}`).
 - `beats`: per-beat `camera_regime`, `pattern_interrupt_kind`, `visual_anticipation_lead_f`,
-  `audio_prelap_f`, `focal_labels_max`, and optional `edit_grammar` (`cut_in`, `audio_postlap_f`,
+  `audio_prelap_f`, `focal_labels_max`, optional `edit_grammar` (`cut_in`, `audio_postlap_f`,
   `shot_size` in `ShotSize::{Ews, Ws, Ms, Cu, Ecu, Insert}`, `camera_angle_deg`, `axis_side`,
-  `axis_cross_motivated`, `eye_trace_xy`, `hold_breath_f`, `energy`).
+  `axis_cross_motivated`, `eye_trace_xy`, `hold_breath_f`, `energy`), and pre-code Beatboard
+  fields (`visual_metaphor`, `camera_move`, `typography_role`, `asset_refs`) required whenever
+  the active Brand sets `directing.require_beatboard_fields: true` (with standalone hero titles
+  capped by `directing.max_hero_title_beats`).
 
 Optional **Visual Ledger** variety fields (for branded **Episodes**):
 
@@ -42,6 +45,15 @@ cargo run --quiet -p fframes-director -- validate output/director_ir.json
 ```
 
 Or via `just from-spec <episode>`.
+
+### Pre-Code Asset Gate, Prop Prep & Post-Render Telemetry Gate
+
+- Store `.geojson`, `captions.json`, and map metadata under `data/` and keep `media/` strictly for
+  renderable raster images, audio, and fonts so `MediaDirectory::read_folder` emits zero warnings.
+- Generate bespoke 2.5D props on flat `#FF00FF` chroma-key backgrounds, key + despill to RGBA PNGs,
+  and validate every declared `asset_manifest` entry before coding scenes (`just asset-gate <episode> <brand>`).
+- Verify rendered kinetic continuity (`just telemetry-gate <video.mp4> --brand <brand>` or
+  `just analyze-reference --gate-mp4 <video.mp4> --brand <brand>`).
 
 ### Pre-Production Visual Ledger Check (`studio/pipeline/visual_ledger.py`)
 
