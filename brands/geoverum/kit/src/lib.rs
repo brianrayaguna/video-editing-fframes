@@ -242,6 +242,12 @@ mod tests {
         }));
         assert!(beam.contains("745 mi"));
         assert!(beam.contains("1,200 km"));
+        let beam_early = parse_valid_svg(distance_beam_callout(&DistanceBeamSpec {
+            progress: 0.20,
+            secondary_label: Some("1,200 km"),
+            ..DistanceBeamSpec::new("b2", (480.0, 680.0), (580.0, 1220.0), "745 mi")
+        }));
+        assert!(!beam_early.contains("745 mi"));
         assert_empty(distance_beam_callout(&DistanceBeamSpec {
             progress: 0.0,
             ..DistanceBeamSpec::new("b0", (0.0, 0.0), (100.0, 100.0), "10 km")

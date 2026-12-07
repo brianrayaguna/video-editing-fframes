@@ -5,7 +5,10 @@
 use fframes::Svgr;
 use fframes_studio_kit::motion::stamp_slam_state;
 
-use crate::svg::{transform_trs, transform_ts, visible_opacity, visible_scaled_opacity};
+use crate::svg::{
+    ShadowedText, blur_filter, shadowed_text, transform_trs, transform_ts, visible_opacity,
+    visible_scaled_opacity,
+};
 use crate::theme::{
     ACCENT_YELLOW, CYAN_GLOW, DISPLAY_FONT, OUTLINE_DARK, STAMP_FONT, STAMP_RED,
 };
@@ -150,42 +153,15 @@ pub fn distance_beam_callout(spec: &DistanceBeamSpec<'_>) -> Svgr<'static> {
         let lx = mx + px * offset * sign;
         let ly = my + py * offset * sign;
         let ltf = format!("translate({lx:.1} {ly:.1}) rotate({angle_deg:.2})");
-        let lcol = spec.label_hex.to_owned();
-        let s1 = txt.to_owned();
-        let s2 = txt.to_owned();
-        let sw = (spec.font_size * 0.045).clamp(1.6, 3.0);
-        fframes::svgr!(
-            <g transform={ltf} opacity={label_op}>
-                <text
-                    x="0"
-                    y={spec.font_size * 0.34 + 3.0}
-                    text-anchor="middle"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill="#000000"
-                    fill-opacity="0.58"
-                >
-                    {s1}
-                </text>
-                <text
-                    x="0"
-                    y={spec.font_size * 0.34}
-                    text-anchor="middle"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill={lcol}
-                    stroke={OUTLINE_DARK}
-                    stroke-opacity="0.78"
-                    stroke-width={sw}
-                    stroke-linejoin="round"
-                    paint-order="stroke"
-                >
-                    {s2}
-                </text>
-            </g>
-        )
+        let node = shadowed_text(&ShadowedText {
+            font_weight: "900",
+            fill_hex: spec.label_hex,
+            stroke_width: (spec.font_size * 0.045).clamp(1.6, 3.0),
+            stroke_opacity: 0.78,
+            shadow_opacity: 0.58,
+            ..ShadowedText::new(txt, 0.0, spec.font_size * 0.34, spec.font_size)
+        });
+        fframes::svgr!(<g transform={ltf} opacity={label_op}>{node}</g>)
     };
     let prim_node = (label_op > 0.01 && !p_lbl.is_empty()).then(|| make_side_label(p_lbl, 1.0));
     let sec_node = (label_op > 0.01)
@@ -291,11 +267,7 @@ pub fn denial_x_badge(spec: &DenialBadgeSpec<'_>) -> Svgr<'static> {
 
     fframes::svgr!(
         <g transform={tf} opacity={op}>
-            <defs>
-                <filter id={gid} x="-120%" y="-120%" width="340%" height="340%">
-                    <feGaussianBlur stdDeviation="16" />
-                </filter>
-            </defs>
+            <defs>{blur_filter(gid, 16.0, "-120%", "-120%", "340%", "340%")}</defs>
             <circle cx="0" cy="0" r={r * 1.45} fill={gcol} filter={gurl} opacity="0.85" />
             {ring_node}
             <line x1={-arm} y1={-arm} x2={arm} y2={arm} stroke="#FFFFFF" stroke-width={sw} stroke-linecap="round" />
@@ -504,36 +476,14 @@ pub fn mercury_thermometer_callout(spec: &ThermometerCalloutSpec<'_>) -> Svgr<'s
     let mcol = spec.mercury_hex.to_owned();
     let trimmed = spec.label_text.trim();
     let label_nodes = (!trimmed.is_empty()).then(|| {
-        let lbl_s = trimmed.to_owned();
-        let lbl_m = trimmed.to_owned();
-        fframes::svgr!(
-            <g>
-                <text
-                    x="24"
-                    y="-54"
-                    text-anchor="start"
-                    font-family={DISPLAY_FONT}
-                    font-size="40"
-                    font-weight="900"
-                    fill="#000000"
-                    fill-opacity="0.62"
-                    transform="translate(2 3)"
-                >
-                    {lbl_s}
-                </text>
-                <text
-                    x="24"
-                    y="-54"
-                    text-anchor="start"
-                    font-family={DISPLAY_FONT}
-                    font-size="40"
-                    font-weight="900"
-                    fill="#FFFFFF"
-                >
-                    {lbl_m}
-                </text>
-            </g>
-        )
+        shadowed_text(&ShadowedText {
+            anchor: "start",
+            font_weight: "900",
+            shadow_dx: 2.0,
+            shadow_dy: 3.0,
+            shadow_opacity: 0.62,
+            ..ShadowedText::new(trimmed, 24.0, -54.0, 40.0)
+        })
     });
     let tf = transform_ts(spec.cx, spec.cy, spec.scale);
 

@@ -3,10 +3,75 @@
 
 use fframes::Svgr;
 
-use crate::svg::{outlined_line, transform_trs, transform_ts, visible_opacity, visible_scaled_opacity};
+use crate::svg::{
+    ShadowedText, outlined_line, outlined_path, shadowed_text, transform_trs, transform_ts,
+    visible_opacity, visible_scaled_opacity,
+};
 use crate::theme::{
     ACCENT_YELLOW, BLUEPRINT_ACCENT, BODY_FONT, DISPLAY_FONT, GLASS_DARK, OUTLINE_DARK,
 };
+
+struct PillBox<'a> {
+    label: &'a str,
+    width: f32,
+    height: f32,
+    corner_radius: f32,
+    fill_hex: &'a str,
+    fill_opacity: f32,
+    rim_opacity: f32,
+    rim_width: f32,
+    shadow_dy: f32,
+    shadow_opacity: f32,
+    font_family: &'a str,
+    font_size: f32,
+    font_weight: &'a str,
+}
+
+fn pill_box(p: &PillBox<'_>) -> Svgr<'static> {
+    let hw = p.width * 0.5;
+    let hh = p.height * 0.5;
+    let ty = p.font_size * 0.35;
+    let fill = p.fill_hex.to_owned();
+    let ff = p.font_family.to_owned();
+    let fw = p.font_weight.to_owned();
+    let txt = p.label.to_owned();
+    fframes::svgr!(
+        <g>
+            <rect
+                x={-hw + 2.0}
+                y={-hh + p.shadow_dy}
+                width={p.width}
+                height={p.height}
+                rx={p.corner_radius}
+                fill="#000000"
+                fill-opacity={p.shadow_opacity}
+            />
+            <rect
+                x={-hw}
+                y={-hh}
+                width={p.width}
+                height={p.height}
+                rx={p.corner_radius}
+                fill={fill}
+                fill-opacity={p.fill_opacity}
+                stroke="#FFFFFF"
+                stroke-opacity={p.rim_opacity}
+                stroke-width={p.rim_width}
+            />
+            <text
+                x="0"
+                y={ty}
+                text-anchor="middle"
+                font-family={ff}
+                font-size={p.font_size}
+                font-weight={fw}
+                fill="#FFFFFF"
+            >
+                {txt}
+            </text>
+        </g>
+    )
+}
 
 /// Configuration for [`placard_label`], rendering color-matched white-rimmed category pills
 /// (e.g., `UTC-8`, `UTC-5`) and optional leader-linked region placards.
@@ -53,52 +118,30 @@ pub fn placard_label(spec: &PlacardSpec<'_>) -> Svgr<'static> {
     if trimmed.is_empty() {
         return Svgr::empty();
     }
-    let hw = spec.width * 0.5;
-    let hh = spec.height * 0.5;
-    let ty = spec.font_size * 0.35;
-    let bg = spec.bg_hex.to_owned();
-    let txt = trimmed.to_owned();
     let tf = transform_ts(spec.cx, spec.cy, spec.scale);
     let leader = spec
         .leader_target
         .map(|target| outlined_line((spec.cx, spec.cy), target, 3.0, 0.45, "#FFFFFF", 1.6, 0.88));
+    let body = pill_box(&PillBox {
+        label: trimmed,
+        width: spec.width,
+        height: spec.height,
+        corner_radius: spec.corner_radius,
+        fill_hex: spec.bg_hex,
+        fill_opacity: 1.0,
+        rim_opacity: 0.88,
+        rim_width: 1.8,
+        shadow_dy: 5.0,
+        shadow_opacity: 0.38,
+        font_family: DISPLAY_FONT,
+        font_size: spec.font_size,
+        font_weight: "800",
+    });
 
     fframes::svgr!(
         <g opacity={op}>
             {leader}
-            <g transform={tf}>
-                <rect
-                    x={-hw + 2.0}
-                    y={-hh + 5.0}
-                    width={spec.width}
-                    height={spec.height}
-                    rx={spec.corner_radius}
-                    fill="#000000"
-                    fill-opacity="0.38"
-                />
-                <rect
-                    x={-hw}
-                    y={-hh}
-                    width={spec.width}
-                    height={spec.height}
-                    rx={spec.corner_radius}
-                    fill={bg}
-                    stroke="#FFFFFF"
-                    stroke-opacity="0.88"
-                    stroke-width="1.8"
-                />
-                <text
-                    x="0"
-                    y={ty}
-                    text-anchor="middle"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="800"
-                    fill="#FFFFFF"
-                >
-                    {txt}
-                </text>
-            </g>
+            <g transform={tf}>{body}</g>
         </g>
     )
 }
@@ -152,13 +195,24 @@ pub fn dark_glass_pill(spec: &DarkGlassPillSpec<'_>) -> Svgr<'static> {
     if trimmed.is_empty() {
         return Svgr::empty();
     }
-    let hw = spec.width * 0.5;
     let hh = spec.height * 0.5;
-    let ty = spec.font_size * 0.35;
     let tf = transform_trs(spec.cx, spec.cy, spec.rotate_deg, spec.scale);
-    let txt = trimmed.to_owned();
     let fill_op = spec.fill_opacity.clamp(0.15, 0.96);
-    let rim_op = if spec.with_rim { 0.38_f32 } else { 0.0_f32 };
+    let body = pill_box(&PillBox {
+        label: trimmed,
+        width: spec.width,
+        height: spec.height,
+        corner_radius: 9.0,
+        fill_hex: GLASS_DARK,
+        fill_opacity: fill_op,
+        rim_opacity: if spec.with_rim { 0.38 } else { 0.0 },
+        rim_width: 1.6,
+        shadow_dy: 4.0,
+        shadow_opacity: 0.34,
+        font_family: DISPLAY_FONT,
+        font_size: spec.font_size,
+        font_weight: "700",
+    });
     let notch = spec.with_notch.then(|| {
         let pts = format!("-9,{hh:.1} 9,{hh:.1} 0,{:.1}", hh + 10.0);
         fframes::svgr!(<polygon points={pts} fill={GLASS_DARK} fill-opacity={fill_op} />)
@@ -175,40 +229,9 @@ pub fn dark_glass_pill(spec: &DarkGlassPillSpec<'_>) -> Svgr<'static> {
 
     fframes::svgr!(
         <g transform={tf} opacity={op}>
-            <rect
-                x={-hw + 2.0}
-                y={-hh + 4.0}
-                width={spec.width}
-                height={spec.height}
-                rx="9"
-                fill="#000000"
-                fill-opacity="0.34"
-            />
-            <rect
-                x={-hw}
-                y={-hh}
-                width={spec.width}
-                height={spec.height}
-                rx="9"
-                fill={GLASS_DARK}
-                fill-opacity={fill_op}
-                stroke="#FFFFFF"
-                stroke-opacity={rim_op}
-                stroke-width="1.6"
-            />
+            {body}
             {notch}
             {dot}
-            <text
-                x="0"
-                y={ty}
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size={spec.font_size}
-                font-weight="700"
-                fill="#FFFFFF"
-            >
-                {txt}
-            </text>
         </g>
     )
 }
@@ -256,75 +279,28 @@ pub fn hairline_pin_callout(spec: &HairlinePinSpec<'_>) -> Svgr<'static> {
     let path_d = match spec.elbow_pos {
         Some((ex, ey)) => format!(
             "M {:.1},{:.1} L {:.1},{:.1} L {:.1},{:.1}",
-            spec.label_pos.0,
-            spec.label_pos.1 + 10.0,
-            ex,
-            ey,
-            spec.anchor.0,
-            spec.anchor.1
+            spec.label_pos.0, spec.label_pos.1 + 10.0, ex, ey, spec.anchor.0, spec.anchor.1
         ),
         None => format!(
             "M {:.1},{:.1} L {:.1},{:.1}",
-            spec.label_pos.0,
-            spec.label_pos.1 + 10.0,
-            spec.anchor.0,
-            spec.anchor.1
+            spec.label_pos.0, spec.label_pos.1 + 10.0, spec.anchor.0, spec.anchor.1
         ),
     };
     let dot_fill = spec.dot_fill_hex.to_owned();
-    let ta = spec.text_anchor.to_owned();
-    let txt_s = trimmed.to_owned();
-    let txt_m = trimmed.to_owned();
+    let leader = outlined_path(path_d, 3.6, 0.50, "#FFFFFF", 1.8, 0.92);
+    let label_node = shadowed_text(&ShadowedText {
+        anchor: spec.text_anchor,
+        stroke_width: 1.8,
+        stroke_opacity: 0.65,
+        shadow_opacity: 0.62,
+        ..ShadowedText::new(trimmed, spec.label_pos.0, spec.label_pos.1, spec.font_size)
+    });
 
     fframes::svgr!(
         <g opacity={op}>
-            <path
-                d={path_d.clone()}
-                fill="none"
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.50"
-                stroke-width="3.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-            />
-            <path
-                d={path_d}
-                fill="none"
-                stroke="#FFFFFF"
-                stroke-opacity="0.92"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-            />
+            {leader}
             <circle cx={spec.anchor.0} cy={spec.anchor.1} r="7.5" fill={dot_fill} stroke="#FFFFFF" stroke-width="2.4" />
-            <text
-                x={spec.label_pos.0}
-                y={spec.label_pos.1 + 3.0}
-                text-anchor={ta.clone()}
-                font-family={DISPLAY_FONT}
-                font-size={spec.font_size}
-                font-weight="800"
-                fill="#000000"
-                fill-opacity="0.62"
-            >
-                {txt_s}
-            </text>
-            <text
-                x={spec.label_pos.0}
-                y={spec.label_pos.1}
-                text-anchor={ta}
-                font-family={DISPLAY_FONT}
-                font-size={spec.font_size}
-                font-weight="800"
-                fill="#FFFFFF"
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.65"
-                stroke-width="1.8"
-                stroke-linejoin="round"
-                paint-order="stroke"
-            >
-                {txt_m}
-            </text>
+            {label_node}
         </g>
     )
 }
@@ -382,61 +358,37 @@ pub fn curved_pointer_arrow(spec: &CurvedArrowSpec<'_>) -> Svgr<'static> {
     let tx = tip_x - q0x;
     let ty = tip_y - q0y;
     let tlen = (tx * tx + ty * ty).sqrt().max(1e-3);
-    let ux = tx / tlen;
-    let uy = ty / tlen;
-    let px = -uy;
-    let py = ux;
+    let (ux, uy) = (tx / tlen, ty / tlen);
+    let (px, py) = (-uy, ux);
     let hs = spec.head_size * ((t - 0.15) / 0.85).clamp(0.0, 1.0);
     let ax = tip_x - ux * hs + px * (hs * 0.56);
     let ay = tip_y - uy * hs + py * (hs * 0.56);
     let bx = tip_x - ux * hs - px * (hs * 0.56);
     let by = tip_y - uy * hs - py * (hs * 0.56);
 
-    let shaft_d = format!("M {x0:.1},{y0:.1} Q {q0x:.1},{q0y:.1} {tip_x:.1},{tip_y:.1}");
-    let head_d = format!("M {ax:.1},{ay:.1} L {tip_x:.1},{tip_y:.1} L {bx:.1},{by:.1}");
-    let col = spec.stroke_hex.to_owned();
-    let head_node = (hs > 2.0).then(|| {
-        fframes::svgr!(
-            <g>
-                <path
-                    d={head_d.clone()}
-                    fill="none"
-                    stroke={OUTLINE_DARK}
-                    stroke-opacity="0.58"
-                    stroke-width={spec.stroke_width + 3.0}
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                />
-                <path
-                    d={head_d}
-                    fill="none"
-                    stroke={col.clone()}
-                    stroke-width={spec.stroke_width}
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                />
-            </g>
+    let shaft = outlined_path(
+        format!("M {x0:.1},{y0:.1} Q {q0x:.1},{q0y:.1} {tip_x:.1},{tip_y:.1}"),
+        spec.stroke_width + 3.0,
+        0.58,
+        spec.stroke_hex,
+        spec.stroke_width,
+        1.0,
+    );
+    let head = (hs > 2.0).then(|| {
+        outlined_path(
+            format!("M {ax:.1},{ay:.1} L {tip_x:.1},{tip_y:.1} L {bx:.1},{by:.1}"),
+            spec.stroke_width + 3.0,
+            0.58,
+            spec.stroke_hex,
+            spec.stroke_width,
+            1.0,
         )
     });
 
     fframes::svgr!(
         <g opacity={op}>
-            <path
-                d={shaft_d.clone()}
-                fill="none"
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.58"
-                stroke-width={spec.stroke_width + 3.0}
-                stroke-linecap="round"
-            />
-            <path
-                d={shaft_d}
-                fill="none"
-                stroke={col}
-                stroke-width={spec.stroke_width}
-                stroke-linecap="round"
-            />
-            {head_node}
+            {shaft}
+            {head}
         </g>
     )
 }
@@ -495,11 +447,7 @@ pub fn speech_callout(spec: &SpeechCalloutSpec<'_>) -> Svgr<'static> {
     let p_txt = prefix.to_owned();
     let accent_span = accent.map(|word| {
         let col = spec.accent_hex.to_owned();
-        let w = if prefix.is_empty() {
-            word.to_owned()
-        } else {
-            format!(" {word}")
-        };
+        let w = if prefix.is_empty() { word.to_owned() } else { format!(" {word}") };
         fframes::svgr!(<tspan fill={col} font-weight="900">{w}</tspan>)
     });
     let tick = outlined_line(spec.tick_start, spec.tick_end, 5.2, 0.85, "#FFFFFF", 2.8, 1.0);
@@ -612,14 +560,14 @@ pub fn spec_pill_badge(spec: &SpecPillSpec<'_>) -> Svgr<'static> {
     let Some(op) = visible_scaled_opacity(spec.opacity, spec.scale) else {
         return Svgr::empty();
     };
-    let hw = spec.width * 0.5;
-    let hh = spec.height * 0.5;
-    let tf = transform_ts(spec.cx, spec.cy, spec.scale);
     let p_txt = spec.primary_text.trim().to_owned();
     let s_txt = spec.secondary_text.trim().to_owned();
     if p_txt.is_empty() && s_txt.is_empty() {
         return Svgr::empty();
     }
+    let hw = spec.width * 0.5;
+    let hh = spec.height * 0.5;
+    let tf = transform_ts(spec.cx, spec.cy, spec.scale);
     let accent = spec.accent_hex.to_owned();
     let has_icon = !matches!(spec.icon, BadgeIcon::None);
     let icon_x = -hw + spec.height * 0.44;
@@ -636,28 +584,11 @@ pub fn spec_pill_badge(spec: &SpecPillSpec<'_>) -> Svgr<'static> {
             <rect x={-hw + 4.0} y={-hh + 6.0} width={spec.width} height={spec.height} rx="14" fill={OUTLINE_DARK} fill-opacity="0.38" />
             <rect x={-hw} y={-hh} width={spec.width} height={spec.height} rx="14" fill="#FFFFFF" />
             {icon_node}
-            <text
-                x={text_x}
-                y="-4"
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size="36"
-                font-weight="800"
-                fill={accent.clone()}
-            >
+            <text x={text_x} y="-4" text-anchor="middle" font-family={DISPLAY_FONT} font-size="36" font-weight="800" fill={accent.clone()}>
                 {p_txt}
             </text>
             <line x1={rule_x0} y1="6" x2={rule_x1} y2="6" stroke={accent.clone()} stroke-width="2.5" />
-            <text
-                x={text_x}
-                y="34"
-                text-anchor="middle"
-                font-family={BODY_FONT}
-                font-size="25"
-                font-weight="700"
-                fill={accent}
-                fill-opacity="0.88"
-            >
+            <text x={text_x} y="34" text-anchor="middle" font-family={BODY_FONT} font-size="25" font-weight="700" fill={accent} fill-opacity="0.88">
                 {s_txt}
             </text>
         </g>
@@ -699,29 +630,23 @@ pub fn terrain_micro_tag(spec: &MicroTagSpec<'_>) -> Svgr<'static> {
     if trimmed.is_empty() {
         return Svgr::empty();
     }
-    let hw = spec.width * 0.5;
-    let hh = spec.height * 0.5;
-    let ty = spec.font_size * 0.35;
     let tf = format!("translate({:.1} {:.1})", spec.cx, spec.cy);
-    let txt = trimmed.to_owned();
-
-    fframes::svgr!(
-        <g transform={tf} opacity={op}>
-            <rect x={-hw + 2.0} y={-hh + 3.0} width={spec.width} height={spec.height} rx="6" fill="#000000" fill-opacity="0.40" />
-            <rect x={-hw} y={-hh} width={spec.width} height={spec.height} rx="6" fill={GLASS_DARK} fill-opacity="0.86" />
-            <text
-                x="0"
-                y={ty}
-                text-anchor="middle"
-                font-family={BODY_FONT}
-                font-size={spec.font_size}
-                font-weight="700"
-                fill="#FFFFFF"
-            >
-                {txt}
-            </text>
-        </g>
-    )
+    let body = pill_box(&PillBox {
+        label: trimmed,
+        width: spec.width,
+        height: spec.height,
+        corner_radius: 6.0,
+        fill_hex: GLASS_DARK,
+        fill_opacity: 0.86,
+        rim_opacity: 0.0,
+        rim_width: 0.0,
+        shadow_dy: 3.0,
+        shadow_opacity: 0.40,
+        font_family: BODY_FONT,
+        font_size: spec.font_size,
+        font_weight: "700",
+    });
+    fframes::svgr!(<g transform={tf} opacity={op}>{body}</g>)
 }
 
 /// Configuration for [`language_callout_badge`].
@@ -758,27 +683,19 @@ pub fn language_callout_badge(spec: &LanguageCalloutSpec<'_>) -> Svgr<'static> {
         return Svgr::empty();
     }
     let flip = if spec.label_on_right { 1.0_f32 } else { -1.0_f32 };
-    let head_tf = format!(
-        "translate({:.1} {:.1}) scale({flip:.1} 1.0)",
-        spec.head_pos.0, spec.head_pos.1
-    );
-    let text_x = if spec.label_on_right {
-        spec.head_pos.0 + 58.0
-    } else {
-        spec.head_pos.0 - 58.0
-    };
+    let head_tf = format!("translate({:.1} {:.1}) scale({flip:.1} 1.0)", spec.head_pos.0, spec.head_pos.1);
+    let text_x = if spec.label_on_right { spec.head_pos.0 + 58.0 } else { spec.head_pos.0 - 58.0 };
     let align = if spec.label_on_right { "start" } else { "end" };
-    let txt = trimmed.to_owned();
-    let accent = spec.accent_hex.to_owned();
-    let leader = outlined_line(
-        spec.anchor,
-        (spec.head_pos.0, spec.head_pos.1 + 30.0),
-        4.2,
-        0.85,
-        "#FFFFFF",
-        2.0,
-        1.0,
-    );
+    let leader = outlined_line(spec.anchor, (spec.head_pos.0, spec.head_pos.1 + 30.0), 4.2, 0.85, "#FFFFFF", 2.0, 1.0);
+    let label_node = shadowed_text(&ShadowedText {
+        anchor: align,
+        font_weight: "900",
+        fill_hex: spec.accent_hex,
+        stroke_width: 2.6,
+        stroke_opacity: 0.80,
+        shadow_opacity: 0.0,
+        ..ShadowedText::new(trimmed, text_x, spec.head_pos.1 + 12.0, 42.0)
+    });
 
     fframes::svgr!(
         <g opacity={op}>
@@ -799,21 +716,7 @@ pub fn language_callout_badge(spec: &LanguageCalloutSpec<'_>) -> Svgr<'static> {
                     stroke-linecap="round"
                 />
             </g>
-            <text
-                x={text_x}
-                y={spec.head_pos.1 + 12.0}
-                text-anchor={align}
-                font-family={DISPLAY_FONT}
-                font-size="42"
-                font-weight="900"
-                fill={accent}
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.80"
-                stroke-width="2.6"
-                paint-order="stroke"
-            >
-                {txt}
-            </text>
+            {label_node}
         </g>
     )
 }

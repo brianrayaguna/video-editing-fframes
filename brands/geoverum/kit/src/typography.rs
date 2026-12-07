@@ -4,7 +4,10 @@
 
 use fframes::Svgr;
 
-use crate::svg::{transform_trs, visible_opacity, visible_scaled_opacity};
+use crate::svg::{
+    ShadowedText, blur_filter, glow_text, shadowed_text, transform_trs, visible_opacity,
+    visible_scaled_opacity,
+};
 use crate::theme::{
     ACCENT_YELLOW, CYAN_GLOW, DISPLAY_FONT, OUTLINE_DARK, PARCHMENT_INK, SERIF_FONT, STAMP_RED,
     SUBTITLE_FADE_S, SUBTITLE_FONT_SIZE_1080, SUBTITLE_Y_RATIO,
@@ -44,54 +47,101 @@ pub fn lower_third_subtitle(
     if trimmed.is_empty() {
         return Svgr::empty();
     }
-    let cx = width * 0.5;
-    let cy = height * SUBTITLE_Y_RATIO;
     let size = SUBTITLE_FONT_SIZE_1080 * (width / 1080.0);
-    let stroke_w = (size * 0.045).clamp(1.8, 3.0);
     let shadow_blur = (size * 0.09).clamp(3.0, 6.0);
-    let ff = font_family.to_owned();
-    let txt_shadow = trimmed.to_owned();
-    let txt_main = trimmed.to_owned();
+    let filter_def = blur_filter("gv-sub-shadow".to_owned(), shadow_blur, "-30%", "-60%", "160%", "220%");
+    let text_node = shadowed_text(&ShadowedText {
+        font_family,
+        font_weight: "500",
+        stroke_width: (size * 0.045).clamp(1.8, 3.0),
+        stroke_opacity: 0.82,
+        shadow_dy: 3.0,
+        shadow_opacity: 0.72,
+        shadow_filter_url: Some("url(#gv-sub-shadow)"),
+        ..ShadowedText::new(trimmed, width * 0.5, height * SUBTITLE_Y_RATIO, size)
+    });
 
     fframes::svgr!(
         <g opacity={op}>
-            <defs>
-                <filter id="gv-sub-shadow" x="-30%" y="-60%" width="160%" height="220%">
-                    <feGaussianBlur stdDeviation={shadow_blur} />
-                </filter>
-            </defs>
+            <defs>{filter_def}</defs>
+            {text_node}
+        </g>
+    )
+}
+
+/// Renders a shared two-tone (`accent_prefix` + `main_text`) drop-shadow + foreground `<text>` pair.
+#[allow(clippy::too_many_arguments)]
+fn two_tone_text_pair(
+    prefix: &str,
+    main: &str,
+    x: f32,
+    y: f32,
+    accent_size: f32,
+    main_size: f32,
+    accent_hex: &str,
+    stroke_width: f32,
+    stroke_opacity: f32,
+    shadow_dy: f32,
+    shadow_opacity: f32,
+    shadow_filter_url: Option<&str>,
+) -> Svgr<'static> {
+    let make_prefix = |is_shadow: bool| {
+        (!prefix.is_empty()).then(|| {
+            let txt = prefix.to_owned();
+            let fill = if is_shadow { "#000000".to_owned() } else { accent_hex.to_owned() };
+            fframes::svgr!(<tspan fill={fill} font-size={accent_size}>{txt}</tspan>)
+        })
+    };
+    let main_str = if main.is_empty() {
+        String::new()
+    } else if prefix.is_empty() {
+        main.to_owned()
+    } else {
+        format!(" {main}")
+    };
+    let sh_pref = make_prefix(true);
+    let fg_pref = make_prefix(false);
+    let shadow_inner = fframes::svgr!(
+        <text
+            x={x}
+            y={y + shadow_dy}
+            text-anchor="middle"
+            font-family={DISPLAY_FONT}
+            font-size={main_size}
+            font-weight="900"
+            fill="#000000"
+            fill-opacity={shadow_opacity}
+        >
+            {sh_pref}
+            {main_str.clone()}
+        </text>
+    );
+    let shadow_node = if let Some(furl) = shadow_filter_url {
+        let f = furl.to_owned();
+        fframes::svgr!(<g filter={f}>{shadow_inner}</g>)
+    } else {
+        shadow_inner
+    };
+
+    fframes::svgr!(
+        <g>
+            {shadow_node}
             <text
-                x={cx}
-                y={cy + 3.0}
+                x={x}
+                y={y}
                 text-anchor="middle"
-                font-family={ff.clone()}
-                font-size={size}
-                font-weight="500"
-                fill="#000000"
-                fill-opacity="0.72"
-                stroke="#000000"
-                stroke-opacity="0.55"
-                stroke-width={stroke_w * 1.4}
-                stroke-linejoin="round"
-                filter="url(#gv-sub-shadow)"
-            >
-                {txt_shadow}
-            </text>
-            <text
-                x={cx}
-                y={cy}
-                text-anchor="middle"
-                font-family={ff}
-                font-size={size}
-                font-weight="500"
+                font-family={DISPLAY_FONT}
+                font-size={main_size}
+                font-weight="900"
                 fill="#FFFFFF"
                 stroke={OUTLINE_DARK}
-                stroke-opacity="0.82"
-                stroke-width={stroke_w}
+                stroke-opacity={stroke_opacity}
+                stroke-width={stroke_width}
                 stroke-linejoin="round"
                 paint-order="stroke"
             >
-                {txt_main}
+                {fg_pref}
+                {main_str}
             </text>
         </g>
     )
@@ -140,8 +190,7 @@ impl<'a> DisplayTitleSpec<'a> {
 
 /// Renders a crisp bold geometric display title with soft grounded drop shadow (zero heavy comic
 /// outline), optional accent-colored modifier prefix, optional outer color glow, and optional
-/// second subtitle line (e.g., `"LARGEST lake / by surface area"`, `"Civil War / (1861-1865)"`,
-/// `"1863"`).
+/// second subtitle line.
 pub fn display_title_callout(spec: &DisplayTitleSpec<'_>) -> Svgr<'static> {
     let prefix = spec.accent_prefix.trim();
     let main = spec.main_text.trim();
@@ -154,159 +203,60 @@ pub fn display_title_callout(spec: &DisplayTitleSpec<'_>) -> Svgr<'static> {
     }
     let sh_id = format!("gv-dt-sh-{}", spec.id_suffix);
     let sh_url = format!("url(#{sh_id})");
-    let sh_blur = (spec.font_size * 0.085).clamp(4.0, 11.0);
+    let sh_def = blur_filter(sh_id, (spec.font_size * 0.085).clamp(4.0, 11.0), "-40%", "-60%", "180%", "220%");
     let tf = transform_trs(spec.cx, spec.cy, spec.rotate_deg, spec.scale);
-    let thin_sw = (spec.font_size * 0.028).clamp(1.2, 2.8);
 
-    let glow_def_and_node = spec.glow_hex.map(|ghex| {
-        let gid = format!("gv-dt-gl-{}", spec.id_suffix);
-        let gurl = format!("url(#{gid})");
-        let gcol = ghex.to_owned();
-        let gblur = (spec.font_size * 0.16).clamp(8.0, 20.0);
-        let full_line = if prefix.is_empty() {
-            main.to_owned()
-        } else if main.is_empty() {
-            prefix.to_owned()
-        } else {
-            format!("{prefix} {main}")
-        };
-        (
-            fframes::svgr!(
-                <filter id={gid} x="-50%" y="-60%" width="200%" height="220%">
-                    <feGaussianBlur stdDeviation={gblur} />
-                </filter>
-            ),
-            fframes::svgr!(
-                <text
-                    x="0"
-                    y="0"
-                    text-anchor="middle"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill={gcol.clone()}
-                    stroke={gcol}
-                    stroke-width={spec.font_size * 0.12}
-                    stroke-linejoin="round"
-                    filter={gurl}
-                    opacity="0.78"
-                >
-                    {full_line}
-                </text>
-            ),
-        )
-    });
-    let (glow_def, glow_node) = match glow_def_and_node {
-        Some((d, n)) => (Some(d), Some(n)),
+    let (glow_def, glow_node) = match spec.glow_hex {
+        Some(ghex) => {
+            let gid = format!("gv-dt-gl-{}", spec.id_suffix);
+            let gurl = format!("url(#{gid})");
+            let full_line = match (prefix.is_empty(), main.is_empty()) {
+                (true, _) => main.to_owned(),
+                (_, true) => prefix.to_owned(),
+                _ => format!("{prefix} {main}"),
+            };
+            (
+                Some(blur_filter(gid, (spec.font_size * 0.16).clamp(8.0, 20.0), "-50%", "-60%", "200%", "220%")),
+                Some(glow_text(&full_line, 0.0, 0.0, "middle", DISPLAY_FONT, spec.font_size, ghex, spec.font_size * 0.12, &gurl, 0.78)),
+            )
+        }
         None => (None, None),
     };
 
-    let build_spans = |is_shadow: bool| {
-        let pref_span = (!prefix.is_empty()).then(|| {
-            let txt = prefix.to_owned();
-            let fill = if is_shadow {
-                "#000000".to_owned()
-            } else {
-                spec.accent_hex.to_owned()
-            };
-            fframes::svgr!(<tspan fill={fill} font-size={spec.accent_size}>{txt}</tspan>)
-        });
-        let main_str = if main.is_empty() {
-            String::new()
-        } else if prefix.is_empty() {
-            main.to_owned()
-        } else {
-            format!(" {main}")
-        };
-        (pref_span, main_str)
-    };
-    let (sh_pref, sh_main) = build_spans(true);
-    let (fg_pref, fg_main) = build_spans(false);
-
-    let sub_y = spec.font_size * 0.62 + spec.subtitle_size * 0.35;
-    let sub_sw = (spec.subtitle_size * 0.032).clamp(1.2, 2.4);
-    let sub_shadow = sub.map(|s| {
-        let txt = s.to_owned();
-        fframes::svgr!(
-            <text
-                x="0"
-                y={sub_y + 4.0}
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size={spec.subtitle_size}
-                font-weight="800"
-                fill="#000000"
-                fill-opacity="0.62"
-                filter={sh_url.clone()}
-            >
-                {txt}
-            </text>
-        )
-    });
-    let sub_fg = sub.map(|s| {
-        let txt = s.to_owned();
-        fframes::svgr!(
-            <text
-                x="0"
-                y={sub_y}
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size={spec.subtitle_size}
-                font-weight="800"
-                fill="#FFFFFF"
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.70"
-                stroke-width={sub_sw}
-                stroke-linejoin="round"
-                paint-order="stroke"
-            >
-                {txt}
-            </text>
-        )
+    let main_pair = two_tone_text_pair(
+        prefix,
+        main,
+        0.0,
+        0.0,
+        spec.accent_size,
+        spec.font_size,
+        spec.accent_hex,
+        (spec.font_size * 0.028).clamp(1.2, 2.8),
+        0.72,
+        6.0,
+        0.65,
+        Some(&sh_url),
+    );
+    let sub_node = sub.map(|s| {
+        shadowed_text(&ShadowedText {
+            stroke_width: (spec.subtitle_size * 0.032).clamp(1.2, 2.4),
+            stroke_opacity: 0.70,
+            shadow_dy: 4.0,
+            shadow_opacity: 0.62,
+            shadow_filter_url: Some(&sh_url),
+            ..ShadowedText::new(s, 0.0, spec.font_size * 0.62 + spec.subtitle_size * 0.35, spec.subtitle_size)
+        })
     });
 
     fframes::svgr!(
         <g transform={tf} opacity={op}>
             <defs>
-                <filter id={sh_id} x="-40%" y="-60%" width="180%" height="220%">
-                    <feGaussianBlur stdDeviation={sh_blur} />
-                </filter>
+                {sh_def}
                 {glow_def}
             </defs>
             {glow_node}
-            <text
-                x="0"
-                y="6"
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size={spec.font_size}
-                font-weight="900"
-                fill="#000000"
-                fill-opacity="0.65"
-                filter={sh_url}
-            >
-                {sh_pref}
-                {sh_main}
-            </text>
-            <text
-                x="0"
-                y="0"
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size={spec.font_size}
-                font-weight="900"
-                fill="#FFFFFF"
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.72"
-                stroke-width={thin_sw}
-                stroke-linejoin="round"
-                paint-order="stroke"
-            >
-                {fg_pref}
-                {fg_main}
-            </text>
-            {sub_shadow}
-            {sub_fg}
+            {main_pair}
+            {sub_node}
         </g>
     )
 }
@@ -390,84 +340,34 @@ pub fn strike_twist_headline(spec: &StrikeTwistSpec<'_>) -> Svgr<'static> {
     let g_pref_url = format!("url(#{g_pref_id})");
     let g_red_id = format!("gv-st-gr-{}", spec.id_suffix);
     let g_red_url = format!("url(#{g_red_id})");
-    let p_glow = spec.prefix_glow_hex.to_owned();
-    let r_hex = spec.replacement_hex.to_owned();
-    let pref_str = prefix.to_owned();
-    let pref_glow_str = prefix.to_owned();
 
     let struck_op = (1.0 - rp * 1.4).clamp(0.0, 1.0);
     let repl_op = ((rp - 0.25) / 0.75).clamp(0.0, 1.0);
-    let struck_fill = if sp > 0.05 { "#FFB8BC" } else { "#FFFFFF" };
 
     let struck_node = (struck_op > 0.01 && !struck.is_empty()).then(|| {
-        let st_txt = struck.to_owned();
-        let st_g_base = struck.to_owned();
-        let st_g_red = struck.to_owned();
-        let bar_x0 = word_x - 8.0;
-        let bar_x1 = bar_x0 + (spec.struck_word_width + 16.0) * sp;
-        let bar_y = ty - spec.font_size * 0.30;
         let base_glow_op = (1.0 - sp).clamp(0.0, 1.0) * 0.80;
         let base_glow = (base_glow_op > 0.02).then(|| {
-            fframes::svgr!(
-                <text
-                    x={word_x}
-                    y={ty}
-                    text-anchor="start"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill={p_glow.clone()}
-                    stroke={p_glow.clone()}
-                    stroke-width="14"
-                    stroke-linejoin="round"
-                    filter={g_pref_url.clone()}
-                    opacity={base_glow_op}
-                >
-                    {st_g_base}
-                </text>
-            )
+            glow_text(struck, word_x, ty, "start", DISPLAY_FONT, spec.font_size, spec.prefix_glow_hex, 14.0, &g_pref_url, base_glow_op)
         });
         let red_glow = (sp > 0.02).then(|| {
-            fframes::svgr!(
-                <text
-                    x={word_x}
-                    y={ty}
-                    text-anchor="start"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill={STAMP_RED}
-                    stroke={STAMP_RED}
-                    stroke-width="14"
-                    filter={g_red_url.clone()}
-                    opacity={sp * 0.90}
-                >
-                    {st_g_red}
-                </text>
-            )
+            glow_text(struck, word_x, ty, "start", DISPLAY_FONT, spec.font_size, STAMP_RED, 14.0, &g_red_url, sp * 0.90)
+        });
+        let word_fg = shadowed_text(&ShadowedText {
+            anchor: "start",
+            font_weight: "900",
+            fill_hex: if sp > 0.05 { "#FFB8BC" } else { "#FFFFFF" },
+            stroke_width: 2.4,
+            shadow_opacity: 0.0,
+            ..ShadowedText::new(struck, word_x, ty, spec.font_size)
         });
         let strike_bar = (sp > 0.02).then(|| {
-            let bw = (bar_x1 - bar_x0).max(2.0);
+            let bar_x0 = word_x - 8.0;
+            let bw = ((spec.struck_word_width + 16.0) * sp).max(2.0);
+            let bar_y = ty - spec.font_size * 0.30;
             fframes::svgr!(
                 <g>
-                    <rect
-                        x={bar_x0}
-                        y={bar_y - 7.0}
-                        width={bw}
-                        height="14"
-                        rx="7"
-                        fill={STAMP_RED}
-                        filter={g_red_url.clone()}
-                        opacity="0.95"
-                    />
-                    <rect
-                        x={bar_x0}
-                        y={bar_y - 3.25}
-                        width={bw}
-                        height="6.5"
-                        rx="3.25"
-                        fill="#FFFFFF"
-                    />
+                    <rect x={bar_x0} y={bar_y - 7.0} width={bw} height="14" rx="7" fill={STAMP_RED} filter={g_red_url.clone()} opacity="0.95" />
+                    <rect x={bar_x0} y={bar_y - 3.25} width={bw} height="6.5" rx="3.25" fill="#FFFFFF" />
                 </g>
             )
         });
@@ -475,109 +375,45 @@ pub fn strike_twist_headline(spec: &StrikeTwistSpec<'_>) -> Svgr<'static> {
             <g opacity={struck_op}>
                 {base_glow}
                 {red_glow}
-                <text
-                    x={word_x}
-                    y={ty}
-                    text-anchor="start"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill={struck_fill}
-                    stroke={OUTLINE_DARK}
-                    stroke-opacity="0.72"
-                    stroke-width="2.4"
-                    stroke-linejoin="round"
-                    paint-order="stroke"
-                >
-                    {st_txt}
-                </text>
+                {word_fg}
                 {strike_bar}
             </g>
         )
     });
 
     let repl_node = (repl_op > 0.01 && !repl.is_empty()).then(|| {
-        let rp_txt = repl.to_owned();
-        let rp_sh = repl.to_owned();
-        let lift_y = (1.0 - repl_op) * 14.0;
-        let rtf = format!("translate(0 {lift_y:.2})");
-        fframes::svgr!(
-            <g transform={rtf} opacity={repl_op}>
-                <text
-                    x={word_x}
-                    y={ty + 4.0}
-                    text-anchor="start"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill="#000000"
-                    fill-opacity="0.55"
-                    filter={g_pref_url.clone()}
-                >
-                    {rp_sh}
-                </text>
-                <text
-                    x={word_x}
-                    y={ty}
-                    text-anchor="start"
-                    font-family={DISPLAY_FONT}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill={r_hex}
-                    stroke={OUTLINE_DARK}
-                    stroke-opacity="0.72"
-                    stroke-width="2.6"
-                    stroke-linejoin="round"
-                    paint-order="stroke"
-                >
-                    {rp_txt}
-                </text>
-            </g>
-        )
+        let rtf = format!("translate(0 {:.2})", (1.0 - repl_op) * 14.0);
+        let repl_text = shadowed_text(&ShadowedText {
+            anchor: "start",
+            font_weight: "900",
+            fill_hex: spec.replacement_hex,
+            stroke_width: 2.6,
+            shadow_dy: 4.0,
+            shadow_opacity: 0.55,
+            shadow_filter_url: Some(&g_pref_url),
+            ..ShadowedText::new(repl, word_x, ty, spec.font_size)
+        });
+        fframes::svgr!(<g transform={rtf} opacity={repl_op}>{repl_text}</g>)
+    });
+
+    let pref_glow = glow_text(prefix, pref_x, ty, "end", DISPLAY_FONT, spec.font_size, spec.prefix_glow_hex, 14.0, &g_pref_url, 0.80);
+    let pref_fg = shadowed_text(&ShadowedText {
+        anchor: "end",
+        font_weight: "900",
+        stroke_width: 2.4,
+        stroke_opacity: 0.65,
+        shadow_opacity: 0.0,
+        ..ShadowedText::new(prefix, pref_x, ty, spec.font_size)
     });
 
     fframes::svgr!(
         <g transform={tf} opacity={op}>
             <defs>
-                <filter id={g_pref_id} x="-50%" y="-60%" width="200%" height="220%">
-                    <feGaussianBlur stdDeviation="12" />
-                </filter>
-                <filter id={g_red_id} x="-50%" y="-60%" width="200%" height="220%">
-                    <feGaussianBlur stdDeviation="10" />
-                </filter>
+                {blur_filter(g_pref_id, 12.0, "-50%", "-60%", "200%", "220%")}
+                {blur_filter(g_red_id, 10.0, "-50%", "-60%", "200%", "220%")}
             </defs>
-            <text
-                x={pref_x}
-                y={ty}
-                text-anchor="end"
-                font-family={DISPLAY_FONT}
-                font-size={spec.font_size}
-                font-weight="900"
-                fill={p_glow.clone()}
-                stroke={p_glow}
-                stroke-width="14"
-                stroke-linejoin="round"
-                filter={g_pref_url}
-                opacity="0.80"
-            >
-                {pref_glow_str}
-            </text>
-            <text
-                x={pref_x}
-                y={ty}
-                text-anchor="end"
-                font-family={DISPLAY_FONT}
-                font-size={spec.font_size}
-                font-weight="900"
-                fill="#FFFFFF"
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.65"
-                stroke-width="2.4"
-                stroke-linejoin="round"
-                paint-order="stroke"
-            >
-                {pref_str}
-            </text>
+            {pref_glow}
+            {pref_fg}
             {struck_node}
             {repl_node}
         </g>
@@ -638,12 +474,11 @@ pub fn neon_headline(spec: &NeonHeadlineSpec<'_>) -> Svgr<'static> {
     let furl = format!("url(#{fid})");
     let gcol = spec.glow_hex.to_owned();
     let ff = spec.font_family.to_owned();
-    let txt_g = trimmed.to_owned();
     let txt_m = trimmed.to_owned();
     let tf = transform_trs(spec.cx, spec.cy, spec.rotate_deg, spec.scale);
     let ty = spec.font_size * 0.35;
     let glow_sw = (spec.font_size * 0.16).clamp(10.0, 26.0);
-    let blur_std = if spec.backdrop_ellipse { "18" } else { "14" };
+    let blur_std = if spec.backdrop_ellipse { 18.0 } else { 14.0 };
     let (aura_grad, ellipse_node) = if spec.backdrop_ellipse {
         let aura_id = format!("gv-naura-{}", spec.id_suffix);
         let aura_url = format!("url(#{aura_id})");
@@ -665,32 +500,16 @@ pub fn neon_headline(spec: &NeonHeadlineSpec<'_>) -> Svgr<'static> {
     } else {
         (None, None)
     };
+    let bloom = glow_text(trimmed, 0.0, ty, "middle", spec.font_family, spec.font_size, spec.glow_hex, glow_sw, &furl, 0.92);
 
     fframes::svgr!(
         <g transform={tf} opacity={op}>
             <defs>
-                <filter id={fid} x="-80%" y="-80%" width="260%" height="260%">
-                    <feGaussianBlur stdDeviation={blur_std} />
-                </filter>
+                {blur_filter(fid, blur_std, "-80%", "-80%", "260%", "260%")}
                 {aura_grad}
             </defs>
             {ellipse_node}
-            <g filter={furl} opacity="0.92">
-                <text
-                    x="0"
-                    y={ty}
-                    text-anchor="middle"
-                    font-family={ff.clone()}
-                    font-size={spec.font_size}
-                    font-weight="900"
-                    fill={gcol.clone()}
-                    stroke={gcol.clone()}
-                    stroke-width={glow_sw}
-                    stroke-linejoin="round"
-                >
-                    {txt_g}
-                </text>
-            </g>
+            {bloom}
             <text
                 x="0"
                 y={ty}
@@ -749,60 +568,21 @@ pub fn stat_accent_headline(spec: &StatHeadlineSpec<'_>) -> Svgr<'static> {
     if num_trimmed.is_empty() && rest_trimmed.is_empty() {
         return Svgr::empty();
     }
-    let build_span = |is_shadow: bool| {
-        (!num_trimmed.is_empty()).then(|| {
-            let num = num_trimmed.to_owned();
-            let col = if is_shadow {
-                "#000000".to_owned()
-            } else {
-                spec.accent_hex.to_owned()
-            };
-            fframes::svgr!(<tspan fill={col} font-size={spec.accent_size}>{num}</tspan>)
-        })
-    };
-    let rest = if rest_trimmed.is_empty() {
-        String::new()
-    } else if num_trimmed.is_empty() {
-        rest_trimmed.to_owned()
-    } else {
-        format!(" {rest_trimmed}")
-    };
-    let sw = (spec.rest_size * 0.045).clamp(1.8, 3.4);
-
-    fframes::svgr!(
-        <g opacity={op}>
-            <text
-                x={spec.cx}
-                y={spec.cy + 4.0}
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size={spec.rest_size}
-                font-weight="900"
-                fill="#000000"
-                fill-opacity="0.58"
-            >
-                {build_span(true)}
-                {rest.clone()}
-            </text>
-            <text
-                x={spec.cx}
-                y={spec.cy}
-                text-anchor="middle"
-                font-family={DISPLAY_FONT}
-                font-size={spec.rest_size}
-                font-weight="900"
-                fill="#FFFFFF"
-                stroke={OUTLINE_DARK}
-                stroke-opacity="0.80"
-                stroke-width={sw}
-                stroke-linejoin="round"
-                paint-order="stroke"
-            >
-                {build_span(false)}
-                {rest}
-            </text>
-        </g>
-    )
+    let pair = two_tone_text_pair(
+        num_trimmed,
+        rest_trimmed,
+        spec.cx,
+        spec.cy,
+        spec.accent_size,
+        spec.rest_size,
+        spec.accent_hex,
+        (spec.rest_size * 0.045).clamp(1.8, 3.4),
+        0.80,
+        4.0,
+        0.58,
+        None,
+    );
+    fframes::svgr!(<g opacity={op}>{pair}</g>)
 }
 
 /// Configuration for [`era_serif_header`].
@@ -843,40 +623,14 @@ pub fn era_serif_header(spec: &EraHeaderSpec<'_>) -> Svgr<'static> {
         return Svgr::empty();
     }
     let tf = format!("translate({:.1} {:.1}) rotate({:.2})", spec.x, spec.y, spec.rot_deg);
-    let fill = spec.fill_hex.to_owned();
-    let txt = trimmed.to_owned();
-    let shadow = spec.with_shadow.then(|| {
-        let s_txt = trimmed.to_owned();
-        fframes::svgr!(
-            <text
-                x="3"
-                y="5"
-                text-anchor="middle"
-                font-family={SERIF_FONT}
-                font-size={spec.font_size}
-                font-weight="700"
-                fill="#000000"
-                fill-opacity="0.42"
-            >
-                {s_txt}
-            </text>
-        )
+    let node = shadowed_text(&ShadowedText {
+        font_family: SERIF_FONT,
+        font_weight: "700",
+        fill_hex: spec.fill_hex,
+        shadow_dx: 3.0,
+        shadow_dy: 5.0,
+        shadow_opacity: if spec.with_shadow { 0.42 } else { 0.0 },
+        ..ShadowedText::new(trimmed, 0.0, 0.0, spec.font_size)
     });
-
-    fframes::svgr!(
-        <g transform={tf} opacity={op}>
-            {shadow}
-            <text
-                x="0"
-                y="0"
-                text-anchor="middle"
-                font-family={SERIF_FONT}
-                font-size={spec.font_size}
-                font-weight="700"
-                fill={fill}
-            >
-                {txt}
-            </text>
-        </g>
-    )
+    fframes::svgr!(<g transform={tf} opacity={op}>{node}</g>)
 }

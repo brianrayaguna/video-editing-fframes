@@ -67,6 +67,22 @@ Every text treatment has a strict functional role. **Never apply chunky comic-bo
 
 ---
 
+## Audio-Only Pre-Production & Fact Research Protocol
+
+When given only a narration audio file without a storyboard or directing notes, treat the voiceover as the primary timeline and execute this research-and-directing sequence before writing scene code:
+
+1. **Transcribe & Word-Level Align First:** Listen directly to the audio to lock editorial phrasing and verify proper-noun spelling, then extract acoustic word-level timestamps via local `faster-whisper` (or any word-level STT / forced aligner via `voice_align.py --aligner-cmd`) → `studio/pipeline/voice_align.py --brand geoverum` to check WPM (`155–200 WPM`), identify natural breath pauses, and compute `-4f` (`-133 ms`) visual anticipation anchors. Never use uniform timing interpolation.
+2. **Research Unspoken Geographic, Historical & Scale Facts:** Verify and enrich every implied spatial or historical claim before designing visuals:
+   - Exact latitude/longitude coordinates for all named or implied places, islands, straits, and borders.
+   - Real contextual anchors omitted from the script (e.g., exact nearest landmasses/cities, bordering countries, meridian longitudes, elevation/depth figures, or treaty years) so the map tells a richer story than literal caption illustrations.
+   - Verified dual-unit conversions (`km` + `mi`, `m` + `ft`) and real-world scale comparators (`Burj Khalifa`, country/continent GeoJSON overlays) whenever the narrator cites distances, sizes, or depths.
+   - Never guess coordinates, territorial shapes, historical border dates, or quantitative stats.
+3. **Acquire Real Cartographic & Visual Assets:** Locate exact features in `assets/maps/vector/10m/` (`countries`, `lakes`, `marine_polys`, `states_provinces`), bake a seamless conformal Web Mercator basemap centered to avoid antimeridian seams (or fetch regional Sentinel-2 / Blue Marble mosaics via `studio/tools/cartography/fetch_hd_map.py` for close-ups tighter than `~40°` span), and prepare clean silhouettes or props.
+4. **Draft the 4-Quartile Directing Blueprint & Check Visual Memory:** Map the aligned transcript onto Q1 Hook → Q2 Baseline → Q3 Paradox/Escalation → Q4 Calm Thesis, assign World A as the continuous camera spine with secondary worlds/cutaways only where narratively earned, rotate beat mechanics from the Narration-to-Visual rules below, and check `visual_ledger.jsonl` (`just ledger-check`) so the opening treatment and accent choices stay fresh against recent episodes.
+5. **Complete Sound Design & Ship Gates:** Pair the supplied VO with a `-21` to `-31 dB` ducked underscore bed and punctual tactile SFX aligned to `-4f` visual beats (`-14.4 LUFS` integrated, `<= -1.0 dBTP`), then verify full-resolution renders against `inspect --fail-on warning`, `studio-qc --brand geoverum`, and `analyze-reference --gate-mp4 --brand geoverum`.
+
+---
+
 ## Narration-to-Visual Directing Rules
 
 1. **4-Frame Visual Anticipation (`-133 ms`):** Trigger every territory flash, callout pill, distance beam, strikethrough, and camera move ~4 frames before its spoken keyword lands so picture leads speech naturally.
