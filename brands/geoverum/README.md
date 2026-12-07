@@ -1,21 +1,26 @@
-# Geoverum Brand (`brands/geoverum/`)
+# Geoverum (`brands/geoverum/`)
 
-Governed **Brand** **Show Package** for **Geoverum** (`1080×1920 @ 30 FPS`), aligned with [ADR-0002](../../docs/adr/0002-governed-brand-show-package.md) (*Governed Brand Show Package*).
+Governed **Brand** **Show Package** for **Geoverum** (`1080×1920 @ 30 FPS`, `9:16` kinetic cartography, physical visual metaphors, and map-integrated historical & geographic storytelling), aligned with [ADR-0002](../../docs/adr/0002-governed-brand-show-package.md).
 
-## Structure
+## Files
 
-- [brand.json](brand.json) — Machine-enforced contract (`schema_version: 1`, validated against [brand.schema.json](../../studio/schemas/brand.schema.json)): format (`1080×1920 @ 30 FPS`), loudness (`social_youtube`), narration pacing (`150–200 WPM`), audio lead/prelap (`-4f`), Show Package crate reference (`geoverum-kit`), and **Visual Ledger** config (`tracked_facets` rotating `accent_hex`, `hook_mechanic`, `pacing_archetype`, and `structural_motif`).
-- [DIRECTING.md](DIRECTING.md) — Human and agent **Directing Guide** covering editorial voice, the 5-World Narrative Atlas, Asset-vs-Code Visual Craft Boundary, retention archetypes, hook/camera/quartile pacing targets, narration-to-visual choreography, and the 5-point Anti-Slop Visual Craft Gate.
-- `visual_ledger.jsonl` — Append-only **Visual Ledger** recording released **Episodes** as a soft pre-production variety guardrail.
-- [kit/](kit/) (`geoverum-kit`) — Modular Rust **Show Package** crate tested by `just studio-test`:
-  - `theme` — Geoverum typography, subtitle baseline, blueprint palette, thermal ramp stops, `satellite_atlas_grade`, `parchment_atlas_grade`, `scientific_anomaly_field`, and Geoverum's tilted 3D comparison rig preset built on neutral `Drone3dRig::tilted_plane_sweep`.
-  - `typography` — `subtitle_cue_opacity`, `lower_third_subtitle`, `neon_headline` (tight text-contoured atmospheric neon bloom with soft feathered radial aura), `stat_accent_headline`, `era_serif_header`.
-  - `callouts` — `placard_label` (unified country/region placard with optional leader line), `speech_callout`, `spec_pill_badge` (with composable `BadgeIcon` slot), `terrain_micro_tag`, `language_callout_badge`.
-  - `data` — `dimension_bracket_odometer`, `mercury_thermometer_callout` (built on neutral `meter_rise_state`), `impact_stamp`.
-  - `stages` — `blueprint_grid_stage`, `cutout_specimen_card` (white-outlined GeoJSON/specimen medallion for World B), `parchment_ribbon_banner`, `parchment_scroll_card`.
+- [`brand.json`](brand.json) — Closed-world machine-enforced contract: `9:16` format (`1080×1920 @ 30 FPS`), loudness (`social_youtube`, `-14.0 LUFS`, `<= -1.0 dBTP`), narration pacing (`155–200 WPM`, `1–4 words` bare subtitles), `-4f` visual anticipation / `-3.5f` audio prelap, pre-code beatboard & asset guardrails (`max_beat_duration_s: 3.5`, `max_stroke_px: 2.5`, real GeoJSON & PNG alpha checks), post-render motion telemetry floors, and canonical **Visual Ledger** facet vocabulary.
+- [`DIRECTING.md`](DIRECTING.md) — Actionable **Directing Guide** covering the mandatory two-stage production workflow (Pre-Code Beatboard → Hybrid Media-First Asset Prep → Rust Execution), Visual Worlds, 3D-tilted camera choreography, map-integrated typography hierarchy, and pre-ship craft gates.
+- [`visual_ledger.jsonl`](visual_ledger.jsonl) — Append-only **Visual Ledger** of released Geoverum **Episodes** (soft, non-blocking pre-production variety guardrail).
+- [`kit/`](kit/) — Lean, overflow-safe Rust **Show Package** crate (`geoverum-kit`, tested by `just studio-test`) with all text strokes strictly capped at `<= 2.5 px` and all fonts verified against `assets/fonts/MANIFEST.json`:
+  - `theme` — Calibrated tokens (`MAX_STROKE_PX`, `CYAN_GLOW`, `ACCENT_YELLOW`, `HISTORICAL_BLUE`, `HISTORICAL_CRIMSON`, `OCEAN_BASE_RAW`), `map_tilt_camera_rig`, `satellite_atlas_grade`, `parchment_atlas_grade`.
+  - `typography` — `subtitle_cue_opacity`, `lower_third_subtitle`, `lower_third_subtitle_with_id`, `display_title_callout`, `strike_twist_headline`, `territory_label`, `organic_annotation`.
+  - `callouts` — Auto-sized `dark_glass_pill` (compact time/value pins), auto-sized `placard_label`, `hairline_pin_callout`, `curved_pointer_arrow`.
+  - `data` — `distance_beam_callout`, `denial_x_badge`, `vertical_wipe_bar`, `dimension_bracket_odometer`, `territory_highlight_overlay`.
+  - `stages` — `cross_section_cutaway`, `bokeh_prop_stage`.
 
-## What Lives Outside `brands/geoverum/`
+## Usage
 
-- **Per-Episode Art Direction & One-Off Props:** Episode color scripts, styleframes, custom characters/props, and topic-specific gimmicks live in `productions/geoverum/<episode>/`.
-- **Brand-Neutral Craft Primitives:** Parameterized 3D camera rigs (`Drone3dRig::tilted_plane_sweep`), motion evaluators (`meter_rise_state`, `tracking_collapse_state`, `film_strip_rewind_state`, etc.), unstyled SVG primitives (`graphics::{split_divider, diagonal_hatch_pattern, tracking_collapse_title, film_strip_sprocket_frame}`), GPU shaders, transitions, layout, and audio DSP live in `studio/fframes-studio-kit/`.
-- **Quality Control & Orchestration:** All pipeline validation runs uniformly through `studio/pipeline/`, parameterized declaratively by [brand.json](brand.json).
+```bash
+just brands
+just from-spec geoverum/ep001-topic
+just asset-gate geoverum/ep001-topic geoverum
+just ledger-check geoverum/ep001-topic geoverum
+just telemetry-gate productions/geoverum/ep001-topic/output/final.mp4 --brand geoverum
+just studio-test
+```

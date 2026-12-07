@@ -1,162 +1,25 @@
-//! Geoverum Show Package map callouts: color-rimmed category pills, dark-glass city/time pills,
-//! hairline pin annotations, curved pointer arrows, dialogue callouts, and spec pill badges.
+//! Geoverum Show Package map callout primitives: auto-sized dark-glass time/value pills,
+//! auto-sized color-rimmed category pills, clean hairline pin callouts, and curved pointer arrows.
 
 use fframes::Svgr;
 
 use crate::svg::{
-    ShadowedText, outlined_line, outlined_path, shadowed_text, transform_trs, transform_ts,
-    visible_opacity, visible_scaled_opacity,
+    ShadowedText, clamp_brand_stroke, estimate_text_width, outlined_line, outlined_path,
+    shadowed_text, transform_trs, visible_opacity, visible_scaled_opacity,
 };
-use crate::theme::{
-    ACCENT_YELLOW, BLUEPRINT_ACCENT, BODY_FONT, DISPLAY_FONT, GLASS_DARK, OUTLINE_DARK,
-};
+use crate::theme::{BODY_FONT, DISPLAY_FONT, GLASS_DARK, OUTLINE_DARK};
 
-struct PillBox<'a> {
-    label: &'a str,
-    width: f32,
-    height: f32,
-    corner_radius: f32,
-    fill_hex: &'a str,
-    fill_opacity: f32,
-    rim_opacity: f32,
-    rim_width: f32,
-    shadow_dy: f32,
-    shadow_opacity: f32,
-    font_family: &'a str,
-    font_size: f32,
-    font_weight: &'a str,
-}
-
-fn pill_box(p: &PillBox<'_>) -> Svgr<'static> {
-    let hw = p.width * 0.5;
-    let hh = p.height * 0.5;
-    let ty = p.font_size * 0.35;
-    let fill = p.fill_hex.to_owned();
-    let ff = p.font_family.to_owned();
-    let fw = p.font_weight.to_owned();
-    let txt = p.label.to_owned();
-    fframes::svgr!(
-        <g>
-            <rect
-                x={-hw + 2.0}
-                y={-hh + p.shadow_dy}
-                width={p.width}
-                height={p.height}
-                rx={p.corner_radius}
-                fill="#000000"
-                fill-opacity={p.shadow_opacity}
-            />
-            <rect
-                x={-hw}
-                y={-hh}
-                width={p.width}
-                height={p.height}
-                rx={p.corner_radius}
-                fill={fill}
-                fill-opacity={p.fill_opacity}
-                stroke="#FFFFFF"
-                stroke-opacity={p.rim_opacity}
-                stroke-width={p.rim_width}
-            />
-            <text
-                x="0"
-                y={ty}
-                text-anchor="middle"
-                font-family={ff}
-                font-size={p.font_size}
-                font-weight={fw}
-                fill="#FFFFFF"
-            >
-                {txt}
-            </text>
-        </g>
-    )
-}
-
-/// Configuration for [`placard_label`], rendering color-matched white-rimmed category pills
-/// (e.g., `UTC-8`, `UTC-5`) and optional leader-linked region placards.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PlacardSpec<'a> {
-    pub label: &'a str,
-    pub bg_hex: &'a str,
-    pub cx: f32,
-    pub cy: f32,
-    pub width: f32,
-    pub height: f32,
-    pub font_size: f32,
-    pub corner_radius: f32,
-    pub leader_target: Option<(f32, f32)>,
-    pub scale: f32,
-    pub opacity: f32,
-}
-
-impl<'a> PlacardSpec<'a> {
-    pub const fn new(label: &'a str, bg_hex: &'a str, cx: f32, cy: f32) -> Self {
-        Self {
-            label,
-            bg_hex,
-            cx,
-            cy,
-            width: 196.0,
-            height: 60.0,
-            font_size: 36.0,
-            corner_radius: 8.5,
-            leader_target: None,
-            scale: 1.0,
-            opacity: 1.0,
-        }
-    }
-}
-
-/// Renders a color-matched territory or category placard with crisp white rim, grounded shadow,
-/// and optional thin leader line to a map anchor point.
-pub fn placard_label(spec: &PlacardSpec<'_>) -> Svgr<'static> {
-    let trimmed = spec.label.trim();
-    let Some(op) = visible_scaled_opacity(spec.opacity, spec.scale) else {
-        return Svgr::empty();
-    };
-    if trimmed.is_empty() {
-        return Svgr::empty();
-    }
-    let tf = transform_ts(spec.cx, spec.cy, spec.scale);
-    let leader = spec
-        .leader_target
-        .map(|target| outlined_line((spec.cx, spec.cy), target, 3.0, 0.45, "#FFFFFF", 1.6, 0.88));
-    let body = pill_box(&PillBox {
-        label: trimmed,
-        width: spec.width,
-        height: spec.height,
-        corner_radius: spec.corner_radius,
-        fill_hex: spec.bg_hex,
-        fill_opacity: 1.0,
-        rim_opacity: 0.88,
-        rim_width: 1.8,
-        shadow_dy: 5.0,
-        shadow_opacity: 0.38,
-        font_family: DISPLAY_FONT,
-        font_size: spec.font_size,
-        font_weight: "800",
-    });
-
-    fframes::svgr!(
-        <g opacity={op}>
-            {leader}
-            <g transform={tf}>{body}</g>
-        </g>
-    )
-}
-
-/// Configuration for [`dark_glass_pill`], Geoverum's signature translucent charcoal map pill for
-/// city pins (`Calgary`, `Vancouver`), provinces (`Alberta`), and tilted time tags (`10 AM`).
+/// Configuration for [`dark_glass_pill`]: translucent charcoal pill reserved for compact clock-time
+/// or numeric map badges (`10 AM`, `1:30 PM`, `2,010 mi`). Width auto-expands to prevent clipping.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DarkGlassPillSpec<'a> {
     pub label: &'a str,
-    pub cx: f32,
-    pub cy: f32,
-    pub width: f32,
+    pub x: f32,
+    pub y: f32,
+    pub min_width: f32,
     pub height: f32,
     pub font_size: f32,
-    pub fill_opacity: f32,
+    pub bg_opacity: f32,
     pub with_rim: bool,
     pub with_notch: bool,
     pub pin_dot_below: bool,
@@ -166,16 +29,16 @@ pub struct DarkGlassPillSpec<'a> {
 }
 
 impl<'a> DarkGlassPillSpec<'a> {
-    pub const fn new(label: &'a str, cx: f32, cy: f32) -> Self {
+    pub const fn new(label: &'a str, x: f32, y: f32) -> Self {
         Self {
             label,
-            cx,
-            cy,
-            width: 190.0,
+            x,
+            y,
+            min_width: 96.0,
             height: 54.0,
             font_size: 32.0,
-            fill_opacity: 0.76,
-            with_rim: false,
+            bg_opacity: 0.84,
+            with_rim: true,
             with_notch: false,
             pin_dot_below: false,
             rotate_deg: 0.0,
@@ -185,9 +48,103 @@ impl<'a> DarkGlassPillSpec<'a> {
     }
 }
 
-/// Renders a sleek translucent charcoal map label pill with optional downward pointer notch,
-/// subtle white glass rim, or concentric white city anchor ring below.
+/// Renders an auto-sized translucent dark-glass pill with optional meridian rotation.
 pub fn dark_glass_pill(spec: &DarkGlassPillSpec<'_>) -> Svgr<'static> {
+    let txt = spec.label.trim();
+    let Some(op) = visible_scaled_opacity(spec.opacity, spec.scale) else {
+        return Svgr::empty();
+    };
+    if txt.is_empty() {
+        return Svgr::empty();
+    }
+    let width = spec
+        .min_width
+        .max(estimate_text_width(txt, spec.font_size, true) + spec.font_size * 1.15);
+    let hw = width * 0.5;
+    let hh = spec.height * 0.5;
+    let tf = transform_trs(spec.x, spec.y, spec.rotate_deg, spec.scale);
+    let rim_op = if spec.with_rim { 0.34_f32 } else { 0.0_f32 };
+    let notch = spec.with_notch.then(|| {
+        let d = format!("M-8,{:.1} L0,{:.1} L8,{:.1} Z", hh - 1.0, hh + 9.0, hh - 1.0);
+        fframes::svgr!(<path d={d} fill={GLASS_DARK} fill-opacity={spec.bg_opacity.clamp(0.0, 1.0)} />)
+    });
+    let pin = spec.pin_dot_below.then(|| {
+        let py = hh + if spec.with_notch { 20.0 } else { 14.0 };
+        fframes::svgr!(
+            <g>
+                <circle cx="0" cy={py} r="7.5" fill="#FFFFFF" opacity="0.95" />
+                <circle cx="0" cy={py} r="3.4" fill={OUTLINE_DARK} />
+            </g>
+        )
+    });
+
+    fframes::svgr!(
+        <g transform={tf} opacity={op}>
+            <rect x={-hw} y={-hh + 4.0} width={width} height={spec.height} rx="9" fill="#000000" opacity="0.34" />
+            <rect
+                x={-hw}
+                y={-hh}
+                width={width}
+                height={spec.height}
+                rx="9"
+                fill={GLASS_DARK}
+                fill-opacity={spec.bg_opacity.clamp(0.0, 1.0)}
+                stroke="#FFFFFF"
+                stroke-opacity={rim_op}
+                stroke-width="1.5"
+            />
+            {notch}
+            {pin}
+            <text
+                x="0"
+                y={spec.font_size * 0.34}
+                text-anchor="middle"
+                font-family={BODY_FONT}
+                font-size={spec.font_size}
+                font-weight="700"
+                fill="#FFFFFF"
+            >
+                {txt.to_owned()}
+            </text>
+        </g>
+    )
+}
+
+/// Configuration for [`placard_label`]: auto-sized vibrant category badge (`UTC-8`, `MINES`, `FARMS`)
+/// with crisp `1.5 px` white rim and optional map leader line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlacardSpec<'a> {
+    pub label: &'a str,
+    pub fill_hex: &'a str,
+    pub x: f32,
+    pub y: f32,
+    pub min_width: f32,
+    pub height: f32,
+    pub font_size: f32,
+    pub scale: f32,
+    pub opacity: f32,
+    pub leader_target: Option<(f32, f32)>,
+}
+
+impl<'a> PlacardSpec<'a> {
+    pub const fn new(label: &'a str, fill_hex: &'a str, x: f32, y: f32) -> Self {
+        Self {
+            label,
+            fill_hex,
+            x,
+            y,
+            min_width: 112.0,
+            height: 54.0,
+            font_size: 34.0,
+            scale: 1.0,
+            opacity: 1.0,
+            leader_target: None,
+        }
+    }
+}
+
+/// Renders an auto-sized color-rimmed category pill with optional crisp hairline map leader.
+pub fn placard_label(spec: &PlacardSpec<'_>) -> Svgr<'static> {
     let trimmed = spec.label.trim();
     let Some(op) = visible_scaled_opacity(spec.opacity, spec.scale) else {
         return Svgr::empty();
@@ -195,127 +152,141 @@ pub fn dark_glass_pill(spec: &DarkGlassPillSpec<'_>) -> Svgr<'static> {
     if trimmed.is_empty() {
         return Svgr::empty();
     }
+    let width = spec
+        .min_width
+        .max(estimate_text_width(trimmed, spec.font_size, true) + spec.font_size * 1.15);
+    let hw = width * 0.5;
     let hh = spec.height * 0.5;
-    let tf = transform_trs(spec.cx, spec.cy, spec.rotate_deg, spec.scale);
-    let fill_op = spec.fill_opacity.clamp(0.15, 0.96);
-    let body = pill_box(&PillBox {
-        label: trimmed,
-        width: spec.width,
-        height: spec.height,
-        corner_radius: 9.0,
-        fill_hex: GLASS_DARK,
-        fill_opacity: fill_op,
-        rim_opacity: if spec.with_rim { 0.38 } else { 0.0 },
-        rim_width: 1.6,
-        shadow_dy: 4.0,
-        shadow_opacity: 0.34,
-        font_family: DISPLAY_FONT,
-        font_size: spec.font_size,
-        font_weight: "700",
-    });
-    let notch = spec.with_notch.then(|| {
-        let pts = format!("-9,{hh:.1} 9,{hh:.1} 0,{:.1}", hh + 10.0);
-        fframes::svgr!(<polygon points={pts} fill={GLASS_DARK} fill-opacity={fill_op} />)
-    });
-    let dot = spec.pin_dot_below.then(|| {
-        let dy = hh + 13.0;
+    let fill = spec.fill_hex.to_owned();
+    let tf = transform_trs(spec.x, spec.y, 0.0, spec.scale);
+    let leader = spec.leader_target.map(|(tx, ty)| {
+        let seg = outlined_line((spec.x, spec.y), (tx, ty), 3.6, 0.50, "#FFFFFF", 1.8, 0.92);
         fframes::svgr!(
             <g>
-                <circle cx="0" cy={dy} r="8.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-                <circle cx="0" cy={dy} r="4.0" fill="#FFFFFF" />
+                {seg}
+                <circle cx={tx} cy={ty} r="5.5" fill="#FFFFFF" stroke={OUTLINE_DARK} stroke-width="1.5" />
             </g>
         )
     });
 
     fframes::svgr!(
-        <g transform={tf} opacity={op}>
-            {body}
-            {notch}
-            {dot}
+        <g opacity={op}>
+            {leader}
+            <g transform={tf}>
+                <rect x={-hw} y={-hh + 4.0} width={width} height={spec.height} rx="8" fill="#000000" opacity="0.34" />
+                <rect
+                    x={-hw}
+                    y={-hh}
+                    width={width}
+                    height={spec.height}
+                    rx="8"
+                    fill={fill}
+                    stroke="#FFFFFF"
+                    stroke-opacity="0.90"
+                    stroke-width="1.5"
+                />
+                <text
+                    x="0"
+                    y={spec.font_size * 0.34}
+                    text-anchor="middle"
+                    font-family={DISPLAY_FONT}
+                    font-size={spec.font_size}
+                    font-weight="800"
+                    fill="#FFFFFF"
+                >
+                    {trimmed.to_owned()}
+                </text>
+            </g>
         </g>
     )
 }
 
-/// Configuration for [`hairline_pin_callout`], rendering Geoverum's clean soft-shadow map label
-/// connected via a thin straight or bent-elbow white hairline to an anchor dot (e.g., `Bosphorus`,
-/// `West Virginia`, `Tristan da Cunha`).
+/// Configuration for [`hairline_pin_callout`]: crisp `1.8 px` straight or bent-elbow white hairline
+/// + glowing pin dot + clean floating map typography (`Bosphorus`, `Tristan da Cunha`, `Saint Helena`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HairlinePinSpec<'a> {
     pub label: &'a str,
     pub label_pos: (f32, f32),
     pub elbow_pos: Option<(f32, f32)>,
-    pub anchor: (f32, f32),
+    pub dot_pos: (f32, f32),
     pub font_size: f32,
-    pub text_anchor: &'a str,
     pub dot_fill_hex: &'a str,
+    pub anchor: &'a str,
     pub opacity: f32,
 }
 
 impl<'a> HairlinePinSpec<'a> {
-    pub const fn new(label: &'a str, label_pos: (f32, f32), anchor: (f32, f32)) -> Self {
+    pub const fn new(label: &'a str, label_pos: (f32, f32), dot_pos: (f32, f32)) -> Self {
         Self {
             label,
             label_pos,
             elbow_pos: None,
-            anchor,
+            dot_pos,
             font_size: 38.0,
-            text_anchor: "middle",
             dot_fill_hex: "#FFFFFF",
+            anchor: "middle",
             opacity: 1.0,
         }
     }
 }
 
-/// Renders a bare soft-shadowed bold map label with a crisp 1.8 px straight or bent-elbow white
-/// hairline leader terminating in a white-rimmed anchor dot.
+/// Renders a sleek hairline pin callout with floating map text (zero box/pill chrome).
 pub fn hairline_pin_callout(spec: &HairlinePinSpec<'_>) -> Svgr<'static> {
-    let trimmed = spec.label.trim();
+    let txt = spec.label.trim();
     let Some(op) = visible_opacity(spec.opacity) else {
         return Svgr::empty();
     };
-    if trimmed.is_empty() {
+    if txt.is_empty() {
         return Svgr::empty();
     }
     let path_d = match spec.elbow_pos {
         Some((ex, ey)) => format!(
-            "M {:.1},{:.1} L {:.1},{:.1} L {:.1},{:.1}",
-            spec.label_pos.0, spec.label_pos.1 + 10.0, ex, ey, spec.anchor.0, spec.anchor.1
+            "M{:.1},{:.1} L{:.1},{:.1} L{:.1},{:.1}",
+            spec.label_pos.0,
+            spec.label_pos.1 + 10.0,
+            ex,
+            ey,
+            spec.dot_pos.0,
+            spec.dot_pos.1
         ),
         None => format!(
-            "M {:.1},{:.1} L {:.1},{:.1}",
-            spec.label_pos.0, spec.label_pos.1 + 10.0, spec.anchor.0, spec.anchor.1
+            "M{:.1},{:.1} L{:.1},{:.1}",
+            spec.label_pos.0,
+            spec.label_pos.1 + 10.0,
+            spec.dot_pos.0,
+            spec.dot_pos.1
         ),
     };
-    let dot_fill = spec.dot_fill_hex.to_owned();
-    let leader = outlined_path(path_d, 3.6, 0.50, "#FFFFFF", 1.8, 0.92);
+    let line = outlined_path(path_d, 3.6, 0.48, "#FFFFFF", 1.8, 0.90);
     let label_node = shadowed_text(&ShadowedText {
-        anchor: spec.text_anchor,
-        stroke_width: 1.8,
-        stroke_opacity: 0.65,
-        shadow_opacity: 0.62,
-        ..ShadowedText::new(trimmed, spec.label_pos.0, spec.label_pos.1, spec.font_size)
+        anchor: spec.anchor,
+        font_weight: "700",
+        stroke_width: clamp_brand_stroke(1.4),
+        shadow_dy: 2.5,
+        shadow_opacity: 0.68,
+        ..ShadowedText::new(txt, spec.label_pos.0, spec.label_pos.1, spec.font_size)
     });
+    let dot_fill = spec.dot_fill_hex.to_owned();
 
     fframes::svgr!(
         <g opacity={op}>
-            {leader}
-            <circle cx={spec.anchor.0} cy={spec.anchor.1} r="7.5" fill={dot_fill} stroke="#FFFFFF" stroke-width="2.4" />
+            {line}
+            <circle cx={spec.dot_pos.0} cy={spec.dot_pos.1} r="8.5" fill={dot_fill.clone()} opacity="0.28" />
+            <circle cx={spec.dot_pos.0} cy={spec.dot_pos.1} r="4.8" fill={dot_fill} stroke="#FFFFFF" stroke-width="1.6" />
             {label_node}
         </g>
     )
 }
 
-/// Configuration for [`curved_pointer_arrow`], rendering Geoverum's organic curved white pointer
-/// arrow with an open-chevron tip connecting titles or notes to map features.
+/// Configuration for [`curved_pointer_arrow`]: smooth quadratic Bezier pointer with open chevron tip.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CurvedArrowSpec<'a> {
     pub start: (f32, f32),
     pub control: (f32, f32),
     pub end: (f32, f32),
+    pub color_hex: &'a str,
     pub stroke_width: f32,
     pub head_size: f32,
-    pub stroke_hex: &'a str,
-    /// Animated draw-on progress `0.0..=1.0`.
     pub progress: f32,
     pub opacity: f32,
 }
@@ -326,397 +297,53 @@ impl CurvedArrowSpec<'_> {
             start,
             control,
             end,
-            stroke_width: 3.6,
-            head_size: 16.0,
-            stroke_hex: "#FFFFFF",
+            color_hex: "#FFFFFF",
+            stroke_width: 3.0,
+            head_size: 14.0,
             progress: 1.0,
             opacity: 1.0,
         }
     }
 }
 
-/// Renders a smooth quadratic Bezier pointer arrow with subtle dark underlay and open-chevron tip.
+/// Renders an animated quadratic Bezier pointer arrow with an open-chevron head.
 pub fn curved_pointer_arrow(spec: &CurvedArrowSpec<'_>) -> Svgr<'static> {
     let Some(op) = visible_opacity(spec.opacity) else {
         return Svgr::empty();
     };
-    let t = spec.progress.clamp(0.0, 1.0);
-    if t <= 0.01 {
+    let p = spec.progress.clamp(0.0, 1.0);
+    if p <= 0.01 {
         return Svgr::empty();
     }
-    // De Casteljau split of quadratic Bezier [0..t] so tip & arrowhead track exact tangent.
-    let (x0, y0) = spec.start;
-    let (xc, yc) = spec.control;
-    let (x1, y1) = spec.end;
-    let q0x = x0 + (xc - x0) * t;
-    let q0y = y0 + (yc - y0) * t;
-    let q1x = xc + (x1 - xc) * t;
-    let q1y = yc + (y1 - yc) * t;
-    let tip_x = q0x + (q1x - q0x) * t;
-    let tip_y = q0y + (q1y - q0y) * t;
+    let q = 1.0 - p;
+    let c1x = q * spec.start.0 + p * spec.control.0;
+    let c1y = q * spec.start.1 + p * spec.control.1;
+    let ex = q * q * spec.start.0 + 2.0 * q * p * spec.control.0 + p * p * spec.end.0;
+    let ey = q * q * spec.start.1 + 2.0 * q * p * spec.control.1 + p * p * spec.end.1;
+    let path_d = format!("M{:.1},{:.1} Q{:.1},{:.1} {:.1},{:.1}", spec.start.0, spec.start.1, c1x, c1y, ex, ey);
+    let shaft = outlined_path(path_d, spec.stroke_width + 2.0, 0.45, spec.color_hex, spec.stroke_width, 0.95);
 
-    let tx = tip_x - q0x;
-    let ty = tip_y - q0y;
-    let tlen = (tx * tx + ty * ty).sqrt().max(1e-3);
-    let (ux, uy) = (tx / tlen, ty / tlen);
-    let (px, py) = (-uy, ux);
-    let hs = spec.head_size * ((t - 0.15) / 0.85).clamp(0.0, 1.0);
-    let ax = tip_x - ux * hs + px * (hs * 0.56);
-    let ay = tip_y - uy * hs + py * (hs * 0.56);
-    let bx = tip_x - ux * hs - px * (hs * 0.56);
-    let by = tip_y - uy * hs - py * (hs * 0.56);
-
-    let shaft = outlined_path(
-        format!("M {x0:.1},{y0:.1} Q {q0x:.1},{q0y:.1} {tip_x:.1},{tip_y:.1}"),
-        spec.stroke_width + 3.0,
-        0.58,
-        spec.stroke_hex,
-        spec.stroke_width,
-        1.0,
-    );
-    let head = (hs > 2.0).then(|| {
-        outlined_path(
-            format!("M {ax:.1},{ay:.1} L {tip_x:.1},{tip_y:.1} L {bx:.1},{by:.1}"),
-            spec.stroke_width + 3.0,
-            0.58,
-            spec.stroke_hex,
-            spec.stroke_width,
-            1.0,
-        )
+    let tx = ex - c1x;
+    let ty = ey - c1y;
+    let tlen = (tx * tx + ty * ty).sqrt().max(1e-4);
+    let ux = tx / tlen;
+    let uy = ty / tlen;
+    let px = -uy;
+    let py = ux;
+    let hs = spec.head_size;
+    let left_x = ex - ux * hs + px * (hs * 0.56);
+    let left_y = ey - uy * hs + py * (hs * 0.56);
+    let right_x = ex - ux * hs - px * (hs * 0.56);
+    let right_y = ey - uy * hs - py * (hs * 0.56);
+    let head_d = format!("M{left_x:.1},{left_y:.1} L{ex:.1},{ey:.1} L{right_x:.1},{right_y:.1}");
+    let head = (p > 0.25).then(|| {
+        outlined_path(head_d, spec.stroke_width + 2.0, 0.45, spec.color_hex, spec.stroke_width, 0.95)
     });
 
     fframes::svgr!(
         <g opacity={op}>
             {shaft}
             {head}
-        </g>
-    )
-}
-
-/// Configuration for [`speech_callout`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SpeechCalloutSpec<'a> {
-    pub prefix: &'a str,
-    pub accent: Option<&'a str>,
-    pub accent_hex: &'a str,
-    pub x: f32,
-    pub y: f32,
-    pub tick_start: (f32, f32),
-    pub tick_end: (f32, f32),
-    pub font_size: f32,
-    pub font_family: &'a str,
-    pub opacity: f32,
-}
-
-impl<'a> SpeechCalloutSpec<'a> {
-    pub const fn new(
-        prefix: &'a str,
-        x: f32,
-        y: f32,
-        tick_start: (f32, f32),
-        tick_end: (f32, f32),
-    ) -> Self {
-        Self {
-            prefix,
-            accent: None,
-            accent_hex: ACCENT_YELLOW,
-            x,
-            y,
-            tick_start,
-            tick_end,
-            font_size: 58.0,
-            font_family: DISPLAY_FONT,
-            opacity: 1.0,
-        }
-    }
-}
-
-/// Renders a floating character dialogue callout with crisp dark edge, optional accent punchline,
-/// and thin diagonal pointer tick toward the speaking figure.
-pub fn speech_callout(spec: &SpeechCalloutSpec<'_>) -> Svgr<'static> {
-    let prefix = spec.prefix.trim();
-    let accent = spec.accent.map(str::trim).filter(|w| !w.is_empty());
-    let Some(op) = visible_opacity(spec.opacity) else {
-        return Svgr::empty();
-    };
-    if prefix.is_empty() && accent.is_none() {
-        return Svgr::empty();
-    }
-    let sw = (spec.font_size * 0.095).clamp(3.2, 6.5);
-    let ff = spec.font_family.to_owned();
-    let p_txt = prefix.to_owned();
-    let accent_span = accent.map(|word| {
-        let col = spec.accent_hex.to_owned();
-        let w = if prefix.is_empty() { word.to_owned() } else { format!(" {word}") };
-        fframes::svgr!(<tspan fill={col} font-weight="900">{w}</tspan>)
-    });
-    let tick = outlined_line(spec.tick_start, spec.tick_end, 5.2, 0.85, "#FFFFFF", 2.8, 1.0);
-
-    fframes::svgr!(
-        <g opacity={op}>
-            {tick}
-            <text
-                x={spec.x}
-                y={spec.y}
-                text-anchor="middle"
-                font-family={ff}
-                font-size={spec.font_size}
-                font-weight="800"
-                fill="#FFFFFF"
-                stroke={OUTLINE_DARK}
-                stroke-width={sw}
-                stroke-linejoin="round"
-                paint-order="stroke"
-            >
-                {p_txt}
-                {accent_span}
-            </text>
-        </g>
-    )
-}
-
-/// Composable icon slot for [`spec_pill_badge`], avoiding single-topic hardcoded silhouettes.
-#[derive(Debug, Clone)]
-pub enum BadgeIcon {
-    None,
-    Weight,
-    Ruler,
-    Clock,
-    Custom(Svgr<'static>),
-}
-
-/// Configuration for [`spec_pill_badge`].
-#[derive(Debug, Clone)]
-pub struct SpecPillSpec<'a> {
-    pub primary_text: &'a str,
-    pub secondary_text: &'a str,
-    pub cx: f32,
-    pub cy: f32,
-    pub width: f32,
-    pub height: f32,
-    pub accent_hex: &'a str,
-    pub icon: BadgeIcon,
-    pub scale: f32,
-    pub opacity: f32,
-}
-
-impl<'a> SpecPillSpec<'a> {
-    pub const fn new(primary_text: &'a str, secondary_text: &'a str, cx: f32, cy: f32) -> Self {
-        Self {
-            primary_text,
-            secondary_text,
-            cx,
-            cy,
-            width: 320.0,
-            height: 108.0,
-            accent_hex: BLUEPRINT_ACCENT,
-            icon: BadgeIcon::None,
-            scale: 1.0,
-            opacity: 1.0,
-        }
-    }
-}
-
-fn render_badge_icon(icon: &BadgeIcon, accent_hex: &str) -> Option<Svgr<'static>> {
-    let col = accent_hex.to_owned();
-    match icon {
-        BadgeIcon::None => None,
-        BadgeIcon::Weight => Some(fframes::svgr!(
-            <g>
-                <path
-                    d="M -14,-14 C -14,-26 14,-26 14,-14"
-                    fill="none"
-                    stroke={col.clone()}
-                    stroke-width="6.0"
-                    stroke-linecap="round"
-                />
-                <path
-                    d="M -22,-8 L 22,-8 L 27,22 C 27,27 22,30 17,30 L -17,30 C -22,30 -27,27 -27,22 Z"
-                    fill={col}
-                />
-            </g>
-        )),
-        BadgeIcon::Ruler => Some(fframes::svgr!(
-            <g>
-                <rect x="-24" y="-12" width="48" height="24" rx="4" fill="none" stroke={col.clone()} stroke-width="4.0" />
-                <line x1="-12" y1="-12" x2="-12" y2="0" stroke={col.clone()} stroke-width="3.2" />
-                <line x1="0" y1="-12" x2="0" y2="4" stroke={col.clone()} stroke-width="3.2" />
-                <line x1="12" y1="-12" x2="12" y2="0" stroke={col} stroke-width="3.2" />
-            </g>
-        )),
-        BadgeIcon::Clock => Some(fframes::svgr!(
-            <g>
-                <circle cx="0" cy="0" r="21" fill="none" stroke={col.clone()} stroke-width="4.2" />
-                <line x1="0" y1="0" x2="0" y2="-11" stroke={col.clone()} stroke-width="4.0" stroke-linecap="round" />
-                <line x1="0" y1="0" x2="9" y2="4" stroke={col} stroke-width="4.0" stroke-linecap="round" />
-            </g>
-        )),
-        BadgeIcon::Custom(svg) => Some(svg.clone()),
-    }
-}
-
-/// Renders a clean white rounded specification pill badge with dual-unit copy and composable icon.
-pub fn spec_pill_badge(spec: &SpecPillSpec<'_>) -> Svgr<'static> {
-    let Some(op) = visible_scaled_opacity(spec.opacity, spec.scale) else {
-        return Svgr::empty();
-    };
-    let p_txt = spec.primary_text.trim().to_owned();
-    let s_txt = spec.secondary_text.trim().to_owned();
-    if p_txt.is_empty() && s_txt.is_empty() {
-        return Svgr::empty();
-    }
-    let hw = spec.width * 0.5;
-    let hh = spec.height * 0.5;
-    let tf = transform_ts(spec.cx, spec.cy, spec.scale);
-    let accent = spec.accent_hex.to_owned();
-    let has_icon = !matches!(spec.icon, BadgeIcon::None);
-    let icon_x = -hw + spec.height * 0.44;
-    let text_x = if has_icon { hw * 0.14 } else { 0.0 };
-    let rule_x0 = if has_icon { -hw + spec.height * 0.84 } else { -hw + 22.0 };
-    let rule_x1 = hw - 18.0;
-    let icon_node = render_badge_icon(&spec.icon, spec.accent_hex).map(|inner| {
-        let itf = format!("translate({icon_x:.1} 4)");
-        fframes::svgr!(<g transform={itf}>{inner}</g>)
-    });
-
-    fframes::svgr!(
-        <g transform={tf} opacity={op}>
-            <rect x={-hw + 4.0} y={-hh + 6.0} width={spec.width} height={spec.height} rx="14" fill={OUTLINE_DARK} fill-opacity="0.38" />
-            <rect x={-hw} y={-hh} width={spec.width} height={spec.height} rx="14" fill="#FFFFFF" />
-            {icon_node}
-            <text x={text_x} y="-4" text-anchor="middle" font-family={DISPLAY_FONT} font-size="36" font-weight="800" fill={accent.clone()}>
-                {p_txt}
-            </text>
-            <line x1={rule_x0} y1="6" x2={rule_x1} y2="6" stroke={accent.clone()} stroke-width="2.5" />
-            <text x={text_x} y="34" text-anchor="middle" font-family={BODY_FONT} font-size="25" font-weight="700" fill={accent} fill-opacity="0.88">
-                {s_txt}
-            </text>
-        </g>
-    )
-}
-
-/// Configuration for [`terrain_micro_tag`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct MicroTagSpec<'a> {
-    pub label: &'a str,
-    pub cx: f32,
-    pub cy: f32,
-    pub width: f32,
-    pub height: f32,
-    pub font_size: f32,
-    pub opacity: f32,
-}
-
-impl<'a> MicroTagSpec<'a> {
-    pub const fn new(label: &'a str, cx: f32, cy: f32) -> Self {
-        Self {
-            label,
-            cx,
-            cy,
-            width: 160.0,
-            height: 44.0,
-            font_size: 24.0,
-            opacity: 1.0,
-        }
-    }
-}
-
-/// Renders a crisp dark micro-tag pill for terrain or landform anchors.
-pub fn terrain_micro_tag(spec: &MicroTagSpec<'_>) -> Svgr<'static> {
-    let trimmed = spec.label.trim();
-    let Some(op) = visible_opacity(spec.opacity) else {
-        return Svgr::empty();
-    };
-    if trimmed.is_empty() {
-        return Svgr::empty();
-    }
-    let tf = format!("translate({:.1} {:.1})", spec.cx, spec.cy);
-    let body = pill_box(&PillBox {
-        label: trimmed,
-        width: spec.width,
-        height: spec.height,
-        corner_radius: 6.0,
-        fill_hex: GLASS_DARK,
-        fill_opacity: 0.86,
-        rim_opacity: 0.0,
-        rim_width: 0.0,
-        shadow_dy: 3.0,
-        shadow_opacity: 0.40,
-        font_family: BODY_FONT,
-        font_size: spec.font_size,
-        font_weight: "700",
-    });
-    fframes::svgr!(<g transform={tf} opacity={op}>{body}</g>)
-}
-
-/// Configuration for [`language_callout_badge`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct LanguageCalloutSpec<'a> {
-    pub label: &'a str,
-    pub anchor: (f32, f32),
-    pub head_pos: (f32, f32),
-    pub label_on_right: bool,
-    pub accent_hex: &'a str,
-    pub opacity: f32,
-}
-
-impl<'a> LanguageCalloutSpec<'a> {
-    pub const fn new(label: &'a str, anchor: (f32, f32), head_pos: (f32, f32)) -> Self {
-        Self {
-            label,
-            anchor,
-            head_pos,
-            label_on_right: true,
-            accent_hex: ACCENT_YELLOW,
-            opacity: 1.0,
-        }
-    }
-}
-
-/// Renders a thin leader-line speaking-head language callout anchored to a map region.
-pub fn language_callout_badge(spec: &LanguageCalloutSpec<'_>) -> Svgr<'static> {
-    let trimmed = spec.label.trim();
-    let Some(op) = visible_opacity(spec.opacity) else {
-        return Svgr::empty();
-    };
-    if trimmed.is_empty() {
-        return Svgr::empty();
-    }
-    let flip = if spec.label_on_right { 1.0_f32 } else { -1.0_f32 };
-    let head_tf = format!("translate({:.1} {:.1}) scale({flip:.1} 1.0)", spec.head_pos.0, spec.head_pos.1);
-    let text_x = if spec.label_on_right { spec.head_pos.0 + 58.0 } else { spec.head_pos.0 - 58.0 };
-    let align = if spec.label_on_right { "start" } else { "end" };
-    let leader = outlined_line(spec.anchor, (spec.head_pos.0, spec.head_pos.1 + 30.0), 4.2, 0.85, "#FFFFFF", 2.0, 1.0);
-    let label_node = shadowed_text(&ShadowedText {
-        anchor: align,
-        font_weight: "900",
-        fill_hex: spec.accent_hex,
-        stroke_width: 2.6,
-        stroke_opacity: 0.80,
-        shadow_opacity: 0.0,
-        ..ShadowedText::new(trimmed, text_x, spec.head_pos.1 + 12.0, 42.0)
-    });
-
-    fframes::svgr!(
-        <g opacity={op}>
-            {leader}
-            <g transform={head_tf}>
-                <path
-                    d="M -22,30 L -22,12 C -32,4 -32,-26 -10,-32 C 12,-38 26,-22 24,-4 L 30,4 L 24,10 L 22,20 C 20,26 12,30 4,30 Z"
-                    fill="#141E24"
-                    stroke="#FFFFFF"
-                    stroke-width="3.2"
-                    stroke-linejoin="round"
-                />
-                <path
-                    d="M 34,-4 Q 40,4 34,12 M 41,-10 Q 50,4 41,18 M 48,-15 Q 60,4 48,23"
-                    fill="none"
-                    stroke="#FFFFFF"
-                    stroke-width="2.6"
-                    stroke-linecap="round"
-                />
-            </g>
-            {label_node}
         </g>
     )
 }

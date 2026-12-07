@@ -6,8 +6,9 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::brand_contract::{BrandContract, validate_blueprint_against_brand};
 use crate::ir::{
-    CausalityLink, DirectorTimeline, EditGrammar, EditorialBeat, IrValidationError,
+    CadenceLimits, CausalityLink, DirectorTimeline, EditGrammar, EditorialBeat, IrValidationError,
     NarrativeValueShift, SpineAct, default_brand, deserialize_brand, normalize_brand,
 };
 use crate::rational_time::{RationalTime, TimeRange};
@@ -79,6 +80,14 @@ pub struct BlueprintBeat {
     pub focal_labels_max: u8,
     #[serde(default)]
     pub narration_anchor_word: Option<String>,
+    #[serde(default)]
+    pub visual_metaphor: Option<String>,
+    #[serde(default)]
+    pub camera_move: Option<String>,
+    #[serde(default)]
+    pub typography_role: Option<String>,
+    #[serde(default)]
+    pub asset_refs: Vec<String>,
     #[serde(default = "default_none")]
     pub transition_out: String,
     #[serde(default)]
@@ -189,6 +198,10 @@ pub enum BlueprintError {
     },
     #[error("blueprint av_script references unknown beat '{0}'")]
     UnknownAvScriptBeat(String),
+    #[error("beat '{beat_id}' references unknown asset '{asset_id}' not declared in asset_manifest")]
+    UnknownAssetReference { beat_id: String, asset_id: String },
+    #[error("blueprint violated brand directing contract with {} error(s):\n{}", .0.len(), format_string_errors(.0))]
+    BrandDirectingViolation(Vec<String>),
     #[error("invalid time range on '{owner_id}' ({start_s}..{end_s})")]
     InvalidTimeRange {
         owner_id: String,
@@ -200,6 +213,14 @@ pub enum BlueprintError {
 }
 
 fn format_ir_errors(errors: &[IrValidationError]) -> String {
+    errors
+        .iter()
+        .map(|err| format!("  - {err}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn format_string_errors(errors: &[String]) -> String {
     errors
         .iter()
         .map(|err| format!("  - {err}"))
@@ -239,6 +260,14 @@ fn range_from_seconds(
 pub fn compile_blueprint_to_ir(
     blueprint: &EpisodeBlueprint,
 ) -> Result<DirectorTimeline, BlueprintError> {
+    compile_blueprint_to_ir_with_brand(blueprint, None)
+}
+
+/// Validates an [`EpisodeBlueprint`] (including optional [`BrandContract`] directing rules) and compiles it to [`DirectorTimeline`].
+pub fn compile_blueprint_to_ir_with_brand(
+    blueprint: &EpisodeBlueprint,
+    brand_contract: Option<&BrandContract>,
+) -> Result<DirectorTimeline, BlueprintError> {
     if blueprint.fps == 0 || blueprint.width == 0 || blueprint.height == 0 {
         return Err(BlueprintError::InvalidCanvas);
     }
@@ -258,6 +287,23 @@ pub fn compile_blueprint_to_ir(
     }
     let known_acts: HashSet<&str> = blueprint.acts.iter().map(|a| a.id.as_str()).collect();
     let known_beats: HashSet<&str> = blueprint.beats.iter().map(|b| b.id.as_str()).collect();
+    let known_assets: HashSet<&str> = blueprint.asset_manifest.iter().map(|a| a.id.as_str()).collect();
+    for beat in &blueprint.beats {
+        for asset_id in &beat.asset_refs {
+            if !known_assets.contains(asset_id.as_str()) {
+                return Err(BlueprintError::UnknownAssetReference {
+                    beat_id: beat.id.clone(),
+                    asset_id: asset_id.clone(),
+                });
+            }
+        }
+    }
+    if let Some(contract) = brand_contract {
+        let violations = validate_blueprint_against_brand(blueprint, contract);
+        if !violations.is_empty() {
+            return Err(BlueprintError::BrandDirectingViolation(violations));
+        }
+    }
     for sf in &blueprint.styleframes {
         if !known_acts.contains(sf.act_id.as_str()) {
             return Err(BlueprintError::UnknownActReference {
@@ -332,7 +378,17 @@ pub fn compile_blueprint_to_ir(
         acts,
         beats,
     };
-    ir.validate().map_err(BlueprintError::IrValidation)?;
+    let mut limits = CadenceLimits::default();
+    if let Some(dir) = brand_contract.and_then(|c| c.directing.as_ref()) {
+        if let Some(max_s) = dir.max_beat_duration_s {
+            limits.max_interval_s = max_s;
+        }
+        if let Some(max_fl) = dir.max_focal_labels {
+            limits.max_focal_labels = max_fl;
+        }
+    }
+    ir.validate_with_limits(limits)
+        .map_err(BlueprintError::IrValidation)?;
     Ok(ir)
 }
 
@@ -815,5 +871,37 @@ mod tests {
         let err = compile_blueprint_to_ir(&bp_bad_brand).unwrap_err();
         assert!(matches!(err, BlueprintError::IrValidation(_)));
         assert!(err.to_string().contains("../escape"), "unexpected error: {err}");
+    }
+
+    #[test]
+    fn blueprint_derives_ir_cadence_limits_from_brand_contract_ssot() {
+        let mut bp_val = base_blueprint_value();
+        bp_val["acts"][0]["end_s"] = serde_json::json!(3.3);
+        bp_val["acts"][1]["start_s"] = serde_json::json!(3.3);
+        bp_val["acts"][1]["end_s"] = serde_json::json!(5.5);
+        bp_val["acts"][1]["value_shift"]["turning_point_s"] = serde_json::json!(4.2);
+        bp_val["beats"][0]["end_s"] = serde_json::json!(3.3);
+        bp_val["beats"][1]["start_s"] = serde_json::json!(3.3);
+        bp_val["beats"][1]["end_s"] = serde_json::json!(5.5);
+        let bp: EpisodeBlueprint = serde_json::from_value(bp_val).unwrap();
+
+        // Neutral default (max_interval_s = 3.0) rejects a 3.3s beat
+        assert!(matches!(
+            compile_blueprint_to_ir(&bp),
+            Err(BlueprintError::IrValidation(_))
+        ));
+
+        // Brand contract allowing max_beat_duration_s = 3.5 accepts the exact same 3.3s beat
+        let contract: BrandContract = serde_json::from_value(serde_json::json!({
+            "brand_id": "test-atlas",
+            "format": { "width": 1920, "height": 1080, "fps": 30 },
+            "directing": {
+                "max_beat_duration_s": 3.5,
+                "max_focal_labels": 3,
+                "require_beatboard_fields": false
+            }
+        }))
+        .unwrap();
+        assert!(compile_blueprint_to_ir_with_brand(&bp, Some(&contract)).is_ok());
     }
 }

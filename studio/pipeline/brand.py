@@ -31,6 +31,9 @@ STUDIO_BASE_RULE_TO_FAULT: dict[str, str] = {
     # F_retrieval — missing/wrong asset, rights clearance, or visual/audio coverage
     "missing_audio_stream": "F_retrieval",
     "missing_asset": "F_retrieval",
+    "ASSET_MANIFEST_MISSING_FILE": "F_retrieval",
+    "ASSET_GEOJSON_BBOX_RECT": "F_retrieval",
+    "ASSET_PROP_MISSING_ALPHA": "F_retrieval",
     "vlm_semantic_mismatch": "F_retrieval",
     "FONT_LICENSE_UNVERIFIED": "F_retrieval",
     "MUSIC_CLEARANCE_MISSING": "F_retrieval",
@@ -92,6 +95,12 @@ STUDIO_BASE_RULE_TO_FAULT: dict[str, str] = {
     "stereo_balance_db_median": "F_timing",
     "ducking_lowmid_delta_db": "F_timing",
     "stem_music_ducking_db": "F_timing",
+    "motion_mad_mean": "F_timing",
+    "motion_mad_median": "F_timing",
+    "low_motion_pct": "F_timing",
+    "max_static_run_s": "F_timing",
+    "hard_cuts_count": "F_timing",
+    "BRAND_DIRECTING_VIOLATION": "F_script",
 }
 
 
@@ -153,6 +162,47 @@ class VarietyConfig:
     max_window_similarity: float = 0.70
     max_facet_repeats: int = 2
     tracked_facets: tuple[str, ...] | None = None
+    tracked_facet_vocab: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class DirectingGuardrails:
+    max_beat_duration_s: float | None = None
+    target_beat_median_s: tuple[float, float] | None = None
+    max_consecutive_static_beats: int | None = None
+    max_focal_labels: int = 3
+    max_hero_title_beats: int | None = None
+    subtitle_words_range: tuple[int, int] | None = None
+    max_stroke_px: float | None = None
+    require_beatboard_fields: bool = False
+    forbid_bbox_geojson: bool = False
+    require_prop_alpha: bool = False
+
+    def has_asset_checks(self) -> bool:
+        return self.forbid_bbox_geojson or self.require_prop_alpha
+
+
+@dataclass(frozen=True)
+class TelemetryGuardrails:
+    hold_jerk_max_px_per_f2: float | None = None
+    pattern_interrupt_range_s: tuple[float, float] | None = None
+    min_motion_mad_mean: float | None = None
+    min_motion_mad_median: float | None = None
+    max_low_motion_pct: float | None = None
+    max_static_run_s: float | None = None
+    max_hard_cuts: int | None = None
+
+    def has_motion_corridors(self) -> bool:
+        return any(
+            v is not None
+            for v in (
+                self.min_motion_mad_mean,
+                self.min_motion_mad_median,
+                self.max_low_motion_pct,
+                self.max_static_run_s,
+                self.pattern_interrupt_range_s,
+            )
+        )
 
 
 @dataclass(frozen=True)
@@ -172,6 +222,8 @@ class BrandGuardrails:
     editorial: EditorialGuardrails = field(default_factory=EditorialGuardrails)
     show_package: ShowPackageConfig = field(default_factory=ShowPackageConfig)
     variety: VarietyConfig = field(default_factory=VarietyConfig)
+    directing: DirectingGuardrails = field(default_factory=DirectingGuardrails)
+    telemetry: TelemetryGuardrails = field(default_factory=TelemetryGuardrails)
     rule_to_fault: dict[str, str] = field(default_factory=lambda: dict(STUDIO_BASE_RULE_TO_FAULT))
 
 
@@ -281,6 +333,8 @@ def _hydrate_brand_manifest(
         ledger_enabled = bool(raw_var.get("ledger_enabled", True))
         ledger_file = str(raw_var.get("ledger_file", "visual_ledger.jsonl"))
         raw_facets = raw_var.get("tracked_facets")
+        raw_vocab = raw_var.get("tracked_facet_vocab") or {}
+        facet_vocab = {str(k): tuple(str(tok) for tok in v) for k, v in raw_vocab.items()}
         variety = VarietyConfig(
             ledger_enabled=ledger_enabled,
             ledger_file=ledger_file,
@@ -291,7 +345,11 @@ def _hydrate_brand_manifest(
             max_window_similarity=float(raw_var.get("max_window_similarity", 0.70)),
             max_facet_repeats=int(raw_var.get("max_facet_repeats", 2)),
             tracked_facets=tuple(str(f) for f in raw_facets) if raw_facets is not None else None,
+            tracked_facet_vocab=facet_vocab,
         )
+
+    directing = _hydrate_directing(obj.get("directing"))
+    telemetry = _hydrate_telemetry(obj.get("telemetry"))
 
     guardrails = BrandGuardrails(
         brand_id=brand_id,
@@ -309,9 +367,68 @@ def _hydrate_brand_manifest(
         editorial=editorial,
         show_package=show_package,
         variety=variety,
+        directing=directing,
+        telemetry=telemetry,
         rule_to_fault=dict(STUDIO_BASE_RULE_TO_FAULT),
     )
     return obj, guardrails
+
+
+def _ordered_pair(raw: Any, field_name: str, *, as_int: bool = False) -> tuple[Any, Any] | None:
+    if raw is None:
+        return None
+    lo = int(raw[0]) if as_int else float(raw[0])
+    hi = int(raw[1]) if as_int else float(raw[1])
+    if lo > hi if as_int else lo >= hi:
+        op = "<=" if as_int else "<"
+        raise BrandValidationError(f"{field_name} must satisfy min ({lo}) {op} max ({hi})")
+    return (lo, hi)
+
+
+def _hydrate_directing(raw: dict[str, Any] | None) -> DirectingGuardrails:
+    if not raw:
+        return DirectingGuardrails()
+    return DirectingGuardrails(
+        max_beat_duration_s=float(raw["max_beat_duration_s"]) if raw.get("max_beat_duration_s") is not None else None,
+        target_beat_median_s=_ordered_pair(raw.get("target_beat_median_s"), "directing.target_beat_median_s"),
+        max_consecutive_static_beats=(
+            int(raw["max_consecutive_static_beats"]) if raw.get("max_consecutive_static_beats") is not None else None
+        ),
+        max_focal_labels=int(raw.get("max_focal_labels", 3)),
+        max_hero_title_beats=(
+            int(raw["max_hero_title_beats"]) if raw.get("max_hero_title_beats") is not None else None
+        ),
+        subtitle_words_range=_ordered_pair(
+            raw.get("subtitle_words_range"),
+            "directing.subtitle_words_range",
+            as_int=True,
+        ),
+        max_stroke_px=float(raw["max_stroke_px"]) if raw.get("max_stroke_px") is not None else None,
+        require_beatboard_fields=bool(raw.get("require_beatboard_fields", False)),
+        forbid_bbox_geojson=bool(raw.get("forbid_bbox_geojson", False)),
+        require_prop_alpha=bool(raw.get("require_prop_alpha", False)),
+    )
+
+
+def _hydrate_telemetry(raw: dict[str, Any] | None) -> TelemetryGuardrails:
+    if not raw:
+        return TelemetryGuardrails()
+    return TelemetryGuardrails(
+        hold_jerk_max_px_per_f2=(
+            float(raw["hold_jerk_max_px_per_f2"]) if raw.get("hold_jerk_max_px_per_f2") is not None else None
+        ),
+        pattern_interrupt_range_s=_ordered_pair(
+            raw.get("pattern_interrupt_range_s"),
+            "telemetry.pattern_interrupt_range_s",
+        ),
+        min_motion_mad_mean=float(raw["min_motion_mad_mean"]) if raw.get("min_motion_mad_mean") is not None else None,
+        min_motion_mad_median=(
+            float(raw["min_motion_mad_median"]) if raw.get("min_motion_mad_median") is not None else None
+        ),
+        max_low_motion_pct=float(raw["max_low_motion_pct"]) if raw.get("max_low_motion_pct") is not None else None,
+        max_static_run_s=float(raw["max_static_run_s"]) if raw.get("max_static_run_s") is not None else None,
+        max_hard_cuts=int(raw["max_hard_cuts"]) if raw.get("max_hard_cuts") is not None else None,
+    )
 
 
 def validate_brand_manifest(manifest: object, *, expected_brand_id: str | None = None) -> dict[str, Any]:

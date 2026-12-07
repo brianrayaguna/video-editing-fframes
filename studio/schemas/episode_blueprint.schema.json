@@ -164,6 +164,23 @@
           "audio_prelap_f": { "type": "integer" },
           "focal_labels_max": { "type": "integer", "minimum": 0 },
           "narration_anchor_word": { "type": ["string", "null"] },
+          "visual_metaphor": {
+            "type": ["string", "null"],
+            "description": "Concrete visual reason or physical/cartographic metaphor shown during this beat."
+          },
+          "camera_move": {
+            "type": ["string", "null"],
+            "description": "Explicit camera action (e.g., dive_zoom, tilted_orbit, whip_pan, lateral_glide, pull_out_reveal, bokeh_cutaway, settle_hold)."
+          },
+          "typography_role": {
+            "type": ["string", "null"],
+            "description": "Primary typographic role on screen (e.g., none, map_integrated_hero, territory_label, strike_twist, hairline_pin, time_glass_pill, category_pill, distance_metric, organic_annotation, era_year)."
+          },
+          "asset_refs": {
+            "type": "array",
+            "description": "Asset IDs referencing asset_manifest[].id used during this beat.",
+            "items": { "type": "string", "minLength": 1 }
+          },
           "transition_out": { "type": "string" },
           "frozen": { "type": "boolean" },
           "edit_grammar": { "type": ["object", "null"] }

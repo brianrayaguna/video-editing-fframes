@@ -276,7 +276,84 @@
               "structural_motif"
             ]
           }
+        },
+        "tracked_facet_vocab": {
+          "type": ["object", "null"],
+          "description": "Optional canonical allowed token lists per categorical Visual Ledger facet to prevent synonym drift.",
+          "additionalProperties": false,
+          "properties": {
+            "visual_treatment": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+            },
+            "hook_mechanic": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+            },
+            "pacing_archetype": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+            },
+            "structural_motif": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+            }
+          }
         }
+      }
+    },
+    "directing": {
+      "type": ["object", "null"],
+      "description": "Optional brand-neutral pre-code directing & beatboard guardrails enforced across fframes-director, voice_align, asset_gate, and Show Package tests.",
+      "additionalProperties": false,
+      "properties": {
+        "max_beat_duration_s": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 30.0 },
+        "target_beat_median_s": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 30.0 }
+        },
+        "max_consecutive_static_beats": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "max_focal_labels": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "max_hero_title_beats": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "subtitle_words_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1, "maximum": 20 }
+        },
+        "max_stroke_px": { "type": "number", "minimum": 0.0, "maximum": 20.0 },
+        "require_beatboard_fields": { "type": "boolean" },
+        "forbid_bbox_geojson": { "type": "boolean" },
+        "require_prop_alpha": { "type": "boolean" }
+      }
+    },
+    "telemetry": {
+      "type": ["object", "null"],
+      "description": "Optional post-render visual motion and rhythm corridors enforced by telemetry_gate / analyze_samples --gate-mp4.",
+      "additionalProperties": false,
+      "properties": {
+        "hold_jerk_max_px_per_f2": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 5.0 },
+        "pattern_interrupt_range_s": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 30.0 }
+        },
+        "min_motion_mad_mean": { "type": "number", "minimum": 0.0, "maximum": 255.0 },
+        "min_motion_mad_median": { "type": "number", "minimum": 0.0, "maximum": 255.0 },
+        "max_low_motion_pct": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+        "max_static_run_s": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 60.0 },
+        "max_hard_cuts": { "type": "integer", "minimum": 0, "maximum": 200 }
       }
     }
   }

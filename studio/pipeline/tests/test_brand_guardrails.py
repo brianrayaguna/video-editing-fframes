@@ -465,7 +465,10 @@ class BrandGuardrailsTests(unittest.TestCase):
             REPO_ROOT / "brands" / "geoverum" / "visual_ledger.jsonl",
         )
         self.assertTrue((REPO_ROOT / "brands" / "geoverum" / "DIRECTING.md").is_file())
-        self.assertFalse(hasattr(geoverum, "directing"))
+        self.assertTrue(geoverum.directing.require_beatboard_fields)
+        self.assertEqual(geoverum.directing.max_stroke_px, 2.5)
+        self.assertEqual(geoverum.directing.subtitle_words_range, (1, 4))
+        self.assertEqual(geoverum.telemetry.min_motion_mad_mean, 7.0)
         self.assertFalse(hasattr(geoverum, "tokens_dir"))
         self.assertFalse(hasattr(geoverum, "analysis_dir"))
 

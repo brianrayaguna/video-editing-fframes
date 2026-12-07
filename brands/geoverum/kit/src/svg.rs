@@ -1,8 +1,8 @@
-//! Private SVG construction helpers shared across `geoverum-kit` Show Package modules.
+//! Private SVG construction and deterministic text-width sizing helpers shared across `geoverum-kit`.
 
 use fframes::Svgr;
 
-use crate::theme::{DISPLAY_FONT, OUTLINE_DARK};
+use crate::theme::{DISPLAY_FONT, MAX_STROKE_PX, OUTLINE_DARK};
 
 /// Clamps `opacity` to `[0.0, 1.0]` and returns `None` when effectively invisible.
 #[inline]
@@ -15,6 +15,29 @@ pub(crate) fn visible_opacity(opacity: f32) -> Option<f32> {
 #[inline]
 pub(crate) fn visible_scaled_opacity(opacity: f32, scale: f32) -> Option<f32> {
     (scale > 0.01).then(|| visible_opacity(opacity)).flatten()
+}
+
+/// Enforces Geoverum's brand-wide hairline stroke cap (`<= MAX_STROKE_PX`).
+#[inline]
+pub(crate) fn clamp_brand_stroke(stroke_px: f32) -> f32 {
+    stroke_px.clamp(0.0, MAX_STROKE_PX)
+}
+
+/// Deterministic character-class text width estimator (px) for overflow-safe pill and headline layout.
+pub(crate) fn estimate_text_width(text: &str, font_size: f32, heavy_weight: bool) -> f32 {
+    let units: f32 = text
+        .chars()
+        .map(|ch| match ch {
+            ' ' => 0.30,
+            'i' | 'l' | 'I' | '1' | '.' | ',' | ':' | ';' | '!' | '|' | '\'' => 0.34,
+            't' | 'f' | 'j' | 'r' | '(' | ')' | '-' => 0.42,
+            'M' | 'W' | 'm' | 'w' | '@' | '%' => 0.82,
+            c if c.is_ascii_uppercase() => 0.68,
+            _ => 0.58,
+        })
+        .sum();
+    let weight_factor = if heavy_weight { 1.08 } else { 1.0 };
+    units * font_size * weight_factor
 }
 
 /// Formats `translate(x y) scale(s)`.
@@ -116,8 +139,8 @@ pub(crate) fn outlined_path(
     )
 }
 
-/// Configuration for [`shadowed_text`], unifying Geoverum's sleek drop-shadowed + hairline-edged
-/// typography across subtitles, map labels, and metric readouts.
+/// Configuration for [`shadowed_text`], enforcing Geoverum's sleek drop-shadowed + hairline-edged
+/// typography (`stroke_width <= MAX_STROKE_PX`).
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ShadowedText<'a> {
     pub text: &'a str,
@@ -127,6 +150,7 @@ pub(crate) struct ShadowedText<'a> {
     pub font_family: &'a str,
     pub font_size: f32,
     pub font_weight: &'a str,
+    pub font_style: &'a str,
     pub fill_hex: &'a str,
     pub stroke_width: f32,
     pub stroke_opacity: f32,
@@ -146,35 +170,32 @@ impl<'a> ShadowedText<'a> {
             font_family: DISPLAY_FONT,
             font_size,
             font_weight: "800",
+            font_style: "normal",
             fill_hex: "#FFFFFF",
             stroke_width: 0.0,
             stroke_opacity: 0.72,
             shadow_dx: 0.0,
             shadow_dy: 3.0,
-            shadow_opacity: 0.60,
+            shadow_opacity: 0.62,
             shadow_filter_url: None,
         }
     }
 }
 
-/// Renders a foreground `<text>` paired with an optional grounded drop-shadow `<text>` pass.
+/// Renders a foreground `<text>` paired with a grounded soft drop-shadow `<text>` pass.
 pub(crate) fn shadowed_text(spec: &ShadowedText<'_>) -> Svgr<'static> {
     let ff = spec.font_family.to_owned();
     let anchor = spec.anchor.to_owned();
     let weight = spec.font_weight.to_owned();
+    let style = spec.font_style.to_owned();
     let fill = spec.fill_hex.to_owned();
     let txt_fg = spec.text.to_owned();
+    let sw = clamp_brand_stroke(spec.stroke_width);
 
     let shadow_node = (spec.shadow_opacity > 0.001).then(|| {
         let txt_sh = spec.text.to_owned();
         let sh_x = spec.x + spec.shadow_dx;
         let sh_y = spec.y + spec.shadow_dy;
-        let sh_sw = if spec.shadow_filter_url.is_some() && spec.stroke_width > 0.0 {
-            spec.stroke_width * 1.4
-        } else {
-            0.0
-        };
-        let sh_stroke_op = if sh_sw > 0.0 { 0.55_f32 } else { 0.0_f32 };
         let inner = fframes::svgr!(
             <text
                 x={sh_x}
@@ -183,12 +204,9 @@ pub(crate) fn shadowed_text(spec: &ShadowedText<'_>) -> Svgr<'static> {
                 font-family={ff.clone()}
                 font-size={spec.font_size}
                 font-weight={weight.clone()}
+                font-style={style.clone()}
                 fill="#000000"
                 fill-opacity={spec.shadow_opacity}
-                stroke="#000000"
-                stroke-opacity={sh_stroke_op}
-                stroke-width={sh_sw}
-                stroke-linejoin="round"
             >
                 {txt_sh}
             </text>
@@ -211,10 +229,11 @@ pub(crate) fn shadowed_text(spec: &ShadowedText<'_>) -> Svgr<'static> {
                 font-family={ff}
                 font-size={spec.font_size}
                 font-weight={weight}
+                font-style={style}
                 fill={fill}
                 stroke={OUTLINE_DARK}
-                stroke-opacity={if spec.stroke_width > 0.0 { spec.stroke_opacity } else { 0.0 }}
-                stroke-width={spec.stroke_width}
+                stroke-opacity={if sw > 0.0 { spec.stroke_opacity } else { 0.0 }}
+                stroke-width={sw}
                 stroke-linejoin="round"
                 paint-order="stroke"
             >
@@ -224,7 +243,7 @@ pub(crate) fn shadowed_text(spec: &ShadowedText<'_>) -> Svgr<'static> {
     )
 }
 
-/// Renders a blurred outer-bloom `<text>` layer for luminous headlines and strikethrough twists.
+/// Renders a blurred outer-bloom `<text>` layer for luminous map titles and strikethrough twists.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn glow_text(
     text: &str,

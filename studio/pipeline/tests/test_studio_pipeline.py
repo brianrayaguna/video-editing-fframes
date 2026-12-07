@@ -69,10 +69,24 @@ class VoiceAlignTests(unittest.TestCase):
         q_qc = voice_align.evaluate_voice_qc(q_cues, q_words)
         self.assertFalse(any(f["rule"] == "no_trailing_period" for f in q_qc["findings"]), q_qc)
 
-        # Continuous speech > 12s without >= 0.25s pause fails tts_breath_plateau
+        # Continuous speech > 12s without natural breath pauses fails tts_breath_plateau
         plateau_words = self._make_natural_words(count=48, wpm=175.0, add_breath=False)
         plateau_qc = voice_align.evaluate_voice_qc(voice_align.slice_words_into_cues(plateau_words), plateau_words)
         self.assertTrue(any(f["rule"] == "tts_breath_plateau" for f in plateau_qc["findings"]), plateau_qc)
+
+        # Brisk 1.3x narration (>= 165 WPM) compresses natural 0.25s breaths to ~0.18-0.20s and must pass
+        brisk_words: list[dict] = []
+        t = 0.0
+        pattern = [0.75, 1.15, 0.88, 1.28, 0.92]
+        for i in range(52):
+            dur = round((60.0 / 180.0) * pattern[i % len(pattern)] * 0.85, 4)
+            gap = 0.19 if (i > 0 and i % 16 == 0) else 0.04
+            start = round(t + gap, 4)
+            end = round(start + dur, 4)
+            brisk_words.append({"text": f"kata{i}", "start": start, "end": end})
+            t = end
+        brisk_qc = voice_align.evaluate_voice_qc(voice_align.slice_words_into_cues(brisk_words), brisk_words)
+        self.assertEqual(brisk_qc["status"], "PASS", brisk_qc)
 
     def test_voice_align_outputs_strict_fframes_captions_schema(self) -> None:
         from studio.pipeline import voice_align

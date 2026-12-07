@@ -457,8 +457,16 @@ half4 main(float2 coord) {
     float3 rgb = clamp(float3(src.rgb) / a, 0.0, 1.0);
     float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));
     float minCh = min(rgb.r, min(rgb.g, rgb.b));
+    float maxCh = max(rgb.r, max(rgb.g, rgb.b));
+    float chroma = maxCh - minCh;
 
-    float iceMask = smoothstep(0.86, 0.92, minCh) * smoothstep(-0.01, 0.03, rgb.b - rgb.r);
+    // Protect bright snow and bluish glacier shadows (e.g. Greenland ice sheet) from ocean tinting.
+    float snowBright = smoothstep(0.64, 0.80, minCh) * (1.0 - smoothstep(0.14, 0.28, chroma));
+    float iceMask = clamp(
+        snowBright + smoothstep(0.86, 0.92, minCh) * smoothstep(-0.01, 0.03, rgb.b - rgb.r),
+        0.0,
+        1.0
+    );
     float notIce = 1.0 - iceMask;
     float blueExcess = rgb.b - max(rgb.r, rgb.g * 0.99);
     float oceanMask = smoothstep(0.03, 0.10, blueExcess) * notIce;
@@ -529,6 +537,7 @@ mod tests {
 
         let relief = cartographic_relief_grade(CartographicReliefGrade::default());
         assert!(relief.shader.sksl_source().contains("<= 1e-5"));
+        assert!(relief.shader.sksl_source().contains("snowBright"));
     }
 
     #[cfg(feature = "skia_tests")]

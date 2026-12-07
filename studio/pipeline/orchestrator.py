@@ -83,6 +83,8 @@ def build_dag_plan(
     trace_path = out_dir / "scene_trace.jsonl"
     strip_path = out_dir / "strip.png"
     studio_qc_report = out_dir / "studio_qc.json"
+    telemetry_report = out_dir / "telemetry_gate.json"
+    asset_gate_report = out_dir / "asset_gate.json"
     rights_report = out_dir / "rights_audit.json"
     voice_qc_path = out_dir / "voice_qc.json"
     captions_path = out_dir / "captions.json"
@@ -118,7 +120,7 @@ def build_dag_plan(
             }
         ])
 
-    # Stage 1 (parallel): Episode Blueprint -> IR emit || Voice alignment
+    # Stage 1 (parallel): Episode Blueprint -> IR emit || Asset gate || Voice alignment
     stage1: list[dict] = [
         {
             "name": "compile_blueprint",
@@ -131,6 +133,8 @@ def build_dag_plan(
                 "--",
                 "from-spec",
                 str(spec_path),
+                "--repo-root",
+                str(repo_root),
                 "--out",
                 str(ir_path),
             ],
@@ -139,6 +143,28 @@ def build_dag_plan(
             "allow_nonzero": False,
         }
     ]
+    if guardrails.directing.has_asset_checks():
+        stage1.append({
+            "name": "asset_gate",
+            "cmd": [
+                sys.executable,
+                str(STUDIO_PIPELINE_DIR / "asset_gate.py"),
+                "--blueprint",
+                str(spec_path),
+                "--target-dir",
+                str(target_dir),
+                "--brand",
+                guardrails.brand_id,
+                "--repo-root",
+                str(repo_root),
+                "--json-out",
+                str(asset_gate_report),
+            ],
+            "env": {},
+            "capture_json": None,
+            "expect_json": str(asset_gate_report),
+            "allow_nonzero": False,
+        })
     if words_json is not None:
         stage1.append({
             "name": "voice_align",
@@ -235,9 +261,10 @@ def build_dag_plan(
         }
     ])
 
-    # Stage 4 (parallel): Studio QC || Rights audit
+    # Stage 4 (parallel): Studio QC || Telemetry gate || Rights audit
     stage4: list[dict] = []
     include_studio_qc = run_studio_qc and mp4_path is not None
+    include_telemetry_gate = mp4_path is not None and guardrails.telemetry.has_motion_corridors()
     if include_studio_qc:
         sqc_cmd = [
             sys.executable,
@@ -260,6 +287,25 @@ def build_dag_plan(
             "env": {},
             "capture_json": None,
             "expect_json": str(studio_qc_report),
+            "allow_nonzero": True,
+        })
+    if include_telemetry_gate:
+        stage4.append({
+            "name": "telemetry_gate",
+            "cmd": [
+                sys.executable,
+                str(STUDIO_PIPELINE_DIR / "telemetry_gate.py"),
+                str(mp4_path),
+                "--brand",
+                guardrails.brand_id,
+                "--repo-root",
+                str(repo_root),
+                "--json-out",
+                str(telemetry_report),
+            ],
+            "env": {},
+            "capture_json": None,
+            "expect_json": str(telemetry_report),
             "allow_nonzero": True,
         })
     if rights_manifest is not None:
@@ -305,6 +351,8 @@ def build_dag_plan(
         critic_cmd.extend(["--ledger-report", str(ledger_report)])
     if include_studio_qc:
         critic_cmd.extend(["--studio-qc", str(studio_qc_report)])
+    if include_telemetry_gate:
+        critic_cmd.extend(["--telemetry-report", str(telemetry_report)])
     if rights_manifest is not None:
         critic_cmd.extend(["--rights-audit", str(rights_report)])
     if words_json is not None:
@@ -421,8 +469,10 @@ def run_pipeline(
         for stale in (
             "visual_ledger_report.json",
             "spec_report.json",
+            "asset_gate.json",
             "director_validate.json",
             "studio_qc.json",
+            "telemetry_gate.json",
             "rights_audit.json",
             "voice_qc.json",
             "critic_report.json",

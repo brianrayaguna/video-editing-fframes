@@ -4,7 +4,7 @@
   "brand_id": "geoverum",
   "display_name": "Geoverum",
   "status": "active",
-  "tagline": "9:16 continuous-camera cartographic, geographic, scientific, and historical short-form storytelling.",
+  "tagline": "9:16 kinetic cartography, physical visual metaphors, and map-integrated historical & geographic storytelling.",
   "format": {
     "aspect_ratio": "9:16",
     "width": 1080,
@@ -22,23 +22,26 @@
     "subtitle_mode": "kinetic_short"
   },
   "editorial": {
-    "audience": "Curious global viewers on 9:16 short-form platforms drawn to geography mysteries, border paradoxes, time-zone quirks, historical map splits, earth-science phenomena, and spatial-scale explainers.",
-    "voice": "Crisp, witty, high-clarity spatial-geography and historical storyteller: cold-opens on frame 0 over live textured satellite bathymetry, glides through continuous low-cut map choreography with dense tactile SFX, explains spatial or historical mechanisms visually before twists, and lands a calm high-impact thesis payoff with zero subscribe/CTA outro.",
+    "audience": "Curious global viewers on 9:16 short-form platforms drawn to geography mysteries, border paradoxes, time-zone quirks, historical map splits, remote islands, and spatial-scale explainers.",
+    "voice": "Crisp, witty spatial-geography and history storyteller: cold-opens on frame 0 over live graded satellite bathymetry, drives every 1.5-2.5 s clause with a concrete visual metaphor and kinetic map camera movement, integrates hero typography into the map world, and settles on a calm visual thesis with zero CTA.",
     "anti_slop_rules": [
       "No talking-head presenter cutouts, webcam overlays, or generic stock-video b-roll filler.",
       "No flat solid-color vector maps or pale ungraded satellite rasters; always grade modern oceans to deep midnight-teal bathymetry while preserving rich natural sunlit terrain relief.",
-      "No chunky comic-book thick black outlines on subtitles or map callouts; rely on sleek thin contrast edges (<= 2.5 px) and soft grounded drop shadows or translucent dark-glass pills.",
-      "No unmotivated hard-cut slideshows; default to continuous single-take logarithmic map camera glides (0-4 hard cuts typical), using vertical white wipe bars, optical bokeh prop cutaways, whip-pan blurs, or 35mm sprocket rewinds for era/world shifts.",
-      "No hand-coded primitive SVG clipart props (triangle ships, blob continents, stick figures) where real Natural Earth GeoJSON silhouettes, clean flat architectural silhouettes, or prepared cutouts belong.",
-      "No boxed subtitle pills, dark SaaS/HUD modal cards, decorative top status badges, or static frozen holds; pause lower-third subtitles during floating character dialogue skits.",
-      "No jagged unsmoothed polylines, blank fade-ins, unverified territorial boundaries, misleading truncated scales, or subscribe/CTA outros."
+      "No hand-drawn rectangular boxes or approximate geometric blobs for real geographic territories, and never shade an entire province or country block (such as rectangular Alberta) when the narration refers to a single city; represent cities with pinpoints and bespoke props, and reserve GeoJSON territory fills strictly for named regions.",
+      "No prolonged static PowerPoint-style blueprint or dashboard slides; keep the live map canvas or physical prop choreography kinetically alive with visual evolution every <= 3.5 s and never chain consecutive static holds.",
+      "No randomly tilted headlines (-2 deg, -5 deg, -16 deg) in flat cutaways, bokeh stages, or standard map views; keep typography strictly horizontal (0 deg) except short labels aligned along a diagonal vector arc or genuine 3D map perspective.",
+      "No hero title banner spam across beats (cap standalone display_title headlines at <= 2 per episode); let physical visual props, illustrated vignettes, and restrained 0 deg map labels tell the story.",
+      "No chunky comic-book thick black outlines (> 2.5 px) on subtitles or map callouts; rely on sleek thin contrast edges (<= 2.5 px) and soft grounded drop shadows.",
+      "No dark-glass pill spam on city names, scientists, or institutions; reserve dark-glass pills for compact clock-time or numeric pins (e.g., 10 AM) and label places with clean floating map typography or hairline pins.",
+      "No hand-coded primitive SVG clipart (crude low-poly pyramids, stick figures, triangle ships); source or generate clean transparent-alpha PNG props or crisp architectural silhouettes into media/.",
+      "No boxed subtitle pills, decorative top chrome badges, jagged unsmoothed polylines, blank fade-ins, unverified territorial boundaries, misleading truncated scales, or subscribe/CTA outros."
     ]
   },
   "show_package": {
     "kit_crate": "geoverum-kit",
     "watermark_hint": "None during narrative; optional subtle safe-zone attribution only on closing beat when requested.",
-    "bumper_hint": "Cold open directly on frame 0 over live cartography (first graphic or motion within 0.3-0.7 s); close on a calm visual thesis synthesis with zero CTA card.",
-    "default_typography_hint": "Bare centered sentence-case white lower-third subtitles (Roboto Medium 54 px at y=72.1%, sleek thin dark outline + soft drop shadow, 3-frame fade); bold geometric sans (Montserrat Bold/ExtraBold/Black) with soft drop shadow for display headlines, historical years, two-tone territory modifiers, and parallel metrics; translucent dark-glass pills (Inter/Montserrat Bold) for city/time pins; italic hand-lettered annotations with curved white pointer arrows for organic map callouts."
+    "bumper_hint": "Cold open directly on frame 0 over live cartography (first visual move within 0.3-0.7 s); close on a calm visual thesis synthesis with zero CTA card.",
+    "default_typography_hint": "Bare centered sentence-case white lower-third subtitles (Roboto Medium 54 px at y=72.1%, hairline dark outline <= 2.4 px + soft drop shadow, 1-4 words, 3-frame fade); strictly horizontal (0 deg) sparse bold geometric sans (Montserrat Bold/ExtraBold/Black, <= 2 hero headlines per episode) with soft drop shadow; small clean floating place labels; translucent dark-glass pills (Inter 24pt Bold) strictly for compact time/value pins; italic editorial annotations (PT Serif Italic / Instrument Serif Italic) with curved white pointer arrows for organic map notes."
   },
   "variety": {
     "ledger_enabled": true,
@@ -53,6 +56,51 @@
       "hook_mechanic",
       "pacing_archetype",
       "structural_motif"
-    ]
+    ],
+    "tracked_facet_vocab": {
+      "hook_mechanic": [
+        "pinch_dive_zoom",
+        "strikethrough_myth_bust",
+        "border_split_impact",
+        "meridian_sweep_reveal",
+        "territory_flash_paradox",
+        "scale_overlay_shock"
+      ],
+      "pacing_archetype": [
+        "front_loaded_wave",
+        "kinetic_escalation",
+        "historical_rewind_arc",
+        "dual_region_pingpong"
+      ],
+      "structural_motif": [
+        "continuous_atlas_glide",
+        "depth_cross_section",
+        "bokeh_prop_cutaway",
+        "faction_color_flood",
+        "landlocked_crimson_isolation",
+        "historical_character_skit"
+      ]
+    }
+  },
+  "directing": {
+    "max_beat_duration_s": 3.5,
+    "target_beat_median_s": [1.4, 2.6],
+    "max_consecutive_static_beats": 1,
+    "max_focal_labels": 3,
+    "max_hero_title_beats": 2,
+    "subtitle_words_range": [1, 4],
+    "max_stroke_px": 2.5,
+    "require_beatboard_fields": true,
+    "forbid_bbox_geojson": true,
+    "require_prop_alpha": true
+  },
+  "telemetry": {
+    "hold_jerk_max_px_per_f2": 0.05,
+    "pattern_interrupt_range_s": [1.2, 3.0],
+    "min_motion_mad_mean": 7.0,
+    "min_motion_mad_median": 2.5,
+    "max_low_motion_pct": 42.0,
+    "max_static_run_s": 5.5,
+    "max_hard_cuts": 6
   }
 }

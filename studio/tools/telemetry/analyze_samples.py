@@ -32,10 +32,12 @@ if str(REPO_ROOT) not in sys.path:
 from studio.pipeline.brand import (
     BRAND_SCHEMA_VERSION,
     NAMED_LOUDNESS_PROFILES,
-    BrandGuardrails,
-    resolve_brand,
-    resolve_loudness_spec,
     validate_brand_manifest,
+)
+from studio.pipeline.telemetry_gate import (
+    evaluate_telemetry_gate as evaluate_gate,
+    measure_motion_energy,
+    telemetry_guardrails_from_brand,
 )
 from studio.pipeline.visual_ledger import oklab_distance
 from studio.pipeline.voice_align import parse_subtitle_file, parse_subtitle_with_cues
@@ -1326,12 +1328,6 @@ def has_audio_stream(video_path: Path) -> bool:
     return bool(info.get("streams"))
 
 
-def _parse_range_pair(raw: object) -> tuple[float, float] | None:
-    if isinstance(raw, (list, tuple)) and len(raw) == 2:
-        return (float(raw[0]), float(raw[1]))
-    return None
-
-
 def _metric_percentiles(values: list[float]) -> dict[str, float | int] | None:
     clean = [float(v) for v in values if v is not None and math.isfinite(float(v))]
     if not clean:
@@ -1723,207 +1719,6 @@ def render_calibration_brief_markdown(summary: dict) -> str:
     return "\n".join(lines)
 
 
-def telemetry_guardrails_from_brand(
-    brand: BrandGuardrails | str | None,
-    *,
-    repo_root: Path = REPO_ROOT,
-    overrides: dict | None = None,
-) -> tuple[BrandGuardrails, dict]:
-    """Derive declarative telemetry audio/AV guardrails from a registered Brand and overlay optional overrides."""
-    resolved = resolve_brand(brand, repo_root=repo_root)
-    merged: dict = {}
-    if not resolved.is_neutral_default:
-        loudness = resolve_loudness_spec(resolved)
-        merged["lufs_target"] = loudness.target_lufs
-        merged["lufs_hard_range"] = [loudness.min_lufs, loudness.max_lufs]
-        merged["true_peak_hard_ceiling_dbfs"] = loudness.max_true_peak_db
-        merged["true_peak_ceiling_dbfs"] = loudness.max_true_peak_db
-        merged["av_prelap_frames"] = resolved.audio_prelap_f
-    if isinstance(overrides, dict):
-        merged.update(overrides)
-    return resolved, merged
-
-
-def evaluate_gate(
-    visual_summary: dict,
-    audio_summary: dict | None,
-    guardrails: dict | None = None,
-    allow_no_audio: bool = False,
-    *,
-    brand: BrandGuardrails | str | None = None,
-    repo_root: Path = REPO_ROOT,
-) -> dict:
-    resolved_brand, cfg = telemetry_guardrails_from_brand(
-        brand,
-        repo_root=repo_root,
-        overrides=guardrails if isinstance(guardrails, dict) else None,
-    )
-
-    hold_jerk_max = float(cfg.get("hold_jerk_max_px_per_f2", 0.05))
-    pi_bounds = _parse_range_pair(cfg.get("pattern_interrupt_range_s"))
-    luma_bounds = _parse_range_pair(cfg.get("luma_mean_range"))
-    sat_bounds = _parse_range_pair(cfg.get("sat_mean_range"))
-    vig_bounds = _parse_range_pair(cfg.get("vignette_falloff_range_pct"))
-
-    lufs_target_raw = cfg.get("lufs_target")
-    lufs_target = float(lufs_target_raw) if lufs_target_raw is not None else None
-    lufs_hard_override = _parse_range_pair(cfg.get("lufs_hard_range"))
-    tp_hard_raw = cfg.get("true_peak_hard_ceiling_dbfs")
-    tp_hard = float(tp_hard_raw) if tp_hard_raw is not None else -1.0
-    tp_target_raw = cfg.get("true_peak_ceiling_dbfs")
-    tp_target = float(tp_target_raw) if tp_target_raw is not None else tp_hard
-    duck_target_raw = cfg.get("ducking_lowmid_target_db")
-    duck_target = float(duck_target_raw) if duck_target_raw is not None else None
-    stem_duck_bounds = _parse_range_pair(cfg.get("stem_ducking_range_db"))
-    av_prelap_raw = cfg.get("av_prelap_frames")
-    av_prelap_target = float(av_prelap_raw) if av_prelap_raw is not None else None
-
-    hard_failures: list[dict] = []
-    advisories: list[dict] = []
-    metrics: dict[str, object] = {}
-
-    def check_hard(metric: str, actual: float | None, ok: bool, expected: str) -> None:
-        metrics[metric] = actual
-        if not ok:
-            hard_failures.append({
-                "rule": metric,
-                "metric": metric,
-                "actual": actual,
-                "expected": expected,
-                "detail": f"{metric}={actual} outside expected {expected}",
-                "severity": "hard",
-            })
-
-    def check_warn(metric: str, actual: float | None, ok: bool, expected: str) -> None:
-        metrics[metric] = actual
-        if not ok:
-            advisories.append({
-                "rule": metric,
-                "metric": metric,
-                "actual": actual,
-                "expected": expected,
-                "detail": f"{metric}={actual} outside target {expected}",
-                "severity": "warn",
-            })
-
-    jerk_hold = visual_summary.get("cam_jerk_hold_median")
-    if jerk_hold is not None:
-        check_hard("cam_jerk_hold_median", float(jerk_hold), float(jerk_hold) <= hold_jerk_max, f"<= {hold_jerk_max:.2f}")
-
-    luma = visual_summary.get("luma_mean_avg")
-    if luma is not None:
-        if luma_bounds is not None:
-            check_warn("luma_mean_avg", float(luma), luma_bounds[0] <= float(luma) <= luma_bounds[1], f"[{luma_bounds[0]:.1f}, {luma_bounds[1]:.1f}]")
-        else:
-            metrics["luma_mean_avg"] = float(luma)
-
-    sat = visual_summary.get("sat_mean_avg")
-    if sat is not None:
-        if sat_bounds is not None:
-            check_warn("sat_mean_avg", float(sat), sat_bounds[0] <= float(sat) <= sat_bounds[1], f"[{sat_bounds[0]:.3f}, {sat_bounds[1]:.3f}]")
-        else:
-            metrics["sat_mean_avg"] = float(sat)
-
-    vig = visual_summary.get("vignette_falloff_pct")
-    if vig is not None:
-        if vig_bounds is not None:
-            check_warn("vignette_falloff_pct", float(vig), vig_bounds[0] <= float(vig) <= vig_bounds[1], f"[{vig_bounds[0]:.1f}, {vig_bounds[1]:.1f}]")
-        else:
-            metrics["vignette_falloff_pct"] = float(vig)
-
-    pi_med = visual_summary.get("pattern_interrupt_median_s")
-    if pi_med is not None:
-        if pi_bounds is not None:
-            check_warn("pattern_interrupt_median_s", float(pi_med), pi_bounds[0] <= float(pi_med) <= pi_bounds[1], f"[{pi_bounds[0]:.2f}, {pi_bounds[1]:.2f}]")
-        else:
-            metrics["pattern_interrupt_median_s"] = float(pi_med)
-
-    if audio_summary is None:
-        if not allow_no_audio:
-            hard_failures.append({
-                "rule": "missing_audio_stream",
-                "metric": "missing_audio_stream",
-                "actual": None,
-                "expected": "audio stream present (or pass --allow-no-audio)",
-                "detail": "missing_audio_stream: audio stream present (or pass --allow-no-audio)",
-                "severity": "hard",
-            })
-    else:
-        if lufs_hard_override is not None:
-            lufs_hard_lo, lufs_hard_hi = lufs_hard_override
-        elif lufs_target is not None:
-            lufs_hard_lo, lufs_hard_hi = round(lufs_target - 2.0, 2), round(lufs_target + 2.0, 2)
-        else:
-            lufs_hard_lo, lufs_hard_hi = -26.0, -11.0
-        lufs = audio_summary.get("integrated_lufs")
-        if lufs is None:
-            check_hard("integrated_lufs", None, False, f"[{lufs_hard_lo:.1f}, {lufs_hard_hi:.1f}] (non-silent audio stream)")
-        else:
-            lv = float(lufs)
-            check_hard("integrated_lufs", lv, lufs_hard_lo <= lv <= lufs_hard_hi, f"[{lufs_hard_lo:.1f}, {lufs_hard_hi:.1f}] (hard)")
-            if lufs_target is not None and lufs_hard_lo <= lv <= lufs_hard_hi:
-                lo, hi = round(lufs_target - 0.6, 2), round(lufs_target + 0.6, 2)
-                check_warn("integrated_lufs", lv, lo <= lv <= hi, f"[{lo:.1f}, {hi:.1f}]")
-
-        tp = audio_summary.get("true_peak_dbfs")
-        if tp is not None:
-            tv = float(tp)
-            check_hard("true_peak_dbfs", tv, tv <= tp_hard, f"<= {tp_hard:.1f} dBFS (hard)")
-            if tv <= tp_hard and tp_target < tp_hard:
-                check_warn("true_peak_dbfs", tv, tv <= tp_target, f"<= {tp_target:.1f} dBFS")
-
-        stem_duck = audio_summary.get("stem_music_ducking_db")
-        if stem_duck is not None:
-            sdv = float(stem_duck)
-            if stem_duck_bounds is not None:
-                s_lo, s_hi = stem_duck_bounds
-                check_warn("stem_music_ducking_db", sdv, s_lo <= sdv <= s_hi, f"[{s_lo:.1f}, {s_hi:.1f}] dB")
-            else:
-                metrics["stem_music_ducking_db"] = sdv
-        else:
-            duck = audio_summary.get("ducking_lowmid_delta_db")
-            if duck is not None:
-                dv = float(duck)
-                if duck_target is not None:
-                    d_lo, d_hi = duck_target - 6.0, duck_target + 5.0
-                    check_warn("ducking_lowmid_delta_db", dv, d_lo <= dv <= d_hi, f"[{d_lo:.1f}, {d_hi:.1f}] dB")
-                else:
-                    metrics["ducking_lowmid_delta_db"] = dv
-
-        lag = audio_summary.get("av_sync_best_lag_frames")
-        if lag is not None:
-            lag_v = float(lag)
-            check_hard("av_sync_best_lag_frames", lag_v, abs(lag_v) <= 6.0, "abs(lag) <= 6f (hard)")
-            if av_prelap_target is not None and abs(lag_v) <= 6.0:
-                lag_lo, lag_hi = av_prelap_target - 1.5, av_prelap_target + 1.5
-                check_warn("av_sync_best_lag_frames", lag_v, lag_lo <= lag_v <= lag_hi, f"[{lag_lo:.1f}, {lag_hi:.1f}]f")
-
-        corr_hard_min = float(cfg.get("stereo_phase_correlation_hard_min", -0.2))
-        corr_warn_min = float(cfg.get("stereo_phase_correlation_target_min", 0.2))
-        bal_max = float(cfg.get("stereo_balance_max_abs_db", 2.5))
-
-        st_corr = audio_summary.get("stereo_phase_correlation_median")
-        if st_corr is not None:
-            cv = float(st_corr)
-            check_hard("stereo_phase_correlation_median", cv, cv >= corr_hard_min, f">= {corr_hard_min:.2f} (hard)")
-            if cv >= corr_hard_min:
-                check_warn("stereo_phase_correlation_median", cv, cv >= corr_warn_min, f">= {corr_warn_min:.2f}")
-
-        st_bal = audio_summary.get("stereo_balance_db_median")
-        if st_bal is not None:
-            bv = float(st_bal)
-            check_warn("stereo_balance_db_median", bv, abs(bv) <= bal_max, f"abs(balance) <= {bal_max:.1f} dB")
-
-    status = "FAIL" if hard_failures else ("WARN" if advisories else "PASS")
-    return {
-        "brand": resolved_brand.brand_id,
-        "status": status,
-        "hard_failures": hard_failures,
-        "advisories": advisories,
-        "metrics": metrics,
-    }
-
-
 def run_self_test() -> int:
     import tempfile
 
@@ -2261,6 +2056,7 @@ def main():
         meta = ffprobe_meta(vp)
         ocr_boxes = _load_ocr_boxes_by_frame(Path(args.ocr_json)) if args.ocr_json else None
         vis = analyze_video_stream_30fps(vp, meta["width"], meta["height"], ocr_boxes_by_frame=ocr_boxes)
+        vis_summary = {**vis["summary"], **measure_motion_energy(vp)}
         tr_path = Path(args.transcript) if args.transcript else None
         speech_sum, speech_mask = (
             analyze_speech_alignment(tr_path, vis, meta["duration_s"]) if (tr_path and tr_path.exists()) else (None, None)
@@ -2287,7 +2083,7 @@ def main():
             else None
         )
         report = evaluate_gate(
-            vis["summary"],
+            vis_summary,
             aud_summary,
             guardrails=guardrails,
             allow_no_audio=args.allow_no_audio,

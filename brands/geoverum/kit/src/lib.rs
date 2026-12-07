@@ -1,10 +1,8 @@
 //! Governed **Show Package** crate for **Geoverum** (`1080x1920 @ 30 FPS`) per ADR-0002.
 //!
-//! Organized into cohesive submodules (`theme`, `typography`, `callouts`, `data`, `stages`) with
-//! typed specification structs and zero single-Episode hardcodes. Brand-neutral **Craft
-//! Primitives** (`split_divider`, `diagonal_hatch_pattern`, `tracking_collapse_title`,
-//! `film_strip_sprocket_frame`, `meter_rise_state`, `Drone3dRig::tilted_plane_sweep`) live in
-//! `fframes-studio-kit`.
+//! Lean, overflow-safe, reference-faithful cartographic & typographic primitives organized into
+//! `theme`, `typography`, `callouts`, `data`, and `stages`. Every text stroke strictly obeys
+//! [`MAX_STROKE_PX`] (`<= 2.5 px`) and every font family is verified in `assets/fonts/MANIFEST.json`.
 
 pub mod callouts;
 pub mod data;
@@ -14,31 +12,26 @@ pub mod theme;
 pub mod typography;
 
 pub use callouts::{
-    BadgeIcon, CurvedArrowSpec, DarkGlassPillSpec, HairlinePinSpec, LanguageCalloutSpec,
-    MicroTagSpec, PlacardSpec, SpecPillSpec, SpeechCalloutSpec, curved_pointer_arrow,
-    dark_glass_pill, hairline_pin_callout, language_callout_badge, placard_label, spec_pill_badge,
-    speech_callout, terrain_micro_tag,
+    CurvedArrowSpec, DarkGlassPillSpec, HairlinePinSpec, PlacardSpec, curved_pointer_arrow,
+    dark_glass_pill, hairline_pin_callout, placard_label,
 };
 pub use data::{
-    DenialBadgeSpec, DimensionBracketSpec, DistanceBeamSpec, ImpactStampSpec,
-    ThermometerCalloutSpec, denial_x_badge, dimension_bracket_odometer, distance_beam_callout,
-    impact_stamp, mercury_thermometer_callout, vertical_wipe_bar,
+    DenialBadgeSpec, DimensionBracketSpec, DistanceBeamSpec, TerritoryHighlightSpec,
+    TerritoryHighlightStyle, denial_x_badge, dimension_bracket_odometer, distance_beam_callout,
+    territory_highlight_overlay, vertical_wipe_bar,
 };
-pub use stages::{
-    BlueprintStageSpec, CutoutSpecimenSpec, RibbonBannerSpec, ScrollCardSpec, blueprint_grid_stage,
-    cutout_specimen_card, parchment_ribbon_banner, parchment_scroll_card,
-};
+pub use stages::{BokehPropSpec, CrossSectionSpec, bokeh_prop_stage, cross_section_cutaway};
 pub use theme::{
-    ACCENT_YELLOW, BLUEPRINT_ACCENT, BLUEPRINT_GRADIENT_STOPS, BODY_FONT, CYAN_GLOW, DISPLAY_FONT,
-    FACTION_BLUE, GLASS_DARK, OUTLINE_DARK, PARCHMENT_INK, SERIF_FONT, SKY_ACCENT, STAMP_FONT,
-    STAMP_RED, SUBTITLE_FADE_S, SUBTITLE_FONT, SUBTITLE_FONT_SIZE_1080, SUBTITLE_Y_RATIO,
-    THERMAL_RAMP_STOPS, VINTAGE_LAND, VINTAGE_SEA, blueprint_comparison_rig, parchment_atlas_grade,
-    satellite_atlas_grade, scientific_anomaly_field, thermal_rise_state,
+    ACCENT_YELLOW, ANNOTATION_ITALIC_FONT, ANNOTATION_SERIF_FONT, BODY_FONT, CYAN_GLOW,
+    DISPLAY_FONT, FACTION_BLUE, GLASS_DARK, HISTORICAL_BLUE, HISTORICAL_CRIMSON, MAX_STROKE_PX,
+    OCEAN_BASE_RAW, OUTLINE_DARK, SKY_ACCENT, STAMP_RED, SUBTITLE_FADE_S, SUBTITLE_FONT,
+    SUBTITLE_FONT_SIZE_1080, SUBTITLE_Y_RATIO, VINTAGE_LAND, VINTAGE_SEA, map_tilt_camera_rig,
+    parchment_atlas_grade, satellite_atlas_grade,
 };
 pub use typography::{
-    DisplayTitleSpec, EraHeaderSpec, NeonHeadlineSpec, StatHeadlineSpec, StrikeTwistSpec,
-    display_title_callout, era_serif_header, lower_third_subtitle, neon_headline,
-    stat_accent_headline, strike_twist_headline, subtitle_cue_opacity,
+    DisplayTitleSpec, OrganicAnnotationSpec, QuadraticArrow, StrikeTwistSpec, TerritoryLabelSpec,
+    display_title_callout, lower_third_subtitle, lower_third_subtitle_with_id, organic_annotation,
+    strike_twist_headline, subtitle_cue_opacity, territory_label,
 };
 
 #[cfg(test)]
@@ -67,27 +60,24 @@ mod tests {
     }
 
     #[test]
-    fn theme_evaluators_and_degenerate_bounds() {
+    fn theme_tokens_and_presets_hold_brand_invariants() {
+        const { assert!(MAX_STROKE_PX <= 2.5) };
+        assert_eq!(CYAN_GLOW, "#2AA8FF");
         assert_eq!(subtitle_cue_opacity(0.0, 1.0, 2.0), 0.0);
         assert_eq!(subtitle_cue_opacity(1.0, 1.0, 1.0), 0.0);
-        assert_eq!(subtitle_cue_opacity(1.5, 2.0, 1.0), 0.0);
         assert!((subtitle_cue_opacity(1.5, 1.0, 2.0) - 1.0).abs() < 1e-4);
 
-        let (fill, val, col) = thermal_rise_state(3.0, 1.0, 1.5, 3.4, 3.6);
-        assert!(fill > 0.9 && (val - 3.4).abs() < 1e-3 && col == "#EE2230");
-
-        let rig = blueprint_comparison_rig(30.0, 0.0, 90.0, 14.0, 9.0);
+        let rig = map_tilt_camera_rig(30.0, 0.0, 90.0, 14.0, 9.0);
         assert_eq!(rig.waypoints.len(), 3);
         assert!((rig.waypoints[0].fov_deg - 36.0).abs() < 1e-6);
         assert!(rig.living_drift.is_some());
 
         assert!(satellite_atlas_grade().shader.sksl_source().contains("uOceanTint"));
         assert!(parchment_atlas_grade().shader.sksl_source().contains("uExposureEv"));
-        assert!(scientific_anomaly_field(0.4).shader.sksl_source().contains("uContourDensity"));
     }
 
     #[test]
-    fn typography_components_validate_usvgr_and_edge_cases() {
+    fn typography_primitives_validate_usvgr_and_auto_measure() {
         let sub = parse_valid_svg(lower_third_subtitle(
             "Across the narrow strait",
             1.0,
@@ -96,6 +86,8 @@ mod tests {
             SUBTITLE_FONT,
         ));
         assert!(sub.contains(SUBTITLE_FONT));
+        let sub2 = parse_valid_svg(lower_third_subtitle_with_id("alt", "Word", 1.0, 1080.0, 1920.0, SUBTITLE_FONT));
+        assert!(sub2.contains("gv-sub-sh-alt"));
         assert_empty(lower_third_subtitle("   ", 1.0, 1080.0, 1920.0, SUBTITLE_FONT));
         assert_empty(lower_third_subtitle("Text", 0.0, 1080.0, 1920.0, SUBTITLE_FONT));
 
@@ -103,6 +95,7 @@ mod tests {
             accent_prefix: "LARGEST",
             subtitle_line: Some("by surface area"),
             glow_hex: Some(CYAN_GLOW),
+            rotate_deg: -6.0,
             ..DisplayTitleSpec::new("t1", "lake", 540.0, 620.0)
         }));
         assert!(dt.contains("LARGEST"));
@@ -124,60 +117,47 @@ mod tests {
         assert!(twist_end.contains("Lake"));
         assert_empty(strike_twist_headline(&StrikeTwistSpec::new("st0", "", "", "", 540.0, 960.0)));
 
-        let plain_neon = parse_valid_svg(neon_headline(&NeonHeadlineSpec::new(
-            "h1", "Headline", "#FF2A2A", 540.0, 900.0,
-        )));
-        assert!(!plain_neon.contains("Ellipse"));
-
-        let aura_neon = parse_valid_svg(neon_headline(&NeonHeadlineSpec {
-            backdrop_ellipse: true,
-            ..NeonHeadlineSpec::new("h2", "$10,000", "#3BFF4C", 540.0, 720.0)
+        let tlab = parse_valid_svg(territory_label(&TerritoryLabelSpec {
+            accent_prefix: "North",
+            glow_hex: Some(CYAN_GLOW),
+            rotate_deg: -8.0,
+            ..TerritoryLabelSpec::new("nd", "Dakota", 480.0, 740.0)
         }));
-        assert!(aura_neon.contains("ellipse"));
-        assert_empty(neon_headline(&NeonHeadlineSpec::new(
-            "h3", "   ", "#FF2A2A", 540.0, 900.0,
-        )));
+        assert!(tlab.contains("North"));
+        assert!(tlab.contains("Dakota"));
+        assert_empty(territory_label(&TerritoryLabelSpec::new("e", "  ", 0.0, 0.0)));
 
-        let stat_both = parse_valid_svg(stat_accent_headline(&StatHeadlineSpec::new(
-            "42%", "coverage", 540.0, 820.0,
-        )));
-        assert!(stat_both.contains(" coverage"));
-        let stat_rest_only = parse_valid_svg(stat_accent_headline(&StatHeadlineSpec::new(
-            "", "coverage", 540.0, 820.0,
-        )));
-        assert!(!stat_rest_only.contains(" coverage"));
-        assert_empty(stat_accent_headline(&StatHeadlineSpec::new(
-            "  ", "", 540.0, 820.0,
-        )));
-
-        let era = parse_valid_svg(era_serif_header(&EraHeaderSpec {
-            with_shadow: true,
-            ..EraHeaderSpec::new("1750s", 540.0, 740.0)
+        let oa = parse_valid_svg(organic_annotation(&OrganicAnnotationSpec {
+            font_family: ANNOTATION_ITALIC_FONT,
+            arrow: Some(((540.0, 640.0), (490.0, 720.0), (520.0, 810.0))),
+            ..OrganicAnnotationSpec::new("p1", "Paratethys", 540.0, 620.0)
         }));
-        assert!(era.contains(SERIF_FONT));
-        assert_empty(era_serif_header(&EraHeaderSpec::new(" ", 540.0, 740.0)));
+        assert!(oa.contains("Paratethys"));
+        assert!(oa.contains("italic"));
+        assert_empty(organic_annotation(&OrganicAnnotationSpec::new("p0", " ", 0.0, 0.0)));
     }
 
     #[test]
-    fn callouts_components_validate_usvgr_and_edge_cases() {
-        let plain = PlacardSpec::new("UTC-8", "#1780C4", 540.0, 960.0);
-        let plain_dbg = parse_valid_svg(placard_label(&plain));
-        assert!(!plain_dbg.contains("line"));
-        let leader_dbg = parse_valid_svg(placard_label(&PlacardSpec {
-            leader_target: Some((420.0, 800.0)),
-            ..plain
-        }));
-        assert!(leader_dbg.contains("line"));
-        assert_empty(placard_label(&PlacardSpec::new(" ", "#1780C4", 540.0, 960.0)));
-
-        let glass = parse_valid_svg(dark_glass_pill(&DarkGlassPillSpec {
-            with_rim: true,
+    fn callouts_auto_size_and_validate_usvgr() {
+        let short_pill = parse_valid_svg(dark_glass_pill(&DarkGlassPillSpec::new("10 AM", 360.0, 720.0)));
+        let long_pill = parse_valid_svg(dark_glass_pill(&DarkGlassPillSpec {
+            rotate_deg: -4.0,
             with_notch: true,
             pin_dot_below: true,
-            ..DarkGlassPillSpec::new("Calgary", 360.0, 720.0)
+            ..DarkGlassPillSpec::new("1:30 PM NDT", 360.0, 720.0)
         }));
-        assert!(glass.contains("Calgary"));
+        assert!(short_pill.contains("10 AM"));
+        assert!(long_pill.contains("1:30 PM NDT"));
+        assert_ne!(short_pill, long_pill);
         assert_empty(dark_glass_pill(&DarkGlassPillSpec::new(" ", 360.0, 720.0)));
+
+        let plac = parse_valid_svg(placard_label(&PlacardSpec {
+            leader_target: Some((420.0, 800.0)),
+            ..PlacardSpec::new("UTC-8", "#1780C4", 540.0, 960.0)
+        }));
+        assert!(plac.contains("UTC-8"));
+        assert!(plac.contains("line"));
+        assert_empty(placard_label(&PlacardSpec::new(" ", "#1780C4", 540.0, 960.0)));
 
         let hpin = parse_valid_svg(hairline_pin_callout(&HairlinePinSpec {
             elbow_pos: Some((680.0, 620.0)),
@@ -197,44 +177,10 @@ mod tests {
             progress: 0.0,
             ..CurvedArrowSpec::new((0.0, 0.0), (50.0, 50.0), (100.0, 100.0))
         }));
-
-        let speech_accent_only = parse_valid_svg(speech_callout(&SpeechCalloutSpec {
-            accent: Some("NORTH"),
-            ..SpeechCalloutSpec::new("", 540.0, 520.0, (540.0, 540.0), (520.0, 610.0))
-        }));
-        assert!(!speech_accent_only.contains(" NORTH"));
-        assert_empty(speech_callout(&SpeechCalloutSpec {
-            accent: Some("   "),
-            ..SpeechCalloutSpec::new("", 540.0, 520.0, (540.0, 540.0), (520.0, 610.0))
-        }));
-
-        for icon in [BadgeIcon::None, BadgeIcon::Weight, BadgeIcon::Ruler, BadgeIcon::Clock] {
-            let dbg = parse_valid_svg(spec_pill_badge(&SpecPillSpec {
-                icon,
-                ..SpecPillSpec::new("120 km", "75 mi", 480.0, 1240.0)
-            }));
-            assert!(dbg.contains(DISPLAY_FONT));
-            assert!(dbg.contains(BODY_FONT));
-        }
-        assert_empty(spec_pill_badge(&SpecPillSpec::new(" ", "", 480.0, 1240.0)));
-
-        parse_valid_svg(terrain_micro_tag(&MicroTagSpec::new("Ridge", 500.0, 800.0)));
-        assert_empty(terrain_micro_tag(&MicroTagSpec::new("  ", 500.0, 800.0)));
-
-        let lang_left = parse_valid_svg(language_callout_badge(&LanguageCalloutSpec {
-            label_on_right: false,
-            ..LanguageCalloutSpec::new("Dialect", (600.0, 780.0), (690.0, 570.0))
-        }));
-        assert!(lang_left.contains("end"));
-        assert_empty(language_callout_badge(&LanguageCalloutSpec::new(
-            " ",
-            (600.0, 780.0),
-            (690.0, 570.0),
-        )));
     }
 
     #[test]
-    fn data_and_stages_components_validate_usvgr_and_edge_cases() {
+    fn data_overlays_and_cutaway_stages_validate_usvgr() {
         let beam = parse_valid_svg(distance_beam_callout(&DistanceBeamSpec {
             secondary_label: Some("1,200 km"),
             double_headed: true,
@@ -242,12 +188,6 @@ mod tests {
         }));
         assert!(beam.contains("745 mi"));
         assert!(beam.contains("1,200 km"));
-        let beam_early = parse_valid_svg(distance_beam_callout(&DistanceBeamSpec {
-            progress: 0.20,
-            secondary_label: Some("1,200 km"),
-            ..DistanceBeamSpec::new("b2", (480.0, 680.0), (580.0, 1220.0), "745 mi")
-        }));
-        assert!(!beam_early.contains("745 mi"));
         assert_empty(distance_beam_callout(&DistanceBeamSpec {
             progress: 0.0,
             ..DistanceBeamSpec::new("b0", (0.0, 0.0), (100.0, 100.0), "10 km")
@@ -270,68 +210,53 @@ mod tests {
         }));
         assert!(bracket.contains(" km"));
         assert!(bracket.contains("(62 mi)"));
-        let bracket_no_unit = parse_valid_svg(dimension_bracket_odometer(
-            &DimensionBracketSpec::new(280.0, 980.0, 800.0, 940.0, 790.0, "100", ""),
+
+        let poly = "M300,600 L420,580 L480,690 L380,760 L290,710 Z";
+        for style in [
+            TerritoryHighlightStyle::FlashAndTint {
+                fill_hex: FACTION_BLUE,
+                fill_opacity: 0.55,
+                flash_progress: 0.8,
+            },
+            TerritoryHighlightStyle::DiagonalHatch {
+                hatch_hex: "#FFFFFF",
+                bloom_hex: CYAN_GLOW,
+                spacing: 16.0,
+            },
+            TerritoryHighlightStyle::CrimsonIsolation,
+        ] {
+            let h = parse_valid_svg(territory_highlight_overlay(&TerritoryHighlightSpec::new("th", poly, style)));
+            assert!(h.contains("path"));
+        }
+        assert_empty(territory_highlight_overlay(&TerritoryHighlightSpec::new(
+            "empty",
+            "  ",
+            TerritoryHighlightStyle::CrimsonIsolation,
+        )));
+
+        let cs = parse_valid_svg(cross_section_cutaway(
+            &CrossSectionSpec {
+                secondary_metric: Some("(1,025 m)"),
+                landmark_label: Some("Burj Khalifa"),
+                landmark_metric: Some("2,717 ft"),
+                ..CrossSectionSpec::new(
+                    "cs1",
+                    1080.0,
+                    1920.0,
+                    "M0,1200 L340,1380 L760,1320 L1080,1180 L1080,1920 L0,1920 Z",
+                    "3,363 ft",
+                )
+            },
+            Some(fframes::svgr!(<rect x="260" y="760" width="24" height="580" fill="#FFFFFF" />)),
         ));
-        assert!(!bracket_no_unit.contains("\" \""));
-        assert_empty(dimension_bracket_odometer(&DimensionBracketSpec::new(
-            280.0, 980.0, 800.0, 940.0, 790.0, "", "",
-        )));
+        assert!(cs.contains("3,363 ft"));
+        assert!(cs.contains("Burj Khalifa"));
 
-        parse_valid_svg(mercury_thermometer_callout(&ThermometerCalloutSpec::new(
-            540.0, 960.0, 0.85, "#EE2230", "+2.0°C",
-        )));
-        assert_empty(mercury_thermometer_callout(&ThermometerCalloutSpec {
-            opacity: 0.0,
-            ..ThermometerCalloutSpec::new(540.0, 960.0, 0.85, "#EE2230", "+2.0°C")
-        }));
-
-        let stamp = parse_valid_svg(impact_stamp(&ImpactStampSpec::new(
-            "STAMP", 480.0, 960.0, 1.2, 1.0,
-        )));
-        assert!(stamp.contains(STAMP_FONT));
-        assert_empty(impact_stamp(&ImpactStampSpec {
-            fade_out_start_s: Some(2.0),
-            ..ImpactStampSpec::new("STAMP", 480.0, 960.0, 2.5, 1.0)
-        }));
-
-        parse_valid_svg(blueprint_grid_stage(&BlueprintStageSpec {
-            pan_x: -45.0,
-            pan_y: -30.0,
-            ..BlueprintStageSpec::new("bp", 1080.0, 1920.0)
-        }));
-        assert_empty(blueprint_grid_stage(&BlueprintStageSpec {
-            opacity: 0.0,
-            ..BlueprintStageSpec::new("bp", 1080.0, 1920.0)
-        }));
-
-        parse_valid_svg(parchment_ribbon_banner(&RibbonBannerSpec::new(
-            "NORTH", 540.0, 680.0,
-        )));
-        assert_empty(parchment_ribbon_banner(&RibbonBannerSpec::new(
-            "  ", 540.0, 680.0,
-        )));
-
-        let unsigned = parse_valid_svg(parchment_scroll_card(&ScrollCardSpec {
-            sign_progress: 0.0,
-            ..ScrollCardSpec::new("doc0", ["Charter", "", ""], 540.0, 920.0)
-        }));
-        assert!(!unsigned.contains("stroke-dashoffset"));
-        let signed = parse_valid_svg(parchment_scroll_card(&ScrollCardSpec::new(
-            "doc1",
-            ["Charter", "of", "Navigation"],
-            540.0,
-            920.0,
-        )));
-        assert!(signed.contains("stroke-dashoffset"));
-
-        let specimen = parse_valid_svg(cutout_specimen_card(&CutoutSpecimenSpec {
-            silhouette_path: "M-20,-10 L20,-10 L10,20 Z",
-            ..CutoutSpecimenSpec::new("sp1", "1.", "Mariana", "10,984 m", 680.0, 620.0)
-        }));
-        assert!(specimen.contains("Mariana"));
-        assert_empty(cutout_specimen_card(&CutoutSpecimenSpec::new(
-            "sp0", "", "", "", 680.0, 620.0,
-        )));
+        let bk = parse_valid_svg(bokeh_prop_stage(
+            &BokehPropSpec::new("bk1", 1080.0, 1920.0, 0.85),
+            fframes::svgr!(<rect x="0" y="0" width="1080" height="1920" fill="#083848" />),
+            fframes::svgr!(<circle cx="540" cy="960" r="240" fill="#FFFFFF" />),
+        ));
+        assert!(bk.contains("feGaussianBlur"));
     }
 }

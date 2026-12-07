@@ -64,6 +64,12 @@ media-prep *ARGS:
 studio-qc video *ARGS:
     python3 studio/pipeline/studio_qc.py {{video}} {{ARGS}}
 
+asset-gate episode brand='studio-default' *ARGS:
+    python3 studio/pipeline/asset_gate.py --blueprint productions/{{episode}}/docs/episode_blueprint.json --target-dir productions/{{episode}} --brand {{brand}} {{ARGS}}
+
+telemetry-gate video *ARGS:
+    python3 studio/pipeline/telemetry_gate.py {{video}} {{ARGS}}
+
 rights-audit episode *ARGS:
     python3 studio/pipeline/rights_audit.py productions/{{episode}}/docs/rights_manifest.json --json-out productions/{{episode}}/output/rights_audit.json {{ARGS}}
 

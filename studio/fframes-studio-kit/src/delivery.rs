@@ -64,8 +64,10 @@ pub enum DeliveryCodec {
     ProRes422Hq,
     /// Apple `ProRes` 4444 10-bit 4:4:4 + 16-bit Straight Alpha `.mov` overlay master.
     ProRes4444Alpha,
-    /// H.264 High Profile 8-bit 4:2:0 closed-GOP `.mp4` delivery master.
+    /// H.264 High Profile 8-bit 4:2:0 closed-GOP `.mp4` delivery master (`libx264`).
     H264High,
+    /// Apple `VideoToolbox` hardware H.264 High Profile 8-bit 4:2:0 closed-GOP `.mp4` delivery master.
+    H264VideoToolbox,
     /// H.265 / HEVC Main10 10-bit 4:2:0 closed-GOP (`hvc1`) `.mp4` delivery master.
     H265Main10,
     /// AV1 (`libsvtav1`) 8-bit 4:2:0 closed-GOP `.mp4` streaming master.
@@ -84,6 +86,7 @@ const H264_HIGH_PARAMS: &[(&str, &str)] = &[
     ("profile", "high"),
     ("x264-params", "scenecut=0:open-gop=0"),
 ];
+const H264_VIDEOTOOLBOX_PARAMS: &[(&str, &str)] = &[("profile", "high"), ("realtime", "0")];
 const H265_MAIN10_PARAMS: &[(&str, &str)] = &[
     ("crf", "20"),
     ("preset", "medium"),
@@ -139,6 +142,16 @@ pub fn encoder_options_for_codec(codec: DeliveryCodec, fps: usize) -> EncoderOpt
             color_matrix: YuvMatrix::Bt709,
             gop_size: closed_gop,
             codec_params: Some(H264_HIGH_PARAMS),
+            ..Default::default()
+        },
+        DeliveryCodec::H264VideoToolbox => EncoderOptions {
+            codec: Some(AVCodecID::AV_CODEC_ID_H264),
+            preferred_encoder: Some("h264_videotoolbox"),
+            pixel_format: AVPixelFormat::AV_PIX_FMT_YUV420P,
+            color_matrix: YuvMatrix::Bt709,
+            gop_size: closed_gop,
+            bitrate: Some(12_000_000),
+            codec_params: Some(H264_VIDEOTOOLBOX_PARAMS),
             ..Default::default()
         },
         DeliveryCodec::H265Main10 => EncoderOptions {
@@ -236,6 +249,12 @@ mod tests {
         let h264 = encoder_options_for_codec(DeliveryCodec::H264High, 30);
         assert_eq!(h264.color_matrix, YuvMatrix::Bt709);
         assert_eq!(h264.gop_size, 60);
+
+        let h264_vt = encoder_options_for_codec(DeliveryCodec::H264VideoToolbox, 30);
+        assert_eq!(h264_vt.preferred_encoder, Some("h264_videotoolbox"));
+        assert_eq!(h264_vt.color_matrix, YuvMatrix::Bt709);
+        assert_eq!(h264_vt.gop_size, 60);
+        assert_eq!(h264_vt.bitrate, Some(12_000_000));
 
         let hevc = encoder_options_for_codec(DeliveryCodec::H265Main10, 24);
         assert_eq!(hevc.pixel_format, AVPixelFormat::AV_PIX_FMT_YUV420P10LE);

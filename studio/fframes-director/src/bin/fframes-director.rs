@@ -1,9 +1,9 @@
 //! CLI validator, inspector, and OTIO exporter for `DirectorTimeline` IR documents.
 
 use fframes_director::{
-    AudioStemSpec, CompileError, CompiledTimeline, DirectorTimeline, EpisodeBlueprint,
-    MediaAssetSpec, OtioExportConfig, OtioPathMode, SplitGranularity, build_otio_timeline,
-    compile_blueprint_to_ir, validate_otio_config,
+    AudioStemSpec, BrandContract, CompileError, CompiledTimeline, DirectorTimeline,
+    EpisodeBlueprint, MediaAssetSpec, OtioExportConfig, OtioPathMode, SplitGranularity,
+    build_otio_timeline, compile_blueprint_to_ir_with_brand, validate_otio_config,
 };
 use std::collections::BTreeMap;
 use std::env;
@@ -16,7 +16,7 @@ fn print_usage() {
         "Usage:\n  \
          fframes-director validate <director_ir.json>\n  \
          fframes-director inspect <director_ir.json> [--json]\n  \
-         fframes-director from-spec <episode_blueprint.json> --out <director_ir.json>\n  \
+         fframes-director from-spec <episode_blueprint.json> --out <director_ir.json> [--brand-config <brand.json>] [--repo-root <dir>]\n  \
          fframes-director export-otio <director_ir.json> --out <output.otio> [options]\n\n\
          export-otio options:\n  \
            --split-by act|beat               Cut granularity for video tracks (default: act)\n  \
@@ -62,11 +62,27 @@ fn absolutize_if_file_url(path: &str, mode: OtioPathMode) -> String {
 
 fn run_from_spec(raw: &str, opts: &[String]) -> ExitCode {
     let mut out_path: Option<String> = None;
+    let mut brand_config: Option<String> = None;
+    let mut repo_root: Option<String> = None;
     let mut i = 0;
     while i < opts.len() {
         match opts[i].as_str() {
             "--out" => match next_arg(opts, &mut i, "--out") {
                 Ok(v) => out_path = Some(v.to_string()),
+                Err(msg) => {
+                    eprintln!("error: {msg}");
+                    return ExitCode::from(2);
+                }
+            },
+            "--brand-config" => match next_arg(opts, &mut i, "--brand-config") {
+                Ok(v) => brand_config = Some(v.to_string()),
+                Err(msg) => {
+                    eprintln!("error: {msg}");
+                    return ExitCode::from(2);
+                }
+            },
+            "--repo-root" => match next_arg(opts, &mut i, "--repo-root") {
+                Ok(v) => repo_root = Some(v.to_string()),
                 Err(msg) => {
                     eprintln!("error: {msg}");
                     return ExitCode::from(2);
@@ -91,7 +107,36 @@ fn run_from_spec(raw: &str, opts: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let ir = match compile_blueprint_to_ir(&bp) {
+    let contract = if let Some(cfg_path) = brand_config {
+        match BrandContract::load_from_path(Path::new(&cfg_path)) {
+            Ok(c) => Some(c),
+            Err(err) => {
+                eprintln!("error loading --brand-config: {err}");
+                return ExitCode::FAILURE;
+            }
+        }
+    } else if let Some(root) = repo_root {
+        match BrandContract::resolve_for_brand(&bp.brand, Path::new(&root)) {
+            Ok(c) => c,
+            Err(err) => {
+                eprintln!("error loading brand contract: {err}");
+                return ExitCode::FAILURE;
+            }
+        }
+    } else {
+        match env::current_dir()
+            .ok()
+            .and_then(|cwd| BrandContract::resolve_for_brand(&bp.brand, &cwd).transpose())
+        {
+            Some(Ok(c)) => Some(c),
+            Some(Err(err)) => {
+                eprintln!("error loading brand contract: {err}");
+                return ExitCode::FAILURE;
+            }
+            None => None,
+        }
+    };
+    let ir = match compile_blueprint_to_ir_with_brand(&bp, contract.as_ref()) {
         Ok(t) => t,
         Err(err) => {
             eprintln!("blueprint compilation failed: {err}");

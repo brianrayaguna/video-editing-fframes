@@ -396,15 +396,19 @@ def evaluate_voice_qc(
     repo_root: Path = REPO_ROOT,
     wpm_min: float | None = None,
     wpm_max: float | None = None,
-    min_words: int = 2,
-    max_words: int = 5,
+    min_words: int | None = None,
+    max_words: int | None = None,
 ) -> dict:
+    guardrails = resolve_brand(brand, repo_root=repo_root)
     eff_wpm_min, eff_wpm_max = _resolve_wpm_bounds(
-        brand,
+        guardrails,
         repo_root=repo_root,
         wpm_min=wpm_min,
         wpm_max=wpm_max,
     )
+    brand_words = guardrails.directing.subtitle_words_range
+    eff_min_words = min_words if min_words is not None else (brand_words[0] if brand_words else 2)
+    eff_max_words = max_words if max_words is not None else (brand_words[1] if brand_words else 5)
 
     findings: list[dict] = []
     if not words:
@@ -437,22 +441,22 @@ def evaluate_voice_qc(
         c_words = cue.get("words", [])
         if isinstance(c_words, list) and c_words:
             cue_lengths.append(len(c_words))
-            if len(c_words) < min_words or len(c_words) > max_words:
+            if len(c_words) < eff_min_words or len(c_words) > eff_max_words:
                 findings.append({
                     "rule": "phrase_word_count",
                     "severity": "medium",
-                    "detail": f"Cue {idx} has {len(c_words)} words (expected {min_words}-{max_words} words).",
+                    "detail": f"Cue {idx} has {len(c_words)} words (expected {eff_min_words}-{eff_max_words} words).",
                 })
             last_txt = str(c_words[-1].get("text", "")).strip()
         else:
             txt = str(cue.get("text", "")).strip()
             parts = txt.split()
             cue_lengths.append(len(parts))
-            if len(parts) < min_words or len(parts) > max_words:
+            if len(parts) < eff_min_words or len(parts) > eff_max_words:
                 findings.append({
                     "rule": "phrase_word_count",
                     "severity": "medium",
-                    "detail": f"Cue {idx} has {len(parts)} words (expected {min_words}-{max_words} words).",
+                    "detail": f"Cue {idx} has {len(parts)} words (expected {eff_min_words}-{eff_max_words} words).",
                 })
             last_txt = parts[-1] if parts else ""
 
@@ -464,12 +468,16 @@ def evaluate_voice_qc(
             })
 
     med_words = round(float(statistics.median(cue_lengths)), 2) if cue_lengths else 0.0
-    max_stretch = _max_zero_breath_stretch_s(words, breath_gap_s=0.25)
+    breath_gap_s = 0.16 if wpm >= 165.0 else 0.25
+    max_stretch = _max_zero_breath_stretch_s(words, breath_gap_s=breath_gap_s)
     if max_stretch > 12.0:
         findings.append({
             "rule": "tts_breath_plateau",
             "severity": "high",
-            "detail": f"Monotonic zero-breath stretch of {max_stretch:.2f}s (> 12.0s without >=0.25s pause).",
+            "detail": (
+                f"Monotonic zero-breath stretch of {max_stretch:.2f}s "
+                f"(> 12.0s without >={breath_gap_s:.2f}s pause)."
+            ),
         })
 
     return {
@@ -789,8 +797,13 @@ def main(argv: list[str] | None = None) -> int:
             "broadcast_qc": b_qc,
         }
     else:
+        brand_words = guardrails.directing.subtitle_words_range
+        cue_min_w = brand_words[0] if brand_words else 2
+        cue_max_w = brand_words[1] if brand_words else 5
         doc = build_fframes_captions_document(
             words,
+            min_words=cue_min_w,
+            max_words=cue_max_w,
             strip_trailing_period=not args.keep_trailing_period,
         )
         if broadcast_mode and cuts:
@@ -803,6 +816,8 @@ def main(argv: list[str] | None = None) -> int:
             repo_root=args.repo_root,
             wpm_min=args.wpm_min,
             wpm_max=args.wpm_max,
+            min_words=cue_min_w,
+            max_words=cue_max_w,
         )
         if broadcast_mode:
             b_qc = evaluate_broadcast_subtitle_qc(

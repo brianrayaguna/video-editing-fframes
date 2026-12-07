@@ -319,6 +319,24 @@ def check_variety(
             skip_reason="missing_visual_signature",
         )
     candidate = _validate_visual_signature(raw_signature)
+    variety = brand.variety
+
+    vocab_advisories: list[dict[str, Any]] = []
+    for facet, allowed in variety.tracked_facet_vocab.items():
+        if facet in candidate and _norm_token(candidate[facet]) not in {t.lower() for t in allowed}:
+            vocab_advisories.append({
+                "code": "LEDGER_UNKNOWN_FACET_TOKEN",
+                "severity": "advisory",
+                "facet": facet,
+                "value": candidate[facet],
+                "allowed_values": list(allowed),
+                "overlapping_episodes": [],
+                "message": (
+                    f"Facet '{facet}' value '{candidate[facet]}' is outside Brand '{brand.brand_id}' "
+                    f"canonical vocabulary ({', '.join(allowed)}). Use a canonical token so variety "
+                    f"tracking stays accurate."
+                ),
+            })
 
     entries, _ = _read_ledger_entries(ledger_path)
     if not entries:
@@ -327,11 +345,12 @@ def check_variety(
             episode_id=episode_id,
             brand_id=brand.brand_id,
             ledger_path=ledger_path,
-            status="PASS",
-            skip_reason=reason,
+            status="ADVISORY" if vocab_advisories else "PASS",
+            skip_reason=reason if not vocab_advisories else None,
+            advisories=vocab_advisories,
+            tracked_facets=variety.tracked_facets,
         )
 
-    variety = brand.variety
     tracked = set(variety.tracked_facets) if variety.tracked_facets is not None else None
     window = list(reversed(entries[-variety.window_episodes :]))
     comparisons: list[dict[str, Any]] = []
@@ -350,7 +369,7 @@ def check_variety(
             "weighted_similarity": round(weighted_sim, 4),
         })
 
-    advisories: list[dict[str, Any]] = []
+    advisories: list[dict[str, Any]] = list(vocab_advisories)
     latest_entry, latest_dom_de, latest_acc_de, _ = raw_metrics[0]
 
     # Trigger 1: Back-to-back palette echo (dominant_hex when tracked, else accent_hex for Show Package Brands)
